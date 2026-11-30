@@ -39,6 +39,8 @@ export {
   EndOfList,
 } from "./states";
 export { EscolherGif, type GifEscolhido } from "./escolher-gif";
+export { BotaoDeEntrar } from "./botao-de-entrar";
+export { ListaAgrupada, LinhaDoGrupo } from "./lista-agrupada";
 export { BotaoDeTema, Eixo, NavRail, Rotulo } from "./nav-rail";
 /*
  * `TemaProvider` e `EscolhaDeTema` ficam **fora do barril**, de propósito.

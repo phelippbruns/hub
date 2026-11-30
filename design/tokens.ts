@@ -278,8 +278,8 @@ export const size = {
   palavraNav: "24px",
   /** Botão só de ícone. */
   control: "42px",
-  /** Botão de ícone redondo, em cabeçalho e barra. */
-  controlSm: "36px",
+  /** Botão pequeno, chip, estrela, olho de seguir, botão redondo da capa. Subiu de 36 para 40 px em 30 de novembro de 2026: 36 era o limite de onde um alvo de toque ainda é confortável, e numa tela cheia de controles pequenos a diferença de 4 px é a diferença entre acertar e quase. */
+  controlSm: "40px",
   /** Foto de perfil em linha de lista. */
   avatar: "30px",
   /** Foto de perfil em cartão de resposta e mensagem. */
@@ -318,8 +318,8 @@ export const size = {
   cabinList: "340px",
   /** Foto de perfil pequena: a pilha do cabeçalho da Cabine e a do lado do balão. */
   avatarSm: "32px",
-  /** Botão miúdo: enviar mensagem na Cabine e as respostas de um convite. */
-  controlXs: "32px",
+  /** Cápsula de entrar em lista, contador, botão de enviar da Cabine. Subiu de 32 para 36 px na mesma rodada, e 36 é o piso: abaixo disso o alvo depende da área de toque estendida em volta, que é remendo, não tamanho. */
+  controlXs: "36px",
   /** Altura da capa da comunidade, no topo da página dela. 230 px é a medida do protótipo v6: com 180 o nome de 40 px e os botões dos cantos disputavam a mesma faixa. */
   cover: "230px",
   /** Foto no topo da página de perfil, no formato de hexágono orgânico. */

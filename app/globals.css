@@ -112,6 +112,26 @@
  * elemento que a pessoa enxerga como campo.
  */
 .hub-campo-cabine:focus-within {
+  /*
+    **O contorno de foco de 3 px fica, e aqui é uma divergência consciente da
+    revisão do design system.**
+
+    Ela propõe que o foco seja só a troca da cor da borda, de `line` para
+    `inkMuted`. O repouso em `line` entrou (era `inkMuted` sempre, e um
+    contorno de texto em volta de um campo vazio pesava mais que o texto
+    dentro). O foco, não.
+
+    O motivo é medível: a WCAG 2.4.11 pede que o indicador de foco tenha
+    **área mínima** — o equivalente ao perímetro do controle com 2 px de
+    espessura. Uma borda de 1 px trocando de cor é metade disso, e a troca em
+    si (4,3:1 entre as duas cores) resolve só a outra metade do critério.
+    Quem navega por teclado perderia o campo de vista numa tela com três
+    coisas focáveis.
+
+    Então o foco continua sendo o mesmo do Hub inteiro, e a borda passa a ser
+    `inkMuted` junto — os dois sinais, não um.
+  */
+  border-color: var(--c-inkMuted);
   outline: 3px solid var(--c-ink);
   outline-offset: 2px;
 }
@@ -923,6 +943,46 @@
 }
 
 /*
+ * **A lista agrupada: o filete entre as linhas, recuado até o texto.**
+ *
+ * Em `background-image` e não em `border-top`, por um motivo concreto: borda
+ * participa do tamanho da caixa, então ela empurraria o conteúdo da linha um
+ * pixel para baixo e a primeira linha ficaria meio pixel diferente das outras.
+ * O degradê de uma cor só é um filete que não ocupa espaço.
+ *
+ * `background-size` com a largura menos o recuo, ancorado à direita: é assim
+ * que o filete começa onde o texto começa, em vez de atravessar a coluna das
+ * miniaturas.
+ *
+ * E o recuo vem da **geometria da linha**, não de um número escolhido: o
+ * respiro da esquerda (`space3`), a miniatura (`thumb`) e o espaço depois dela
+ * (`space3`) — 16 + 36 + 16 = 68 px. É o mesmo 68 que a revisão do design
+ * system pede, e descobrir que ele sai da conta foi o que me convenceu de que
+ * ele não era arbitrário.
+ *
+ * Escrito à mão, ele descolaria no dia em que a miniatura mudasse de tamanho —
+ * e descolaria em silêncio, porque um filete dois pixels fora de lugar não
+ * quebra nada.
+ *
+ * O `+ *` é o que mantém o primeiro item sem filete: o bloco já tem a borda
+ * de cima dele mesmo, e um filete ali seria uma linha dupla.
+ */
+.hub-grupo--miniatura {
+  --recuo: calc(var(--spacing-3) * 2 + var(--spacing-thumb));
+}
+
+.hub-grupo--texto {
+  --recuo: var(--spacing-2);
+}
+
+.hub-grupo > * + * {
+  background-image: linear-gradient(var(--c-line), var(--c-line));
+  background-size: calc(100% - var(--recuo, var(--spacing-3))) 1px;
+  background-position: right top;
+  background-repeat: no-repeat;
+}
+
+/*
  * A forma da foto de perfil: o hexágono orgânico do protótipo (RN30).
  *
  * É `mask` e não `clip-path` de propósito — o `clip-path` corta no pixel e
@@ -949,8 +1009,22 @@
  * retângulo preto cortando o desenho arredondado.
  */
 .hub-campo-busca:focus-within {
-  outline: 3px solid var(--c-ink);
-  outline-offset: 2px;
+  /*
+    **Halo, não contorno** — e a troca é de 30 de novembro de 2026, junto com
+    a busca preenchida.
+    
+    O contorno de 3 px continuaria caindo fora da pílula; o halo acompanha o
+    raio dela, porque `box-shadow` segue o `border-radius` e `outline` não.
+    São 3 px de lavanda a 45%, o que dá foco visível sem redesenhar a forma do
+    campo.
+
+    O valor vem de `--s-haloBusca`, declarado em `design/tokens.css` a partir
+    do `tokens.json`: `design/tokens.test.ts` proíbe cor funcional e hex neste
+    arquivo, e com razão — cor escrita aqui à mão é cor que não existe na fonte
+    do design system.
+  */
+  outline: none;
+  box-shadow: var(--s-haloBusca);
 }
 
 .hub-campo-busca input:focus-visible {
@@ -1189,7 +1263,17 @@ html.escuro .hub-propria {
  * Só dentro de `main`: ícone, marca e avatar de iniciais são desenho em
  * `currentColor`, já acompanham o tema, e escurecê-los seria tirar contraste
  * de onde ele foi medido.
+ *
+ * **E a capa da comunidade fica de fora.** Ela é a única imagem do Hub que é
+ * identidade, não conteúdo — e ela já vive sob um véu de 80% embaixo e 20% em
+ * cima, posto ali para o nome ser legível. Escurecer de novo é escurecer duas
+ * vezes, e o resultado é o que o PO descreveu em 30 de novembro de 2026: "uma
+ * sombra roxa por cima".
+ *
+ * A regra foi escrita para a foto **de uma contribuição**, que chega com o
+ * brilho que tinha no claro e, numa tela escura, vira a coisa mais luminosa
+ * da página. A capa não tem esse problema: o véu já resolveu.
  */
-html.escuro main img {
+html.escuro main img:not(.hub-capa) {
   filter: brightness(0.9);
 }

@@ -486,14 +486,21 @@ describe("o botão redondo sem círculo", () => {
     );
     expect(nu).not.toContain("bg-paper");
 
-    // E o irmão com círculo continua tendo o fundo: senão este teste
-    // passaria verde com a variante inteira apagada.
+    /*
+      E o irmão com círculo continua tendo fundo: senão este teste passaria
+      verde com a variante inteira apagada.
+
+      O fundo é `vidro` desde 30 de novembro de 2026 — era `paper`. Estes
+      botões ficam sobre a capa, que é uma foto: o disco branco opaco colava
+      em cima da imagem, e o vidro deixa a foto passar embaçada. O que o teste
+      mede continua sendo o mesmo: que o círculo **tem** fundo e o `nu` não.
+    */
     const comCirculo = renderToStaticMarkup(
       <RoundIconButton label="Opções" tamanho="sm">
         {"·"}
       </RoundIconButton>,
     );
-    expect(comCirculo).toContain("bg-paper");
+    expect(comCirculo).toContain("bg-vidro");
   });
 });
 

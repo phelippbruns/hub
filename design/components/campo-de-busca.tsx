@@ -12,13 +12,17 @@ import { cn } from "../cn";
  * pílula é como uma fica para trás no dia em que a borda muda; foi
  * exatamente o que aconteceu.
  *
- * O contorno é de **1 px**, como o campo da Cabine: campo é moldura de
- * conteúdo, e 2 px pesavam mais que o texto dentro. Botão, chip e marca
- * continuam em 2 px, porque ali a borda não contorna nada — ela é o corpo.
+ * **Preenchida e sem contorno** desde 30 de novembro de 2026. Ela era uma
+ * pílula de contorno de 1 px; hoje o preenchimento diz "aqui se escreve" sem
+ * desenhar uma caixa. A busca é campo de **navegação**: não recusa nada, não
+ * tem erro e não guarda valor — então o limite visível que a WCAG 1.4.11 pede
+ * para controle de entrada não se aplica a ela. `Input`, `TextField`, senha e
+ * código **mantêm** o contorno, e isso está escrito no README.
  *
- * O foco aparece na pílula inteira, não no `<input>` dentro dela: o
- * contorno de 3 px do Hub caía num retângulo cortando o desenho
- * arredondado, que é o mesmo defeito que a Cabine já tinha tido.
+ * O foco aparece na pílula inteira, como halo, não no `<input>` dentro dela: o
+ * contorno de 3 px do Hub caía num retângulo cortando o desenho arredondado,
+ * que é o mesmo defeito que a Cabine já tinha tido. `box-shadow` segue o
+ * `border-radius`; `outline` não.
  *
  * Com `atalho`, a tecla `/` foca o campo — é o que o protótipo v6 faz e o
  * que quem usa a web tenta. Mora aqui, e não em cada tela, porque cinco
@@ -77,7 +81,25 @@ export function CampoDeBusca({
   return (
     <div
       className={cn(
-        "hub-campo-busca bg-paper border-inkMuted box-border flex items-center gap-2 rounded-sm border px-2",
+        /*
+          **Preenchida, sem contorno.**
+
+          A busca é um campo de navegação, não de formulário: ela não recusa
+          nada, não tem erro e não guarda valor. O contorno existia para dizer
+          "aqui se escreve", e o preenchimento diz o mesmo sem desenhar uma
+          caixa.
+
+          **Campo de formulário mantém o contorno**, e isso não é inconsistência
+          — é a WCAG 1.4.11: controle que aceita ou recusa entrada precisa de
+          limite visível contra o fundo. `Input`, `TextField`, senha e código
+          continuam com borda.
+
+          O foco aparece como halo (`--s-haloBusca`), em `app/globals.css`: o
+          contorno de 3 px do Hub cai no `<input>` retangular dentro da pílula
+          e aparece como um retângulo cortando o desenho. É a mesma razão de a
+          classe `.hub-campo-busca` existir desde antes disto.
+        */
+        "hub-campo-busca bg-fillGray box-border flex items-center gap-2 rounded-sm px-2",
         className,
       )}
     >

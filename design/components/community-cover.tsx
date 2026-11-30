@@ -76,7 +76,13 @@ export function CommunityCover({
           <img
             src={coverUrl}
             alt=""
-            className="absolute inset-0 size-full object-cover"
+            /*
+              `hub-capa` só existe para o escuro **não** escurecer esta
+              imagem: ela já vive sob o véu, e escurecer duas vezes foi o que
+              o PO viu como "uma sombra roxa por cima". A regra está em
+              `app/globals.css`.
+            */
+            className="hub-capa absolute inset-0 size-full object-cover"
             style={
               medidas
                 ? {
@@ -89,9 +95,22 @@ export function CommunityCover({
           />
         ) : null}
 
-        {/* O véu está aqui pelo contraste, não pelo sentido. Em `veu`, que é
-            fixo nos dois temas: o que ele escurece é uma foto. */}
-        <span className="from-veu/80 to-veu/20 absolute inset-0 bg-linear-to-t" />
+        {/*
+          **O véu está aqui pelo contraste, e só onde há contraste a resolver.**
+
+          Ele era `veu/80` embaixo e `veu/20` **em cima** — e os 20% do topo
+          cobriam a foto inteira com um roxo que não protegia nada: o nome da
+          comunidade fica embaixo. O PO viu isso em 30 de novembro de 2026 e
+          descreveu como "uma sombra roxa por cima".
+
+          Agora ele vai a transparente no topo. O que o nome precisa continua
+          intacto: `veu/80` na base, que é onde ele está. É o mesmo desenho
+          que a faixa de controles do ajuste de imagem já usava.
+
+          `veu` é fixo nos dois temas de propósito: o que ele escurece é uma
+          foto, e foto não tem tema.
+        */}
+        <span className="from-veu/80 absolute inset-0 bg-linear-to-t to-transparent" />
       </span>
 
       {/*
@@ -219,7 +238,24 @@ export function RoundIconButton({
                   cn("hover:bg-lavenderSoft", ativo && "bg-lavenderSoft")
                 : ativo
                   ? "bg-sun"
-                  : "bg-paper",
+                  : /*
+                      **Vidro sobre a capa**, e não `paper`.
+
+                      Estes botões — voltar, mais opções, compartilhar —
+                      ficam sobre uma foto que pode ser clara ou escura. Em
+                      `paper` eles eram um disco branco opaco colado em cima
+                      da imagem; o vidro deixa a foto passar embaçada, então
+                      o botão pertence à capa em vez de tapá-la.
+
+                      E `vidro` acompanha o tema: no escuro ele é um disco
+                      escuro translúcido, o que mantém o ícone `ink` legível
+                      nos dois casos — em `paper` fixo, o ícone claro do
+                      escuro sumiria no disco branco.
+
+                      Com `prefers-reduced-transparency` o token vira sólido
+                      sozinho, e o botão volta a ser o disco de antes.
+                    */
+                    "bg-vidro backdrop-blur-xl backdrop-saturate-150",
             ),
       )}
     >

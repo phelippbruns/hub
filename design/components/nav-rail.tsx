@@ -183,9 +183,28 @@ export function NavRail({
        * sempre, transparente, para aparecer sem mudar a largura de nada.
        */
       className={cn(
-        "group/nav hub-nav bg-paper border-r-line w-navRail hover:w-navRailOpen has-[:focus-visible]:w-navRailOpen",
-        "absolute inset-y-0 left-0 flex flex-col gap-1 overflow-hidden border-r border-r-transparent px-3 pb-4",
-        "hover:border-r-line has-[:focus-visible]:border-r-line transition-[width] duration-150 ease-in-out",
+        /*
+          **Vidro, e sem borda em nenhum estado.**
+
+          A barra tinha cinco classes de borda — `border-r`,
+          `border-r-transparent`, `border-r-line`, e as duas versões de
+          `hover:` e `has-[:focus-visible]:`. O fio aparecia ao abrir e
+          desaparecia ao fechar, e o que ele resolvia era separar a barra do
+          conteúdo. O material resolve isso melhor: `vidro` é translúcido com
+          desfoque, então a separação vem da própria superfície, que deixa o
+          conteúdo passar embaçado por baixo em vez de cortá-lo com uma linha.
+
+          `backdrop-blur-xl backdrop-saturate-150` são as duas metades do
+          material: sem a saturação o desfoque fica cinza e a lavanda da
+          página morre atrás dele.
+
+          E com `prefers-reduced-transparency` o token `vidro` vira sólido
+          sozinho (`design/tokens.css`) — desfoque atrás de texto atrapalha
+          quem tem baixa visão, e o sistema já sabe disso.
+        */
+        "group/nav hub-nav bg-vidro w-navRail hover:w-navRailOpen has-[:focus-visible]:w-navRailOpen",
+        "absolute inset-y-0 left-0 flex flex-col gap-1 overflow-hidden px-3 pb-4",
+        "backdrop-blur-xl backdrop-saturate-150 transition-[width] duration-150 ease-in-out",
         "motion-reduce:transition-none",
       )}
       style={{ paddingTop: "max(var(--spacing-5), env(safe-area-inset-top))" }}

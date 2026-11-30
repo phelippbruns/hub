@@ -225,7 +225,7 @@ html.escuro {
   --spacing-markNav: 40px;
   --spacing-palavraNav: 24px;
   --spacing-control: 42px;
-  --spacing-controlSm: 36px;
+  --spacing-controlSm: 40px;
   --spacing-avatar: 30px;
   --spacing-avatarMd: 40px;
   --spacing-avatarLg: 72px;
@@ -245,7 +245,7 @@ html.escuro {
   --spacing-composeMax: 132px;
   --spacing-cabinList: 340px;
   --spacing-avatarSm: 32px;
-  --spacing-controlXs: 32px;
+  --spacing-controlXs: 36px;
   --spacing-cover: 230px;
   --spacing-avatarPerfil: 125px;
   --spacing-fotoAjuste: 240px;
@@ -309,6 +309,30 @@ html.escuro {
 .font-marca {
   font-family: var(--font-marca);
   font-optical-sizing: auto;
+}
+
+/* ------------------------------------------------------ cantos contínuos
+
+   Melhoria progressiva, e **gerada daqui** porque a lista de raios é esta
+   lista: `corner-shape` precisa ser aplicada a cada classe de raio, e uma
+   escrita à mão em outro arquivo esqueceria o raio novo.
+
+   `squircle` é o canto do iOS: em vez de um quarto de círculo, uma curva
+   que entra na reta sem a quebra de curvatura que o olho percebe como
+   "arredondado demais no meio". Onde o navegador não entende, o
+   `@supports` não entra e o canto continua o de sempre — nenhuma tela
+   depende disso.
+
+   `radiusPill` e `radiusControl` ficam de fora: a pílula é um semicírculo
+   de propósito, e 6 px é raio pequeno demais para a diferença existir. */
+
+@supports (corner-shape: squircle) {
+  .rounded-sm,
+  .rounded-md,
+  .rounded-lg,
+  .hub-dica {
+    corner-shape: squircle;
+  }
 }
 
 @theme inline {

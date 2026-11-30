@@ -37,7 +37,18 @@ export function AbasDaComunidade({
   const params = useSearchParams();
 
   return (
-    <div className="bg-surfacePage border-line sticky top-0 z-10 -mx-1 border-b px-1 py-2">
+    /*
+      `vidroPage` com desfoque: a barra é fixa, então o que passa por baixo
+      dela é conteúdo rolando. Em `surfacePage` opaco a lista desaparecia
+      atrás de um retângulo; translúcida, ela some embaçada, que é o que diz
+      "continua ali embaixo".
+
+      A borda de baixo **fica**: aqui ela não separa a barra do conteúdo — ela
+      marca onde a aba termina, e é o que faz a aba selecionada ter um
+      sublinhado para interromper. O material resolve a separação; o fio
+      resolve a forma.
+    */
+    <div className="bg-vidroPage border-line sticky top-0 z-10 -mx-1 border-b px-1 py-2 backdrop-blur-xl backdrop-saturate-150">
       <Tabs
         formato="pilula"
         label="Seções da comunidade"

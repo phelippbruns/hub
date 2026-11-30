@@ -11,8 +11,19 @@ type Size = "md" | "sm";
 export const variants: Record<Variant, string> = {
   /** Ação principal. */
   primary: "bg-fillPrimary text-onPrimary border-2 border-fillPrimary",
-  /** Ação secundária. */
-  secondary: "bg-transparent text-ink border-2 border-ink",
+  /**
+   * Ação secundária: preenchimento neutro, **sem contorno**.
+   *
+   * Era contorno em `ink`, e ao lado do primário os dois tinham o mesmo peso
+   * de desenho — duas caixas de 2 px, uma cheia e uma vazia. O preenchimento
+   * tingido diz "também é um botão" sem competir.
+   *
+   * A borda transparente de 2 px **fica**, e não é resíduo: com `box-border` a
+   * borda entra na altura total, então sem ela o secundário ficaria 4 px mais
+   * baixo que o primário — e os dois vivem lado a lado em toda janela de
+   * confirmação.
+   */
+  secondary: "bg-fillGray text-ink border-2 border-transparent",
   /** Destaque do ciclo: o Responder do cartão de Hot Topic. Texto sempre em onAccent. */
   highlight: "bg-sun text-onAccent border-2 border-sun",
   /**
