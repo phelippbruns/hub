@@ -80,15 +80,19 @@
 }
 
 /* O escuro é a classe `escuro` no `<html>`, resolvida antes da primeira
-   pintura por um script no `<head>` — senão a tela pisca branca e escurece
-   depois, em toda navegação.
+   pintura pelo script de `lib/tema.ts`, embutido no `<head>` — senão a tela
+   pisca branca e escurece depois, em toda navegação dura.
 
-   **Sem `prefers-color-scheme` aqui.** O gatilho do sistema é a escolha
-   padrão de quem nunca vai procurar interruptor, e ele entra junto com o
-   interruptor, não antes: enquanto algum componente ainda disser
-   `bg-ink text-paper`, acender o escuro pelo sistema entrega texto claro
-   sobre fundo claro a quem configurou o computador no escuro e nunca pediu
-   nada ao Hub. Até lá, o tema se vê colando a classe pelo inspetor. */
+   **E não existe `prefers-color-scheme` neste arquivo, de propósito.** A
+   preferência do sistema é lida pelo script, que a resolve numa classe. Com
+   os dois gatilhos no CSS, **toda** regra escura teria de ser escrita duas
+   vezes — e o tema escuro do Hub não é só troca de cor: tem o filete do
+   cartão de destaque, o anel da sua contribuição e o brilho reduzido das
+   imagens, todos em `html.escuro`. A primeira regra que alguém esquecesse de
+   duplicar sumiria em silêncio, e sumiria justamente para quem configurou o
+   computador no escuro e nunca pediu nada ao Hub.
+
+   O preço está escrito em `lib/tema.ts`: sem JavaScript, o Hub é claro. */
 
 html.escuro {
   color-scheme: dark;

@@ -3,17 +3,21 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { rotuloDoInterruptor } from "@/lib/tema";
 import {
   CabinNavIcon,
   CommunitiesNavIcon,
   ExploreNavIcon,
   HomeNavIcon,
+  MoonIcon,
   NotificationsNavIcon,
   PalavraHub,
   ProfileNavIcon,
   SettingsIcon,
+  SunIcon,
 } from "../icons";
 import { LevelMark } from "./level-mark";
+import { useTema } from "./tema";
 import { cn } from "../cn";
 
 /**
@@ -286,8 +290,14 @@ export function NavRail({
         Configurações entra no mesmo bloco, com o mesmo `gap-2`. Antes ele
         vinha depois, com `mt-3`: 16 px de distância contra os 8 px dos dois
         de cima, e os três empilhados mostravam a diferença.
+
+        E o tema vem **acima** de Criar, como o design novo pede: o bloco de
+        baixo passa a ser "o que é sobre o Hub e sobre você" — tema, criar,
+        configurações —, separado da navegação pelo `mt-auto`.
       */}
       <div className="mt-auto flex flex-col gap-2">
+        <BotaoDeTema />
+
         {criar}
 
         <Link
@@ -307,5 +317,47 @@ export function NavRail({
         </Link>
       </div>
     </nav>
+  );
+}
+
+/**
+ * O interruptor de tema, no fim da barra e acima de Criar.
+ *
+ * Mora **aqui** e não em `tema.tsx` por um motivo de importação: ele precisa
+ * de `Eixo` e `Rotulo`, que são deste arquivo, e `tema.tsx` precisa ser
+ * importável por quem desenha as Configurações. Escrito lá, os dois arquivos
+ * se importariam em círculo.
+ *
+ * Mesmo desenho dos irmãos, e **sem fundo próprio**: o Criar perdeu o círculo
+ * cheio em 15 de novembro de 2026 justamente por ser a única forma com fundo
+ * da coluna inteira — na barra recolhida ele lia como um botão de outra
+ * natureza. Um botão de tema com fundo cairia no mesmo erro.
+ *
+ * O ícone mostra o tema **para onde o clique leva** (lua no claro, sol no
+ * escuro), que é a convenção do iOS e do Android. Onde se está é o que o
+ * `aria-pressed` diz, para quem usa leitor de tela. São duas informações
+ * diferentes, e cada canal recebe a sua — o ícone não precisa dizer as duas.
+ */
+export function BotaoDeTema({ className }: { className?: string }) {
+  const { efetivo, alternar } = useTema();
+  const rotulo = rotuloDoInterruptor(efetivo);
+  const Icone = efetivo === "escuro" ? SunIcon : MoonIcon;
+
+  return (
+    <button
+      type="button"
+      onClick={alternar}
+      aria-pressed={efetivo === "escuro"}
+      aria-label={rotulo}
+      className={cn(
+        "rounded-pill text-label h-navItem text-inkMuted hover:bg-surfacePage flex shrink-0 cursor-pointer items-center gap-2 font-semibold",
+        className,
+      )}
+    >
+      <Eixo>
+        <Icone decorative className="size-iconNav" />
+      </Eixo>
+      <Rotulo>{rotulo}</Rotulo>
+    </button>
   );
 }

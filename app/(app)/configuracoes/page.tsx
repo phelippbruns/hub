@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Button, ContentColumn, PageTitle, SectionTitle } from "@/design/components";
+import { EscolhaDeTema } from "@/design/components/tema";
 import { sair } from "@/features/autenticacao/actions";
 import { QuemPodeMeConvidar } from "@/features/cabines/quem-pode-me-convidar";
 import { getViewer } from "@/lib/auth/session";
@@ -31,6 +32,27 @@ export default async function ConfiguracoesPage() {
   return (
     <ContentColumn>
       <PageTitle>Configurações</PageTitle>
+
+      {/*
+        **Aparência vem primeiro**, e não por importância: é a única seção
+        desta tela que muda a tela enquanto a pessoa escolhe. Enterrada no
+        fim, ela obrigaria a rolar para ver o efeito do próprio clique.
+
+        As três opções são as que a Apple e o Android recomendam, e "Sistema"
+        é o padrão. Ela não é enfeite: o interruptor da barra só alterna entre
+        Claro e Escuro, então sem a terceira opção quem apertasse o botão uma
+        vez ficaria fora do sistema para sempre — e o Hub pararia de escurecer
+        sozinho ao anoitecer.
+
+        A escolha fica **só no navegador** (`localStorage`), por decisão do PO
+        em 30 de novembro de 2026. Entrar pelo celular depois de escolher
+        escuro no computador começa de novo em Sistema; guardar no perfil
+        custaria uma coluna, uma migration e uma Server Action, e o primeiro
+        desenho continuaria dependendo do navegador de qualquer forma — senão
+        volta o clarão branco.
+      */}
+      <SectionTitle>Aparência</SectionTitle>
+      <EscolhaDeTema />
 
       {/*
         RN23: cada pessoa define quem pode convidá-la para uma Cabine.

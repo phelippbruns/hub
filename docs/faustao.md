@@ -657,6 +657,54 @@ bytes, pixels — ou não existe.
 
 ---
 
+### Estilo computado lido cedo volta vazio, e vazio não é "none"
+
+Três jornadas do tema escuro reprovaram seguidas, e as três diziam a coisa
+errada. Esta, por exemplo:
+
+```
+Expected: "brightness(0.9)"
+Received: ""
+```
+
+Uma mensagem assim manda procurar a regra de CSS. E a regra estava certa — o
+mesmo `getComputedStyle`, na mesma tela, com o servidor de pé, devolvia
+`brightness(0.9)` sem falhar uma vez.
+
+*O que estava acontecendo:* o `locator` do Playwright resolve o elemento assim
+que ele está **anexado**. Nesta rota o HTML chega em fluxo, então existe um
+instante em que o elemento já está no DOM e a folha de estilo ainda não foi
+aplicada. Nesse instante, o estilo computado de uma propriedade que nenhuma
+regra alcançou ainda não volta `"none"`: volta **string vazia**.
+
+*Por que passou pela conferência:* o teste irmão, que media o claro, passava —
+e passava **por acidente**. Ele já chamava `toBeVisible()` antes, por outro
+motivo (a asserção de ausência ser satisfeita pelo nada). Visibilidade exige
+layout, layout exige CSS. Então metade dos testes esperava sem saber que
+esperava, e a outra metade reprovava.
+
+*Como resolvi:* esperar `toBeVisible()` do alvo, e trocar a leitura única por
+`expect.poll`. As duas coisas, não uma: a visibilidade garante que houve
+layout, e o `poll` cobre a folha que chega atrasada numa máquina ocupada.
+
+🔒 **Barrado** — `e2e/tema.spec.ts`, as cinco medidas de estilo computado.
+
+*A lição, e ela é mais larga do que o caso:* o `CLAUDE.md` já diz "antes de
+`toHaveCount(0)` numa jornada, espere algo positivo aparecer". A versão geral é
+**espere algo positivo antes de medir qualquer coisa** — porque a asserção que
+o nada satisfaz não é só o `toHaveCount(0)`. Estilo computado vazio, `innerText`
+vazio e `getAttribute` nulo têm todos a mesma propriedade: eles são o estado
+inicial, e reprovam ou passam por sorte de temporização.
+
+*E uma segunda lição, sobre mim:* eu escrevi, em quatro tentativas seguidas,
+que a causa era o `locator.evaluate` serializar string pura de forma diferente
+— porque a mesma leitura dentro de um objeto funcionava. Era coincidência de
+tempo: o objeto custava uma ida e volta a mais. **Só desmontei a hipótese
+quando medi as duas formas lado a lado, na mesma página.** É o mesmo erro da
+seção 6.0: causa escrita antes da medida.
+
+---
+
 ## 3. Português e produto
 
 ### "Faltam 1 comunidade"
@@ -1310,6 +1358,72 @@ exceção do `.env.example`.
 **Regra:** depois de rodar ferramenta de terceiro, olhar `git status`.
 
 👁 **Atenção**.
+
+---
+
+### O `<head>` é do React, e mexer nele por fora quebra o roteador
+
+O tema escuro precisava acertar a cor da barra do navegador. Escrevi o óbvio:
+`aplicarTema` removia os `<meta name="theme-color">` que o Next emite com
+`media` e criava um sem.
+
+**Sete jornadas reprovaram, e nenhuma delas falava de `<meta>`.** Falavam disto:
+
+```
+Error: locator.click: Test timeout of 90000ms exceeded.
+  - waiting for getByRole('button', { name: 'Próximo card' })
+```
+
+E o retrato da tela, no momento do estouro, mostrava o formulário de cadastro
+com **"Esse @ já está em uso"** — numa base recém-semeada, com um `@` sorteado.
+
+*O que estava acontecendo:* os `<meta>` do `<head>` são nós **do React**. Ele
+os renderiza e os reconcilia a cada navegação. Removidos por fora, a árvore
+dele passa a discordar do DOM, e a **próxima navegação do cliente falha** — o
+roteador para. Então: a conta era criada, o redirecionamento para
+`/boas-vindas` chegava (o `waitForURL` passava), e dali a pessoa voltava para a
+entrada. O `@` "em uso" era o que a própria jornada tinha acabado de criar.
+
+**Nenhum erro no console.** Em lugar nenhum.
+
+*Por que passou pela conferência:* eu medi o tema com onze jornadas próprias e
+elas passaram todas — nenhuma delas **navega** depois de trocar o tema. A
+quebra precisa de uma navegação de cliente depois da manipulação, e o tema não
+tem nenhuma. Quem tinha era o cadastro, a quatro arquivos de distância.
+
+*Como achei:* por controle, e não por leitura. A mesma jornada no `origin/main`
+passava e no commit do tema reprovava — isso provou de quem era a culpa, não o
+que era. Depois **desliguei só o bloco do `<meta>`** e a jornada passou. Duas
+medidas, uma pergunta cada.
+
+*Como resolvi:* quem desenha o `<meta>` é o React, dentro do `TemaProvider`. E
+o `themeColor` saiu do `viewport` do Next, porque dois donos para a mesma
+etiqueta é divergência com data marcada — e o navegador usa o **primeiro**
+`<meta>` cujo `media` casa, então os do Next sempre ganhariam e o do tema nunca
+teria efeito.
+
+🔒 **Barrado** — as jornadas de `e2e/acabamento.spec.ts` e `e2e/autenticacao.spec.ts`
+já existiam e foram as que pegaram. A regra nova é de leitura: **o `<head>` é
+do React, e quem quer mexer nele renderiza.**
+
+*A lição que vale além do caso:* eu escrevi onze jornadas para o que tinha
+construído e nenhuma para o que eu podia ter **derrubado**. Mudança no
+`app/layout.tsx` alcança toda rota do Hub — e por isso o `CLAUDE.md` manda
+rodar tudo em mudança transversal. Rodei quatro specs, canalizei a saída por
+`tail`, perdi o resumo e empurrei dizendo que estava inconclusivo. A CI achou
+em 35 minutos o que eu não quis gastar 25 para achar.
+
+*E duas regras de processo, que custaram duas rodadas inteiras:*
+
+**Não canalize a saída de uma suíte por `tail` nem por `head`.** Perdi o
+resumo de duas rodadas assim — e `head` é pior: ele fecha o cano, o `npm`
+recebe `SIGPIPE` e a rodada fica pendurada. Grave num arquivo e leia o arquivo.
+
+**E não rode suíte em segundo plano enquanto continua trabalhando.** A porta
+3000 é uma só: os comandos seguintes derrubaram o servidor que a rodada estava
+usando, e dos 47 testes de `comunidades.spec.ts` só 15 chegaram a rodar — com
+saída `0`, porque os outros nunca começaram. Resultado que parece verde e não
+é. Ou se espera a rodada, ou se deixa para a CI.
 
 ---
 

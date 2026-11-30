@@ -39,7 +39,19 @@ export {
   EndOfList,
 } from "./states";
 export { EscolherGif, type GifEscolhido } from "./escolher-gif";
-export { Eixo, NavRail, Rotulo } from "./nav-rail";
+export { BotaoDeTema, Eixo, NavRail, Rotulo } from "./nav-rail";
+/*
+ * `TemaProvider` e `EscolhaDeTema` ficam **fora do barril**, de propósito.
+ *
+ * O barril é importado por quase toda tela do Hub, e estes dois são o único
+ * par cliente que o `app/layout.tsx` precisa antes de qualquer coisa. Passando
+ * pelo barril, uma importação do provedor no layout raiz arrastaria os 50
+ * componentes para o pacote da primeira página — e a página de entrada, que
+ * não usa nenhum deles, pagaria por todos.
+ *
+ * Quem precisa importa de `@/design/components/tema` direto. São dois lugares:
+ * o `app/layout.tsx` e as Configurações.
+ */
 export { AppShell, ContentColumn, PageTitle } from "./app-shell";
 export { Segmented, type OpcaoSegmentada } from "./segmented";
 export { RadioGroup, type OpcaoDeEscolha } from "./radio-group";

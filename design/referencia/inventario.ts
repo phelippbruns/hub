@@ -15,7 +15,7 @@ import ts from "typescript";
  * **Por grafo estático de imports**, e as três alternativas foram descartadas
  * por motivo, não por preguiça:
  *
- * - **marcar o DOM na captura** sujaria os 62 componentes com um atributo que
+ * - **marcar o DOM na captura** sujaria os 63 componentes com um atributo que
  *   só serve a uma ferramenta de design, e iria para produção;
  * - **derivar das classes do Tailwind** não funciona: classe não é
  *   identidade. `rounded-sm border-line` é de pelo menos quatro componentes;
@@ -242,7 +242,7 @@ export function inventarioDe(entradas: string[]): Inventario {
     for (const { de, nomes } of importacoesDe(atual)) {
       /*
        * O barril é tratado pelo nome importado, não seguido como arquivo.
-       * Seguir traria os 62 componentes para dentro de **toda** rota que
+       * Seguir traria os 63 componentes para dentro de **toda** rota que
        * importa um só — e um inventário em que tudo aparece em tudo não
        * responde "onde eu mexo?".
        */

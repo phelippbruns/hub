@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
+import { TemaProvider } from "@/design/components/tema";
 import { bricolageGrotesque } from "@/design/fonts";
-import { color } from "@/design/tokens";
+import { scriptDoTema } from "@/lib/tema";
 import { RegisterServiceWorker } from "./register-sw";
 import "./globals.css";
 
@@ -30,20 +32,69 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export const viewport: Viewport = {
-  themeColor: color.surfacePage,
   /*
-   * A PWA instalada ocupa a tela inteira, inclusive sob o recorte do iPhone e
-   * a barra de gestos. `cover` deixa o conteúdo ir até a borda, e as telas
-   * usam env(safe-area-inset-*) para nada importante ficar escondido.
+   * **`themeColor` não sai daqui**, e a razão é que ele teria dois donos.
+   *
+   * A cor da barra do navegador depende do tema **escolhido**, que só o
+   * cliente conhece — e o `themeColor` do Next só sabe resolver a preferência
+   * do sistema, por `media`. Emitindo os dois com `media` aqui **e** o do
+   * tema no cliente, o navegador usaria o primeiro cujo `media` casa: os
+   * daqui sempre ganhariam, e o do tema nunca teria efeito.
+   *
+   * Então o Hub tem **um** `<meta name="theme-color">`, renderizado pelo
+   * `TemaProvider`. O preço: antes de o React hidratar não existe nenhum, e a
+   * barra usa a cor do `manifest.ts`. É um piscar da barra, não da tela — e a
+   * alternativa, escrever o `<meta>` no DOM por fora, quebrou o roteador.
    */
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  /*
+   * O nonce da CSP, para o script de tema poder existir.
+   *
+   * `script-src` não tem `'unsafe-inline'` (regra de segurança 6), e este é o
+   * **primeiro script embutido próprio do Hub** — até aqui só o Next punha os
+   * dele, e o nonce ia direto do cabeçalho para o framework. O `proxy.ts`
+   * gera um por requisição e o publica em `x-nonce`; sem repassá-lo aqui, o
+   * navegador bloqueia o script, o tema não resolve e a única pista é uma
+   * linha no console que ninguém vê em produção.
+   *
+   * Ler `headers()` torna esta rota dinâmica, e ela já é: o `force-dynamic`
+   * acima está aqui desde a F03, pela mesma CSP.
+   */
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+
   return (
-    <html lang="pt-BR" className={bricolageGrotesque.variable}>
+    /*
+     * `suppressHydrationWarning` é obrigatório, não enfeite.
+     *
+     * O script abaixo põe a classe `escuro` no `<html>` antes da primeira
+     * pintura. Sem esta prop, o React trata essa classe como erro de
+     * hidratação, reconstrói o DOM a partir do que ele renderizou e **apaga a
+     * classe**: a tela pisca branca e escurece depois, em toda navegação
+     * dura. Foi medido em 30 de novembro de 2026, num build de produção — a
+     * classe simplesmente não estava mais lá.
+     *
+     * Com a prop, nas palavras do guia do Next, "o DOM ganha".
+     */
+    <html lang="pt-BR" className={bricolageGrotesque.variable} suppressHydrationWarning>
+      <head>
+        {/*
+          Antes de tudo que pinta, e é por isso que está no `<head>`: ele roda
+          enquanto o navegador lê o HTML, antes de o React existir. Um
+          `useEffect` rodaria depois da pintura, e um `useLayoutEffect` depois
+          da hidratação — nos dois casos a tela aparece clara primeiro.
+        */}
+        {/* eslint-disable-next-line react/no-danger -- Não há HTML de usuário
+            aqui: o conteúdo é uma string montada em `lib/tema.ts` a partir de
+            duas constantes do próprio código, e `scriptDoTema()` não recebe
+            argumento nenhum. É a técnica que o guia do Next prescreve para
+            evitar o clarão, e a única forma de rodar código antes da pintura. */}
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: scriptDoTema() }} />
+      </head>
       <body>
-        {children}
+        <TemaProvider>{children}</TemaProvider>
         <RegisterServiceWorker />
       </body>
     </html>

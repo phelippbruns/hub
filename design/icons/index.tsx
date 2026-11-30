@@ -404,3 +404,34 @@ export function SparkIcon(props: IconProps) {
     </IconBase>
   );
 }
+
+/*
+ * Lua e sol: o interruptor de tema.
+ *
+ * Os dois na grade de 24 com traço de 2, como todos. A lua é um crescente
+ * feito de um arco só — não é um círculo com outro círculo por cima,
+ * porque em `currentColor` sobre fundo translúcido o segundo círculo
+ * recortaria o que está atrás e apareceria como mancha.
+ *
+ * **Quem aparece é o tema para onde o clique leva**, não o de agora: lua no
+ * claro, sol no escuro. É a convenção que o iOS e o Android usam, e ela faz
+ * o botão responder "o que vai acontecer" em vez de "onde estou" — que é o
+ * que o `aria-pressed` ao lado já diz para quem usa leitor de tela.
+ */
+export function MoonIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />
+    </IconBase>
+  );
+}
+
+export function SunIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <circle cx="12" cy="12" r="4.5" />
+      <path d="M12 2v2M12 20v2M2 12h2M20 12h2" />
+      <path d="M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
+    </IconBase>
+  );
+}
