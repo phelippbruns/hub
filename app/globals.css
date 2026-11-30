@@ -1263,7 +1263,17 @@ html.escuro .hub-propria {
  * Só dentro de `main`: ícone, marca e avatar de iniciais são desenho em
  * `currentColor`, já acompanham o tema, e escurecê-los seria tirar contraste
  * de onde ele foi medido.
+ *
+ * **E a capa da comunidade fica de fora.** Ela é a única imagem do Hub que é
+ * identidade, não conteúdo — e ela já vive sob um véu de 80% embaixo e 20% em
+ * cima, posto ali para o nome ser legível. Escurecer de novo é escurecer duas
+ * vezes, e o resultado é o que o PO descreveu em 30 de novembro de 2026: "uma
+ * sombra roxa por cima".
+ *
+ * A regra foi escrita para a foto **de uma contribuição**, que chega com o
+ * brilho que tinha no claro e, numa tela escura, vira a coisa mais luminosa
+ * da página. A capa não tem esse problema: o véu já resolveu.
  */
-html.escuro main img {
+html.escuro main img:not(.hub-capa) {
   filter: brightness(0.9);
 }

@@ -105,6 +105,40 @@ export function CapaEditavel({
     imagem.src = url;
   }
 
+  /**
+   * Desistir do ajuste, sem aplicar nada.
+   *
+   * **Era um beco sem saída.** Escolhida a imagem, o ajuste abria e o único
+   * botão era OK — quem escolheu o arquivo errado não tinha como trocar nem
+   * como desistir. Para sair, a pessoa tinha de aplicar a imagem de que não
+   * gostou e trocar depois, ou recarregar a página. Pedido do PO em 30 de
+   * novembro de 2026.
+   *
+   * Três coisas são desfeitas, e a terceira é a que erraria calada:
+   *
+   * 1. a imagem nova some, e o `URL.createObjectURL` dela é devolvido pelo
+   *    efeito que observa `nova.url` — segurar um objeto desses é segurar o
+   *    arquivo inteiro na memória da aba;
+   * 2. o enquadramento volta ao que estava guardado, não ao padrão: quem
+   *    abriu "Ajustar" só para olhar não perde o enquadramento que já tinha;
+   * 3. **o campo de arquivo é zerado.** Sem isso, escolher **o mesmo**
+   *    arquivo de novo não dispara `change` — o navegador compara o valor —,
+   *    e a segunda tentativa não fazia nada. É o caso mais provável logo
+   *    depois de cancelar: a pessoa desistiu, mudou de ideia e escolhe o
+   *    mesmo arquivo.
+   */
+  function cancelar() {
+    setNova(null);
+    setProblema(null);
+    setAjustando(false);
+    setEnquadramento(
+      medidasAtuais
+        ? enquadramentoDaAncora(medidasAtuais, zoomAtual, ancoraAtual, QUADRO_DA_CAPA)
+        : ENQUADRAMENTO_PADRAO,
+    );
+    if (arquivo.current) arquivo.current.value = "";
+  }
+
   /*
    * Reabrir o ajuste da capa que já está lá: a âncora guardada volta a ser
    * deslocamento. Sem esta volta, clicar em "Ajustar" faria a imagem pular
@@ -193,19 +227,40 @@ export function CapaEditavel({
         camposEscondidos={false}
         className="min-h-cover w-full"
       >
-        <Button
-          size="sm"
-          className="self-start"
-          onClick={() => {
-            setAjustando(false);
-            aoConfirmar?.();
-          }}
-        >
-          OK
-        </Button>
+        {/*
+          Três saídas, e a ordem é a do destino: **Cancelar** desiste,
+          **Trocar** escolhe outro arquivo sem sair do ajuste, e **OK**
+          aplica. O OK por último porque é o que confirma, e porque é o que a
+          mão procura primeiro à direita.
+        */}
+        <span className="flex flex-wrap items-center gap-2 self-start">
+          <Button variant="secondary" size="sm" onClick={cancelar}>
+            Cancelar
+          </Button>
+
+          {/*
+            Trocar sem sair: a alternativa era cancelar e clicar na capa de
+            novo, que são dois passos para a coisa mais provável de acontecer
+            aqui — a pessoa escolheu o arquivo errado.
+          */}
+          <Button variant="secondary" size="sm" onClick={() => arquivo.current?.click()}>
+            Trocar imagem
+          </Button>
+
+          <Button
+            size="sm"
+            onClick={() => {
+              setAjustando(false);
+              aoConfirmar?.();
+            }}
+          >
+            OK
+          </Button>
+        </span>
       </AjusteDeImagem>
       <p className="text-caption text-inkMuted">
-        Arraste para posicionar e use o controle para aproximar. O OK aplica.
+        Arraste para posicionar e use o controle para aproximar. O OK aplica, e Cancelar desiste sem
+        trocar a capa.
       </p>
     </div>
   );
