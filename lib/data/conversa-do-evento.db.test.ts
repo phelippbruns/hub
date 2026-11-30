@@ -20,6 +20,7 @@ import { hotTopicsParaMim } from "./inicio";
 import {
   conversaDoEvento,
   createAnswer,
+  deleteTopic,
   createTopic,
   enderecoDoTopico,
   respostasDoTopico,
@@ -29,7 +30,7 @@ import { topicosDaComunidade } from "./comunidades";
 import { buscarTopicos, topicosEmAlta } from "./descoberta";
 import { respostasDoPerfil } from "./perfil";
 import { viewerFor } from "./viewer";
-import { NotFoundError } from "./errors";
+import { ForbiddenError, NotFoundError } from "./errors";
 import { TOPICOS_POR_DIA } from "@/lib/topicos";
 
 beforeEach(resetDatabase);
@@ -532,6 +533,87 @@ describe("RN38: comentar num encontro", () => {
 
     const lista = await eventosDaComunidade(viewerFor(lia.id), comunidade.id);
     expect(lista.find((e) => e.id === evento.id)?.comentarios).toBe(0);
+  });
+
+  /**
+   * Um encontro marcado por quem **não** modera — que é o caso comum.
+   *
+   * No `cenario()` quem cria a comunidade é `lia`, e criar comunidade faz
+   * moderar (RN06). A primeira versão deste teste usou `lia` como anfitriã e
+   * passou a limpo: a recusa deixa a moderação passar, de propósito, e ela
+   * era as duas coisas. Quem organiza um encontro quase nunca modera a
+   * comunidade, e é esse o caso que a trava protege.
+   */
+  async function encontroDeQuemNaoModera() {
+    const { lia, jo, comunidade } = await cenario();
+
+    const evento = await criarEvento(viewerFor(jo.id), {
+      communityId: comunidade.id,
+      titulo: "Mesa de leitura",
+      descricao: "Trazer um trecho curto.",
+      formato: "online",
+      comeca: DAQUI_A_UMA_SEMANA(),
+      linkDoEncontro: "https://meet.exemplo.com/mesa",
+      vagas: null,
+    });
+    const conversa = await conversaDoEvento(viewerFor(jo.id), evento.id);
+
+    return { moderadora: lia, anfitriao: jo, comunidade, evento, conversa };
+  }
+
+  it("quem organiza **não** apaga a conversa do próprio encontro", async () => {
+    /*
+     * **A trava que o painel esconde, e que a camada de dados garante.**
+     *
+     * O gatilho faz de quem organiza o autor da conversa, e autor apaga
+     * tópico (RN08). Sem esta recusa, quem marcou o encontro apagaria a área
+     * de comentários dele num clique — e ninguém mais falaria ali.
+     *
+     * A tela também não oferece (o painel do encontro não desenha o menu de
+     * três pontos), mas trava só na tela é trava que a próxima ação ignora.
+     */
+    const { anfitriao, evento, conversa } = await encontroDeQuemNaoModera();
+
+    await expect(
+      deleteTopic(viewerFor(anfitriao.id), conversa.id),
+      "quem organiza apagou a área de comentários do próprio encontro",
+    ).rejects.toThrow(ForbiddenError);
+
+    // E ela continua de pé: a recusa não é só a mensagem.
+    const depois = await conversaDoEvento(viewerFor(anfitriao.id), evento.id);
+    expect(depois.id).toBe(conversa.id);
+  });
+
+  it("e um tópico comum do mesmo autor continua apagável — a trava é do encontro", async () => {
+    // A barreira positiva do par: uma recusa escrita larga demais tiraria o
+    // apagar de todo mundo, e o teste acima passaria igual.
+    const { anfitriao, comunidade } = await encontroDeQuemNaoModera();
+
+    const comum = await createTopic(viewerFor(anfitriao.id), {
+      communityId: comunidade.id,
+      name: "Assunto que dá para apagar",
+      description: "Sem encontro por baixo.",
+    });
+
+    await deleteTopic(viewerFor(anfitriao.id), comum!.id);
+
+    const apagado = await db.topic.findUnique({ where: { id: comum!.id } });
+    expect(apagado?.deletedAt).not.toBeNull();
+  });
+
+  it("a moderação alcança a conversa, e aí o encontro fica sem comentários", async () => {
+    /*
+     * Deliberado: denúncia tem de poder agir (RN33). O que a tela faz nesse
+     * caso é mostrar o encontro **sem o compositor**, em vez de derrubar.
+     */
+    const { moderadora, anfitriao, evento, conversa } = await encontroDeQuemNaoModera();
+
+    await deleteTopic(viewerFor(moderadora.id), conversa.id);
+
+    await expect(
+      conversaDoEvento(viewerFor(anfitriao.id), evento.id),
+      "a conversa removida pela moderação continuou abrindo",
+    ).rejects.toThrow(NotFoundError);
   });
 
   it("id inventado não abre conversa nenhuma", async () => {

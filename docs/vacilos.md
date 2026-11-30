@@ -1082,3 +1082,50 @@ De quinze itens, dois saíram de escopo com o PO:
 **Regra:** antes de consertar, confira se está quebrado. Dois dos quinze
 itens viraram cinco minutos de leitura em vez de um dia de trabalho — e
 um deles teria sido trabalho **errado**.
+
+---
+
+## 23. O encontro ganhou uma terceira forma de abrir conversa
+
+### Eu inventei uma tela, e nenhuma outra do Hub funcionava assim
+
+O PO pediu, em PDF: "eventos funcionando como tópicos, com uma área de
+comentários dentro". Eu entreguei em quatro PRs, e no segundo o encontro
+passou a **ocupar o centro** da comunidade, com um título "Evento", um link
+"Todos os eventos" e, no quarto PR, uma seção chamada "Comentários".
+
+Funcionava. Tinha 24 jornadas verdes, 30 testes de banco, retrato no catálogo
+de referência. E em 29 de novembro de 2026 ele olhou e disse: "a implementação
+de contribuições nos eventos está errada, ela deve abrir e se comportar
+exatamente igual aos tópicos. (…) quando clicar no card de um evento deve-se
+abrir o card lateral".
+
+**O que eu errei não foi o código.** Foi ter lido "como tópicos" como uma
+descrição do *modelo de dados* — e ali eu acertei, a conversa é um tópico de
+verdade — em vez de uma descrição da *tela*. O Hub tem uma forma de abrir
+conversa: o painel lateral, com a lista ao lado. Tópico abre assim. Post abre
+assim. Eu criei uma terceira, e a única justificativa que escrevi para ela era
+interna: "assim a coluna da direita permanece".
+
+*Por que isso importa:* a coluna permanecer era um ganho que **eu** valorizei,
+e ele aprovou como critério sem que nenhum dos dois tivesse olhado o que o
+preço era. O preço era uma tela que não se parece com nenhuma outra — e numa
+rede social a pessoa não lê a tela, ela reconhece. Reconhecer é o que faz
+clicar sem pensar.
+
+E custou mais do que teria custado acertar: o painel foi 2 horas; a terceira
+forma foram dois PRs, um retrato, uma seção de documentação e cinco jornadas
+que tiveram de ser reescritas.
+
+**O que a reversão mostrou que eu não tinha visto.** Com o encontro no painel,
+três coisas que a terceira forma escondia apareceram de graça: a conversa
+compartilhada numa Cabine abre o encontro (eu tinha deixado o cartão apontando
+para o vazio), a largura se arrasta com o mesmo cookie do tópico, e Esc fecha.
+Nenhuma dessas eu teria escrito para uma tela nova — elas vieram porque o
+componente já as tinha.
+
+**Regra:** quando o pedido diz "igual a X", a resposta certa é **o componente
+de X**, não uma tela que se comporte parecido. Se a reutilização não couber,
+isso é a notícia a dar — e quem decide o preço é ele, não eu. E critério de
+aceite que descreve um ganho interno ("a coluna permanece") merece a pergunta
+que eu não fiz: isso é o que você quer, ou é o que eu consegui?

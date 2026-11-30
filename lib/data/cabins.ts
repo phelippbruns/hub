@@ -22,7 +22,7 @@ import {
 } from "./access";
 import { avisar } from "./notificacoes";
 import { comAvatar, comAvatares, enderecosDeMidia } from "@/lib/midia/deposito";
-import { enderecoDoTopico } from "@/lib/rotas";
+import { enderecoDeConversa } from "@/lib/rotas";
 
 /** RN20: de 2 a 5 pessoas. Quem convida conta. */
 export const MAXIMO_DE_PESSOAS = 5;
@@ -603,7 +603,19 @@ export async function listMessages(viewer: Viewer, cabinId: string) {
       author: { select: { id: true, name: true, handle: true, avatarUrl: true } },
       sharedCommunity: { select: { name: true, slug: true, membersCount: true } },
       sharedTopic: {
-        select: { name: true, slug: true, community: { select: { name: true, slug: true } } },
+        /*
+         * conversa-de-evento: **o `eventId` entra aqui para o cartão saber
+         * para onde ir.** Compartilhar um encontro manda a conversa dele, e
+         * sem esta coluna o cartão montava `?t=evento:<id>` — um painel que
+         * não abre, sem erro no servidor e sem jornada vermelha. Quem recebia
+         * clicava e caía na comunidade sem conversa nenhuma.
+         */
+        select: {
+          name: true,
+          slug: true,
+          eventId: true,
+          community: { select: { name: true, slug: true } },
+        },
       },
     },
   });
@@ -633,7 +645,13 @@ export async function listMessages(viewer: Viewer, cabinId: string) {
 
 function cartaoCompartilhado(mensagem: {
   sharedCommunity: { name: string; slug: string; membersCount: number } | null;
-  sharedTopic: { name: string; slug: string; community: { name: string; slug: string } } | null;
+  sharedTopic: {
+    name: string;
+    slug: string;
+    /** Preenchido na conversa de um encontro: é ele que decide o endereço. */
+    eventId: string | null;
+    community: { name: string; slug: string };
+  } | null;
 }): { tipo: "comunidade" | "topico"; nome: string; href: string; apoio: string } | null {
   if (mensagem.sharedCommunity) {
     const c = mensagem.sharedCommunity;
@@ -650,8 +668,16 @@ function cartaoCompartilhado(mensagem: {
     return {
       tipo: "topico",
       nome: t.name,
-      href: enderecoDoTopico(t.community.slug, t.slug),
-      apoio: `Tópico em ${t.community.name}`,
+      /*
+       * **`enderecoDeConversa`, nunca `enderecoDoTopico`.** A conversa de um
+       * encontro é um tópico de verdade, e o slug dela é `evento:<id>` — um
+       * endereço que `topicoPorEndereco` recusa de propósito. Quem escolhe
+       * entre os dois endereços mora num lugar só (`lib/rotas.ts`), e este
+       * cartão foi o primeiro consumidor a esquecer de passar por lá.
+       */
+      href: enderecoDeConversa(t.community.slug, { slug: t.slug, eventoId: t.eventId }),
+      // E o cartão não mente sobre o que é: encontro não é tópico.
+      apoio: t.eventId ? `Encontro em ${t.community.name}` : `Tópico em ${t.community.name}`,
     };
   }
 

@@ -29,6 +29,37 @@ export function enderecoDaComunidade(comunidade: string): string {
  * decisão do PO. Todo clique dentro do Hub vem parar aqui.
  */
 export function enderecoDoTopico(comunidade: string, topico: string): string {
+  /*
+   * **Slug com `:` é a conversa de um encontro, e ela não abre por aqui.**
+   *
+   * `hub_slug()` troca tudo que não é `[a-z0-9]` por hífen, então nenhum
+   * nome digitado por gente gera `:`. O único slug com `:` no Hub é
+   * `evento:<id>`, e `topicoPorEndereco` o recusa de propósito: há um caminho
+   * só para a conversa, e é o encontro.
+   *
+   * Então chegar aqui com um desses é **sempre** um defeito de quem chamou —
+   * o endereço certo sai de `enderecoDeConversa()`. E é um defeito que não
+   * quebra nada: o link abre a comunidade sem painel nenhum, sem erro no
+   * servidor e sem jornada vermelha. Foi assim que o cartão de encontro
+   * compartilhado numa Cabine ficou apontando para o vazio por um PR inteiro.
+   *
+   * **Fora de produção ele estoura**, para aparecer na primeira vez que
+   * alguém abrir a tela em `npm run dev`. Em produção devolve o endereço de
+   * sempre: derrubar a página de quem está lendo por um link errado seria
+   * trocar um defeito pequeno por um grande.
+   *
+   * **Isso não vale nas jornadas**, e é bom dizer: elas rodam contra um build
+   * de produção, então o estouro fica desligado lá. Quem guarda as jornadas é
+   * medir o `href` do link antes de clicar — foi assim que o cartão da Cabine
+   * apareceu.
+   */
+  if (topico.includes(":") && process.env.NODE_ENV !== "production") {
+    throw new Error(
+      `enderecoDoTopico recebeu "${topico}", que é a conversa de um encontro. ` +
+        "Use enderecoDeConversa(comunidade, { slug, eventoId }).",
+    );
+  }
+
   return `/c/${comunidade}?t=${encodeURIComponent(topico)}`;
 }
 

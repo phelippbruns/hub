@@ -46,7 +46,7 @@ import { enquetesDaComunidade, enquetesEsperandoMeuVoto } from "@/lib/data/enque
 import { ListaDeEnquetes } from "@/features/enquetes/lista";
 import { eventosDaComunidade, eventosFuturos } from "@/lib/data/eventos";
 import { ListaDeEventos } from "@/features/eventos/lista";
-import { DetalheDoEvento } from "@/features/eventos/detalhe";
+import { CartaoDoEvento } from "@/features/eventos/cartao";
 import { denunciasPendentes, filaDeDenuncias } from "@/lib/data/moderacao";
 import { FilaDeDenuncias } from "@/features/moderacao/fila";
 import { topicosDaComunidade, type PaginaDaComunidade } from "@/lib/data/comunidades";
@@ -56,7 +56,11 @@ import { jaCrieiTopicoHoje } from "@/lib/data/topics";
 import { CriarTopico } from "@/features/topicos/criar";
 import { meusSeguidoresParaCompartilhar } from "@/lib/data/follows";
 import { NotFoundError } from "@/lib/data/errors";
-import { enderecoDaComunidade, enderecoParaCompartilharTopico } from "@/lib/rotas";
+import {
+  enderecoDaComunidade,
+  enderecoDoEvento,
+  enderecoParaCompartilharTopico,
+} from "@/lib/rotas";
 
 export async function generateMetadata({
   params,
@@ -142,13 +146,6 @@ export default async function ComunidadePage({
    */
   const tela = telaDaComunidade({ aba, t, evento });
   const abaAtual = tela.aba;
-  /*
-   * Com o evento no centro, a coluna da direita trata a aba como Eventos —
-   * senão o bloco "PRÓXIMO EVENTO" repetiria ao lado o evento que o centro
-   * já está mostrando inteiro. É a mesma regra que fez os blocos sumirem na
-   * aba correspondente.
-   */
-  const abaDoResumo: AbaDaComunidade = tela.centro === "evento" ? "eventos" : abaAtual;
   const filtroAtual = filtroDeTopicos(filtro ?? (ordem === "recentes" ? "recentes" : undefined));
 
   let dados;
@@ -273,7 +270,7 @@ export default async function ComunidadePage({
           */}
           <div className="flex items-start gap-3">
             <div className="flex min-w-0 flex-1 flex-col gap-3">
-              {tela.centro === "evento" || abaAtual === "eventos" ? (
+              {abaAtual === "eventos" ? (
                 <Suspense
                   fallback={
                     <PaginaCarregando titulo={false} linhas={2} label="Carregando os eventos" />
@@ -284,9 +281,6 @@ export default async function ComunidadePage({
                     comunidadeId={dados.id}
                     souMembro={dados.souMembro}
                     paraEntrar={paraEntrar}
-                    eventoAberto={tela.centro === "evento" ? tela.evento : null}
-                    ordem={ordem}
-                    ate={ateQuantas}
                   />
                 </Suspense>
               ) : abaAtual === "enquetes" ? (
@@ -378,22 +372,41 @@ export default async function ComunidadePage({
               aberta, e essas duas consultas não podem atrasar o conteúdo da
               aba, que é o que a pessoa veio ler.
             */}
-            <Suspense fallback={<ResumoDaComunidade aba={abaDoResumo} comunidade={dados} />}>
-              <ResumoComAgenda aba={abaDoResumo} comunidade={dados} viewer={viewer} />
+            <Suspense fallback={<ResumoDaComunidade aba={abaAtual} comunidade={dados} />}>
+              <ResumoComAgenda aba={abaAtual} comunidade={dados} viewer={viewer} />
             </Suspense>
           </div>
         </ContentColumn>
       </div>
 
       {/*
-        **O painel do tópico não monta junto do evento.** `tela.topico` já
-        chega nulo quando há evento aberto, e é por isso que a coluna da
-        direita continua ao lado do evento: duas conversas na tela espremeriam
-        o conteúdo em três faixas estreitas, que já foi tentado e revertido.
+        **Há um painel, e no máximo um.** Quem decide qual é
+        `telaDaComunidade`, numa função pura com teste próprio: duas conversas
+        na tela espremeriam o conteúdo em três faixas estreitas, que já foi
+        tentado e revertido.
+
+        O encontro abre aqui desde 29 de novembro de 2026, por correção do
+        PO — antes ele ocupava o centro, com um título "Evento" e uma seção
+        "Comentários". Era uma terceira forma de abrir conversa, e o Hub tem
+        uma. A reversão está no `vacilos.md`.
       */}
-      {tela.topico ? (
+      {tela.painel ? (
         <Suspense fallback={null}>
-          <PainelAoLado comunidade={slug} topico={tela.topico} ordem={ordem} ate={ateQuantas} />
+          {tela.painel.tipo === "evento" ? (
+            <PainelDoEncontro
+              comunidade={slug}
+              evento={tela.painel.evento}
+              ordem={ordem}
+              ate={ateQuantas}
+            />
+          ) : (
+            <PainelAoLado
+              comunidade={slug}
+              topico={tela.painel.topico}
+              ordem={ordem}
+              ate={ateQuantas}
+            />
+          )}
         </Suspense>
       ) : null}
     </div>
@@ -761,71 +774,14 @@ async function AbaDeEventos({
   comunidadeId,
   souMembro,
   paraEntrar,
-  eventoAberto,
-  ordem,
-  ate: ateQuantas,
 }: {
   slug: string;
   comunidadeId: string;
   souMembro: boolean;
   paraEntrar: ParaEntrar;
-  /** O evento a mostrar no lugar da lista, quando há um e ele existe. */
-  eventoAberto: string | null;
-  /** A ordem e o "até" da área de comentários, os mesmos `?ordem=` e `?ate=`. */
-  ordem: string | undefined;
-  ate: string | undefined;
 }) {
   const { viewer } = await comunidadeDaRota(slug);
   const eventos = await eventosDaComunidade(viewer, comunidadeId);
-
-  /*
-   * **Uma consulta só, e o detalhe sai dela.**
-   *
-   * Nenhum `findFirst` novo para o evento aberto: a regra inteira desta
-   * camada — "o link da sala só sai para quem confirmou" (RN38) — mora em
-   * `eventosDaComunidade`, e uma segunda consulta teria de repeti-la. É o
-   * mesmo argumento pelo qual a coluna da direita recebe a enquete de
-   * `enquetesDaComunidade` em vez de perguntar por conta própria.
-   *
-   * **Evento que não existe cai na lista, e não em 404.** O 404 desta rota
-   * pertence à comunidade; um id velho ou apagado num link colado é um
-   * endereço para onde voltar, não uma tela de erro. Mesmo comportamento do
-   * painel do tópico, que some em silêncio.
-   */
-  const aberto = eventoAberto ? eventos.find((e) => e.id === eventoAberto) : undefined;
-  if (aberto) {
-    return (
-      <DetalheDoEvento
-        evento={aberto}
-        slug={slug}
-        souMembro={souMembro}
-        paraEntrar={paraEntrar}
-        /*
-          **A página é quem compõe as duas features.** `features/eventos` não
-          importa `features/topicos`, e vice-versa — é a regra do projeto, e
-          aqui ela cai bem: o cartão do encontro e o corpo do tópico são duas
-          coisas inteiras, e o que as junta é esta tela.
-        */
-        comentarios={
-          /*
-            **Os comentários em `<Suspense>` próprio**, e não junto do cartão.
-            Sem ele o `<Suspense>` de fora cobre a tela inteira, e o encontro
-            — data, lugar, vagas, botão de confirmar presença, que é o que a
-            pessoa veio ver — espera a conversa, o compositor e a lista de
-            contribuições. O padrão do projeto é esse: o que já está resolvido
-            desenha, e só o pedaço lento escorre.
-          */
-          <Suspense
-            fallback={
-              <PaginaCarregando titulo={false} linhas={2} label="Carregando os comentários" />
-            }
-          >
-            <ComentariosDoEvento eventoId={aberto.id} slug={slug} ordem={ordem} ate={ateQuantas} />
-          </Suspense>
-        }
-      />
-    );
-  }
 
   return (
     <ListaDeEventos
@@ -839,79 +795,136 @@ async function AbaDeEventos({
 }
 
 /**
- * **A área de comentários de um encontro.**
+ * **O encontro aberto no painel, ao lado da lista.**
  *
- * É o corpo do tópico **inteiro**, com um cabeçalho diferente: o compositor,
- * a ordem, as estrelas, a mídia, as 20 por vez e a linha de "novas desde a
- * sua última visita" são os mesmos objetos que o painel do tópico desenha.
- * Isso é o ganho da decisão do Bloco 3 — a conversa é um tópico de verdade,
- * então nada aqui precisou de regra nova.
+ * É o `PainelDoTopico` — o mesmo componente, não um irmão — com o cartão do
+ * encontro no lugar do cartão de abertura. Correção do PO em 29 de novembro
+ * de 2026: "deve abrir e se comportar exatamente igual aos tópicos". Antes o
+ * encontro ocupava o centro, com um título "Evento" e uma seção
+ * "Comentários", e isso era uma terceira forma de abrir conversa.
+ *
+ * **A página é quem compõe as duas features.** `features/eventos` não importa
+ * `features/topicos`, e vice-versa; o cartão do encontro e o corpo do tópico
+ * são duas coisas inteiras, e o que as junta é esta tela.
+ *
+ * O encontro vem da **mesma** consulta da lista, por id em memória: a regra
+ * desta camada — "o link da sala só sai para quem confirmou" (RN38) — mora em
+ * `eventosDaComunidade`, e uma segunda consulta teria de repeti-la.
+ *
+ * **Encontro que não existe não dá 404**: o painel some em silêncio e a lista
+ * fica, como o painel do tópico já faz. O 404 desta rota pertence à
+ * comunidade, e um id velho num link colado é um endereço para onde voltar.
  *
  * **Não há olho de seguir.** Seguir a conversa de um encontro está fora de
- * escopo de propósito: o Início lista tópicos seguidos por `?t=<slug>`, e o
- * slug da conversa não abre painel nenhum. O dia em que seguir entrar, entra
- * junto com o endereço — não antes.
- *
- * Conversa que não existe desenha nada, e o cartão do encontro fica. O
- * gatilho garante que ela existe para todo evento criado pelo Hub; o que
- * sobra é banco mexido à mão, e aí a tela não é o lugar de reclamar.
+ * escopo: o Início lista tópicos seguidos por `?t=<slug>`, e o slug da
+ * conversa não abre painel nenhum. Entra junto com um endereço, não antes.
  */
-async function ComentariosDoEvento({
-  eventoId,
-  slug,
+async function PainelDoEncontro({
+  comunidade,
+  evento,
   ordem,
   ate: ateQuantas,
 }: {
-  eventoId: string;
-  slug: string;
+  comunidade: string;
+  evento: string;
   ordem: string | undefined;
   ate: string | undefined;
 }) {
-  const viewer = await getViewer();
+  const { viewer, comunidade: dados } = await comunidadeDaRota(comunidade);
+  if (viewer.kind !== "member") return null;
 
+  const eventos = await eventosDaComunidade(viewer, dados.id);
+  const aberto = eventos.find((e) => e.id === evento);
+  if (!aberto) return null;
+
+  /*
+   * A conversa é opcional **de propósito**. O gatilho garante que ela existe
+   * para todo encontro criado pelo Hub, mas a moderação pode removê-la (RN33,
+   * e denúncia tem de poder agir). Nesse caso o painel mostra o encontro sem
+   * o compositor, em vez de derrubar a tela.
+   */
   let conversa;
   try {
-    conversa = await conversaDoEvento(viewer, eventoId, { comRespostas: false });
+    conversa = await conversaDoEvento(viewer, evento, { comRespostas: false });
   } catch (erro) {
-    if (erro instanceof NotFoundError) return null;
-    throw erro;
+    if (!(erro instanceof NotFoundError)) throw erro;
+    conversa = null;
   }
 
   /*
    * O endereço que as actions revalidam é o da **comunidade**, igual ao do
-   * painel do tópico: o evento vive em `/c/<slug>?aba=eventos&evento=<id>`, e
-   * `revalidatePath` trabalha no caminho, não na busca. Passar o endereço com
-   * os parâmetros revalidaria o mesmo caminho por acidente — e o dia em que
-   * não revalidasse, a contribuição nova não apareceria sem recarregar.
+   * painel do tópico: `revalidatePath` trabalha no caminho, não na busca.
    */
-  const endereco = enderecoDaComunidade(slug);
+  const endereco = enderecoDaComunidade(comunidade);
+
+  const cartao = (
+    <CartaoDoEvento
+      evento={aberto}
+      slug={comunidade}
+      souMembro={dados.souMembro}
+      paraEntrar={{
+        id: dados.id,
+        slug: dados.slug,
+        name: dados.name,
+        intro: dados.intro,
+        regras: dados.regras,
+      }}
+      aberto
+    />
+  );
 
   // Lido **antes** de marcar a visita de agora: depois, a marca já seria
-  // "agora" e a linha de comentários novos nunca apareceria.
-  const vistoEm = await quandoVisitouOTopico(viewer, conversa.id);
-  void marcarTopicoComoVisto(viewer, conversa.id);
+  // "agora" e a linha de contribuições novas nunca apareceria.
+  const vistoEm = conversa ? await quandoVisitouOTopico(viewer, conversa.id) : null;
+  if (conversa) void marcarTopicoComoVisto(viewer, conversa.id);
 
   return (
-    <CorpoDoTopico
-      topicId={conversa.id}
-      nome={conversa.name}
-      endereco={endereco}
-      abertura={conversa.description}
-      pessoas={conversa.peopleCount}
-      respostas={conversa.answerCount}
-      podeVerRespostas={conversa.podeVerRespostas}
-      ordem={ordemDasContribuicoes(ordem)}
-      ate={ateQuantasContribuicoes(ateQuantas)}
-      vistoEm={vistoEm}
+    <PainelDoTopico
+      nome={aberto.titulo}
+      rotulo="Encontro"
+      parametro="evento"
       /*
-        **O cabeçalho é um título de seção, não o cartão de abertura.** O
-        cartão do encontro já está logo acima, desenhado por
-        `DetalheDoEvento` — repeti-lo embaixo com nome e pergunta copiados
-        mostraria o mesmo encontro duas vezes. O que falta ali é dizer onde
-        se escreve, e a contagem é a mesma que o resto do Hub usa.
+        **A conversa de um encontro não se apaga.** Quem organiza é o autor
+        dela, e autor apaga tópico (RN08) — sem esta trava o encontro perderia
+        a área de comentários por um clique de quem o marcou. A recusa também
+        está na camada de dados (`deleteTopic`), porque uma trava só na tela é
+        uma trava que a próxima ação ignora.
       */
-      cabecalho={<SectionTitle contagem={conversa.answerCount}>Comentários</SectionTitle>}
-    />
+      apagavel={false}
+      topicId={conversa?.id ?? aberto.id}
+      enderecoCanonico={enderecoDoEvento(comunidade, aberto.id)}
+      comunidadeSlug={comunidade}
+      nomeDaComunidade={dados.name}
+      larguraInicial={larguraDoPainel((await cookies()).get(COOKIE_DA_LARGURA)?.value)}
+      souAutor={false}
+      podeApagar={false}
+      respostasDeOutros={0}
+      limite={LIMITE_RESPOSTAS_PARA_APAGAR}
+      paraCompartilhar={await meusSeguidoresParaCompartilhar(viewer)}
+    >
+      {conversa ? (
+        <CorpoDoTopico
+          topicId={conversa.id}
+          nome={aberto.titulo}
+          endereco={endereco}
+          abertura={conversa.description}
+          pessoas={conversa.peopleCount}
+          respostas={conversa.answerCount}
+          podeVerRespostas={conversa.podeVerRespostas}
+          ordem={ordemDasContribuicoes(ordem)}
+          ate={ateQuantasContribuicoes(ateQuantas)}
+          vistoEm={vistoEm}
+          /*
+            O cartão do encontro **é** a abertura: data, lugar, vagas, quem
+            vai e confirmar presença, no lugar do nome e da pergunta de um
+            tópico. É para isto que a prop existe.
+          */
+          cabecalho={cartao}
+        />
+      ) : (
+        cartao
+      )}
+    </PainelDoTopico>
   );
 }
 

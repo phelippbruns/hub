@@ -13,72 +13,74 @@ const UM_EVENTO = "3f2a9c1e-7b4d-4e8a-9f12-5c6d7e8f9a0b";
  * Por isso a decisão é função pura e tem teste próprio, em vez de viver
  * espalhada em ternários dentro do JSX da página.
  */
-describe("o que a comunidade mostra no centro", () => {
-  it("sem nada na busca, é o Início", () => {
-    expect(telaDaComunidade({})).toEqual({ centro: "aba", aba: "inicio", topico: null });
+describe("o que a comunidade mostra, e o que abre ao lado", () => {
+  it("sem nada na busca, é o Início sem painel", () => {
+    expect(telaDaComunidade({})).toEqual({ aba: "inicio", painel: null });
   });
 
-  it("a aba manda, quando não há evento", () => {
-    expect(telaDaComunidade({ aba: "eventos" })).toEqual({
-      centro: "aba",
-      aba: "eventos",
-      topico: null,
-    });
+  it("a aba manda, quando não há painel", () => {
+    expect(telaDaComunidade({ aba: "eventos" })).toEqual({ aba: "eventos", painel: null });
   });
 
   it("o tópico abre no painel, com a aba Início por baixo", () => {
     expect(telaDaComunidade({ t: "primeiro-disco" })).toEqual({
-      centro: "aba",
       aba: "inicio",
-      topico: "primeiro-disco",
+      painel: { tipo: "topico", topico: "primeiro-disco" },
     });
   });
 
-  it("o evento ocupa o centro", () => {
+  it("**o encontro abre no painel, como o tópico**", () => {
+    /*
+     * A correção de 29 de novembro de 2026. Antes ele ocupava o centro, com
+     * um título "Evento" e uma seção "Comentários" — uma terceira forma de
+     * abrir conversa, que nenhuma outra tela do Hub usa.
+     */
     expect(telaDaComunidade({ aba: "eventos", evento: UM_EVENTO })).toEqual({
-      centro: "evento",
       aba: "eventos",
-      evento: UM_EVENTO,
-      topico: null,
+      painel: { tipo: "evento", evento: UM_EVENTO },
     });
   });
 
-  it("**o evento ganha do tópico**, e o painel não monta", () => {
+  it("**o encontro ganha do tópico**, e há um painel só", () => {
     /*
      * Os dois juntos dariam duas conversas na tela — o "conteúdo espremido em
-     * três faixas estreitas" que já foi tentado e revertido. E é porque o
-     * painel não monta que a coluna da direita permanece ao lado do evento,
-     * que é o ponto de o evento abrir no centro.
+     * três faixas estreitas" que já foi tentado e revertido. O encontro ganha
+     * por ser o mais específico: quem clica num encontro acabou de escolhê-lo.
      */
     const tela = telaDaComunidade({ aba: "eventos", t: "primeiro-disco", evento: UM_EVENTO });
 
-    expect(tela.centro).toBe("evento");
-    expect(tela.topico, "o tópico sobreviveu: o painel vai montar junto do evento").toBeNull();
+    expect(tela.painel, "o painel do tópico venceu o do encontro").toEqual({
+      tipo: "evento",
+      evento: UM_EVENTO,
+    });
   });
 
-  it("a aba continua acesa com o evento aberto", () => {
-    // Senão a pílula certa apaga e voltar à lista deixa de ser um clique.
-    expect(telaDaComunidade({ aba: "eventos", evento: UM_EVENTO }).aba).toBe("eventos");
+  it("o encontro acende a aba Eventos mesmo sem `?aba=`", () => {
+    /*
+     * O centro continua sendo a lista, e é dela que se pula de um encontro
+     * para o outro. Sem isto, um `?evento=` colado sem a aba mostraria a
+     * lista de **tópicos** com um encontro aberto ao lado.
+     */
+    expect(telaDaComunidade({ evento: UM_EVENTO }).aba).toBe("eventos");
+    // E uma aba que discorda do encontro perde: o encontro é mais específico.
+    expect(telaDaComunidade({ aba: "membros", evento: UM_EVENTO }).aba).toBe("eventos");
   });
 
   it.each(["", "   ", "nao-e-uuid", "1", "3f2a9c1e-7b4d-4e8a-9f12", `${UM_EVENTO}x`])(
-    "evento inválido (%s) cai na aba, sem derrubar a página",
+    "evento inválido (%s) não abre painel nenhum, sem derrubar a página",
     (lixo) => {
-      const tela = telaDaComunidade({ aba: "eventos", evento: lixo });
-      expect(tela.centro).toBe("aba");
+      expect(telaDaComunidade({ aba: "eventos", evento: lixo }).painel).toBeNull();
     },
   );
 
-  it("aba lixo cai no Início, inclusive com evento aberto", () => {
+  it("aba lixo cai no Início", () => {
     expect(telaDaComunidade({ aba: "voando" }).aba).toBe("inicio");
-    expect(telaDaComunidade({ aba: "voando", evento: UM_EVENTO }).aba).toBe("inicio");
   });
 
-  it("tópico vazio é nenhum tópico", () => {
+  it("tópico vazio é nenhum painel", () => {
     // `?t=` sem valor viria como string vazia e abriria um painel de nada.
-    expect(
-      telaDaComunidade({ t: "" }).centro === "aba" && telaDaComunidade({ t: "" }),
-    ).toMatchObject({ topico: null });
+    expect(telaDaComunidade({ t: "" }).painel).toBeNull();
+    expect(telaDaComunidade({ t: "   " }).painel).toBeNull();
   });
 });
 

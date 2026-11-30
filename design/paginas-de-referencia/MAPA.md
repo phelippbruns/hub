@@ -1,6 +1,6 @@
 # Mapa das telas do Hub
 
-Gerado em 2026-11-26, do commit `97d58f3`. **Não edite à mão** — rode `npm run referencia`.
+Gerado em 2026-11-29, do commit `e9408b9`. **Não edite à mão** — rode `npm run referencia`.
 
 > Cada tela lista os componentes **no caminho da rota**, não os visíveis naquele estado: um ramo condicional pode não estar na tela capturada. Para mexer em algo, a lista é suficiente; para afirmar que algo aparece, confira o retrato.
 
@@ -196,13 +196,13 @@ Gerado em 2026-11-26, do commit `97d58f3`. **Não edite à mão** — rode `npm 
 - **estado:** Um evento futuro com presença confirmada.
 - **componentes (44):** `AjusteDeImagem`, `AlcaDoPainel`, `AnswerCard`, `AppShell`, `Avatar`, `BottomSheet`, `Button`, `CampoDeBusca`, `Chip`, `CommunityChip`, `CommunityCover`, `CommunityDoor`, `ConfirmSheet`, `ContentColumn`, `ControleDeslizante`, `Eixo`, `EmptyState`, `EndOfList`, `ErrorState`, `EscolherGif`, `FollowButton`, `HandleLink`, `HotTopicCard`, `Input`, `Janela`, `LevelMark`, `LoadingBlock`, `MenuSuspenso`, `MidiaDaContribuicao`, `NavRail`, `PageTitle`, `PaginaCarregando`, `Rotulo`, `RoundIconButton`, `SectionTitle`, `Select`, `Skeleton`, `StarButton`, `SuccessMessage`, `Tabs`, `TextField`, `TopicCard`, `TopicName`, `TopicOpening`
 
-### Evento aberto, com os comentários
+### Encontro aberto no painel
 
 - **retrato:** `retratos/comunidade-evento-aberto.png`
 - **rota:** `/c/<slug>?aba=eventos&evento=<id>`
 - **desenha em:** `app/(app)/c/[comunidade]/page.tsx`
 - **layouts:** `app/(app)/layout.tsx` → `app/layout.tsx`
-- **estado:** O encontro no centro, com a coluna da direita ao lado, e a área de comentários embaixo — que é o corpo do tópico com outro cabeçalho (RN38).
+- **estado:** O encontro no painel lateral, com o cartão dele no topo e as contribuições embaixo — o mesmo painel do tópico (RN38).
 - **componentes (44):** `AjusteDeImagem`, `AlcaDoPainel`, `AnswerCard`, `AppShell`, `Avatar`, `BottomSheet`, `Button`, `CampoDeBusca`, `Chip`, `CommunityChip`, `CommunityCover`, `CommunityDoor`, `ConfirmSheet`, `ContentColumn`, `ControleDeslizante`, `Eixo`, `EmptyState`, `EndOfList`, `ErrorState`, `EscolherGif`, `FollowButton`, `HandleLink`, `HotTopicCard`, `Input`, `Janela`, `LevelMark`, `LoadingBlock`, `MenuSuspenso`, `MidiaDaContribuicao`, `NavRail`, `PageTitle`, `PaginaCarregando`, `Rotulo`, `RoundIconButton`, `SectionTitle`, `Select`, `Skeleton`, `StarButton`, `SuccessMessage`, `Tabs`, `TextField`, `TopicCard`, `TopicName`, `TopicOpening`
 
 ### Aba de membros

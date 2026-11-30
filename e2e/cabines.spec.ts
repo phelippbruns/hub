@@ -183,6 +183,28 @@ test.describe("convidar e aceitar", () => {
 
 test.describe("a conversa em tempo real", () => {
   test("a mensagem chega na outra aba sem recarregar", async ({ page, browser }) => {
+    /*
+     * **O envelope deste teste é maior, e a conta está aqui.**
+     *
+     * Ele leva 24 s quando tudo corre bem, contra o teto padrão de 60 s — e
+     * dentro desse tempo há duas esperas que não são defeito: a **primeira**
+     * entrega depois de o serviço de Realtime subir custa cerca de 10 s (ele
+     * monta a replicação ao receber o primeiro interessado), com até 30 s de
+     * margem, e o atraso de 10 s que este teste **impõe** à revalidação para
+     * obrigar o nome a vir da assinatura. Mais dois cadastros, um convite e
+     * um aceite.
+     *
+     * Com a máquina ocupada isso passa de 60 s, e a falha é um "timeout" sem
+     * nome — que parece defeito de entrega e é só o envelope. Reprovou duas
+     * vezes assim.
+     *
+     * **O que não muda é o critério do PO:** "menos de 2 segundos, sem
+     * recarregar" continua sendo medido com 2 s, na asserção lá embaixo.
+     * Aqui só se afrouxa quanto tempo o teste pode levar **inteiro** — nunca
+     * quanto a mensagem pode demorar.
+     */
+    test.setTimeout(120_000);
+
     test.skip(
       !temRealtime(),
       "o serviço de Realtime não está de pé (a CI sobe o Supabase com -x realtime)",

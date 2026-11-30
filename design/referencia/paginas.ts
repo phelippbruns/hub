@@ -263,12 +263,12 @@ export const PAGINAS: Pagina[] = [
   {
     id: "comunidade-evento-aberto",
     area: "comunidade",
-    titulo: "Evento aberto, com os comentários",
+    titulo: "Encontro aberto no painel",
     rota: "/c/<slug>?aba=eventos&evento=<id>",
     origem: "app/(app)/c/[comunidade]/page.tsx",
     estado:
-      "O encontro no centro, com a coluna da direita ao lado, e a área de " +
-      "comentários embaixo — que é o corpo do tópico com outro cabeçalho (RN38).",
+      "O encontro no painel lateral, com o cartão dele no topo e as " +
+      "contribuições embaixo — o mesmo painel do tópico (RN38).",
     persona: "a",
   },
   {

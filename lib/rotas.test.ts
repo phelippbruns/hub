@@ -139,6 +139,22 @@ describe("RN38: o endereço de uma conversa, tópico ou encontro", () => {
     );
   });
 
+  it("o endereço de tópico **recusa** o slug de uma conversa de encontro", () => {
+    /*
+     * A barreira para a classe de defeito, não só para o caso.
+     *
+     * O cartão de encontro compartilhado numa Cabine montava
+     * `?t=evento:<id>` por um PR inteiro: um link que abre a comunidade sem
+     * painel nenhum, sem erro e sem jornada vermelha. A varredura deste
+     * arquivo não pegava — `cabins.ts` chamava uma função de verdade, só a
+     * errada.
+     *
+     * Nenhum slug de tópico contém `:` (o `hub_slug()` do banco não gera),
+     * então chegar aqui com um é sempre defeito de quem chamou.
+     */
+    expect(() => enderecoDoTopico("vinil", "evento:abc")).toThrow(/enderecoDeConversa/);
+  });
+
   it("o id do encontro é escapado", () => {
     expect(enderecoDeConversa("vinil", { slug: "x", eventoId: "a&b" })).toBe(
       "/c/vinil?aba=eventos&evento=a%26b",

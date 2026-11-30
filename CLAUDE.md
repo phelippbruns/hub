@@ -586,20 +586,58 @@ E **o slug da conversa não é porta**: ele existe porque a coluna exige, usa
 gente colide — e `/c/<comunidade>/evento:<id>` dá 404. Há **um** caminho para
 a conversa, e é `conversaDoEvento()`, pelo id do encontro.
 
-**A área de comentários é o corpo do tópico, com outro cabeçalho.**
-`CorpoDoTopico` ganhou a prop `cabecalho`, e é tudo que a feature custou: o
-compositor, a ordem, as estrelas, a mídia, as 20 por vez e a linha de "novas
-desde a sua última visita" são os mesmos objetos. Isso é o que a decisão de
-dar ao evento um tópico por baixo comprou — RN14, RN15, RN16, as marcações e a
-fila de moderação valem no encontro **sem nenhuma regra escrita de novo**, e
-sem o risco de uma delas ficar de fora calada. Quem compõe as duas features é
-a página da comunidade, porque uma feature não importa de outra.
+**O encontro abre no painel, e é o mesmo painel do tópico.** Decisão do PO em
+29 de novembro de 2026: "deve abrir e se comportar exatamente igual aos
+tópicos". `PainelDoTopico` recebe três props que dizem qual dos dois é —
+`rotulo` (o que o leitor de tela anuncia), `parametro` (`t` ou `evento`, que é
+o que fechar remove) e `apagavel` —, e `CorpoDoTopico` recebe o cartão do
+encontro em `cabecalho`, no lugar do cartão de abertura. **Não é um irmão como
+o painel do post**: ali o irmão se justifica porque o conteúdo é outro, aqui é
+a mesma conversa com outro cartão no topo.
+
+Com isso o compositor, a ordem, as estrelas, a mídia, as 20 por vez, a linha
+de "novas desde a sua última visita", arrastar a largura, Esc e compartilhar
+são os **mesmos objetos** — RN14, RN15, RN16, as marcações e a fila de
+moderação valem no encontro sem nenhuma regra escrita de novo. Quem compõe as
+duas features é a página da comunidade, porque uma feature não importa de
+outra.
+
+Antes disso o encontro ocupava o centro, com um título "Evento", um link
+"Todos os eventos" e uma seção "Comentários" — uma **terceira** forma de abrir
+conversa, que nenhuma outra tela do Hub usa. A reversão está no `vacilos.md`.
+
+**O cartão inteiro abre o encontro, por link esticado.** Um `<a>` `absolute
+inset-0` **irmão** dos controles, nunca um `<a>` envolvendo o cartão: ali
+dentro moram o `@` de quem organiza e o endereço da sala, e âncora dentro de
+âncora é HTML inválido. Ele vem primeiro no HTML e cada controle leva
+`relative` — entre dois elementos posicionados quem vem depois pinta por cima,
+e é isso que mantém confirmar presença, copiar e os dois links clicáveis. Sem
+o `relative` num deles, o clique passa a abrir o painel **em silêncio**: nada
+quebra, a pessoa só deixa de conseguir confirmar presença. Há uma jornada por
+controle.
+
+**E a conversa do encontro não se apaga.** Quem organiza é o autor dela, e
+autor apaga tópico (RN08) — sem trava, quem marcou o encontro apagaria a área
+de comentários dele num clique. A recusa está na tela (o painel não desenha o
+menu de três pontos) **e** em `deleteTopic`, porque trava só na tela é trava
+que a próxima ação ignora. A moderação continua alcançando (RN33, denúncia tem
+de poder agir), e aí o painel mostra o cartão do encontro sem o compositor.
 
 **E quem escolhe entre os dois endereços é `enderecoDeConversa()`**
 ([lib/rotas.ts](lib/rotas.ts)), num lugar só. É a parte que erraria calada: um
 cartão apontando para `?t=evento:<id>` não quebra nada — abre a comunidade sem
-painel nenhum, sem erro no servidor e sem jornada vermelha —, o destaque do dia
-só deixa de levar a lugar algum.
+painel nenhum, sem erro no servidor e sem jornada vermelha —, o link só deixa
+de levar a lugar algum. **E errou:** o cartão de encontro compartilhado numa
+Cabine montou o endereço pelo slug por um PR inteiro
+([lib/data/cabins.ts](lib/data/cabins.ts)), e a varredura de `lib/rotas.test.ts`
+não pegava, porque ele chamava uma função de verdade — só a errada.
+
+Por isso **`enderecoDoTopico()` estoura com slug que tem `:`**, fora de
+produção. Nenhum nome digitado por gente gera `:` (o `hub_slug()` do banco não
+consegue), então o único slug assim no Hub é `evento:<id>` e chegar ali com um
+é sempre defeito de quem chamou. Em produção ele devolve o endereço de sempre:
+derrubar a página de quem está lendo por um link errado seria trocar um defeito
+pequeno por um grande.
 
 **O destaque que é conversa de encontro fica acima da lista, não dentro
 dela.** `topicosDaComunidade` filtra `event_id IS NULL` para sempre, então o
