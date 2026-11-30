@@ -45,7 +45,7 @@ function Marca({ children }: { children: ReactNode }) {
   return (
     <span
       aria-hidden="true"
-      className="bg-lavender text-ink size-mark grid shrink-0 place-items-center rounded-sm"
+      className="bg-lavender text-onAccent size-mark grid shrink-0 place-items-center rounded-sm"
     >
       {children}
     </span>
@@ -207,11 +207,11 @@ export const CARDS: Card[] = [
       <Painel>
         <RotuloDoPainel>Hot Topic em Música Eletrônica</RotuloDoPainel>
 
-        <div className="bg-ink flex flex-col gap-2 rounded-md p-3">
-          <p className="text-question text-paper">
+        <div className="hub-destaque bg-destaque flex flex-col gap-2 rounded-md p-3">
+          <p className="text-question text-onDestaque">
             Como foi a primeira festa que te fez gostar de música eletrônica?
           </p>
-          <Pilha className="text-caption text-paper">
+          <Pilha className="text-caption text-onDestaque">
             <span className="hub-anima hub-antes">86 pessoas, 112 contribuições</span>
             <span className="hub-anima hub-depois">87 pessoas, 113 contribuições</span>
           </Pilha>
@@ -312,10 +312,10 @@ export const CARDS: Card[] = [
               <span className="hub-anima hub-balao-1 bg-paper text-body text-ink max-w-[78%] self-start rounded-sm p-2">
                 Vi sua resposta sobre o galpão. Eu estava lá também!
               </span>
-              <span className="hub-anima hub-balao-2 bg-lavender text-body text-ink self-end rounded-sm p-2">
+              <span className="hub-anima hub-balao-2 bg-lavender text-body text-onAccent self-end rounded-sm p-2">
                 Sério? Aquele set de 6 horas?
               </span>
-              <span className="hub-anima hub-balao-3 bg-ink text-sun w-composeMax grid aspect-video place-items-center self-start rounded-sm font-extrabold">
+              <span className="hub-anima hub-balao-3 bg-destaque text-sun w-composeMax grid aspect-video place-items-center self-start rounded-sm font-extrabold">
                 GIF
               </span>
             </div>
@@ -421,7 +421,7 @@ export const CARDS: Card[] = [
           </div>
 
           <div className="hub-anima hub-painel-3 flex flex-col gap-2">
-            <span className="bg-sun rounded-pill text-caption text-ink inline-flex items-center gap-1 self-start px-2 py-1 font-semibold">
+            <span className="bg-sun rounded-pill text-caption text-onAccent inline-flex items-center gap-1 self-start px-2 py-1 font-semibold">
               <BlockIcon decorative className="size-iconSm" />
               Só você vê
             </span>

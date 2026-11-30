@@ -37,6 +37,7 @@
         --sun: #ffd95e;
         --onAccent: #1e1a33;
         --veu: #1e1a33;
+        --onVeu: #ffffff;
         --vidro: rgb(255 255 255 / 0.72);
         --vidroPage: rgb(241 238 255 / 0.78);
         --line: #d4cef2;
@@ -305,7 +306,7 @@
       <header>
         <h1>Hub</h1>
         <p class="intro">
-          O design system do Hub: 36 cores, 10 estilos de texto, 6 espaçamentos, 5 raios e 45
+          O design system do Hub: 37 cores, 10 estilos de texto, 6 espaçamentos, 5 raios e 45
           medidas de controle e de layout. Tudo o que está aqui é o que o app usa — não há valor de
           exemplo.
         </p>
@@ -330,7 +331,7 @@
       <section id="cores">
         <h2>Cores</h2>
         <p class="sub">
-          28 cores, e cada nível da hierarquia tem a sua, fixa em toda a rede: comunidade é
+          29 cores, e cada nível da hierarquia tem a sua, fixa em toda a rede: comunidade é
           <code>lavender</code>, tópico é <code>ink</code>, e a marca do Hub é <code>sun</code>.
           Nenhum hex é escrito à mão no código.
         </p>
@@ -612,6 +613,22 @@
           </article>
           <article class="cor">
             <div class="par-de-tema">
+              <div class="amostra" style="background: #ffffff" title="Claro"></div>
+              <div class="amostra" style="background: #ffffff" title="Escuro"></div>
+            </div>
+            <div class="texto">
+              <p class="nome"><span>onVeu</span><span class="hex">#FFFFFF</span></p>
+              <p class="uso">
+                FIXO nos dois temas. Texto e contorno sobre foto: título da capa, selo sobre mídia,
+                rótulo do controle deslizante no ajuste, título da janela de mídia ampliada.
+                Companheiro de veu, e fixo pelo mesmo motivo — o que está por baixo é uma foto, e
+                foto não tem tema. Era text-paper, que no escuro viraria texto escuro sobre a foto
+                escurecida.
+              </p>
+            </div>
+          </article>
+          <article class="cor">
+            <div class="par-de-tema">
               <div class="amostra" style="background: rgb(255 255 255 / 0.72)" title="Claro"></div>
               <div class="amostra" style="background: rgb(26 23 41 / 0.72)" title="Escuro"></div>
             </div>
@@ -838,7 +855,7 @@
       <section id="contraste">
         <h2>Contraste</h2>
         <p class="sub">
-          Os 28 pares permitidos, pela fórmula de luminância relativa do WCAG 2. A amostra ao lado é
+          Os 29 pares permitidos, pela fórmula de luminância relativa do WCAG 2. A amostra ao lado é
           o par de verdade: o texto está na cor da frente, sobre a cor de fundo.
           <code>design/contrast.test.ts</code> mede cada um e reprova se o valor publicado divergir.
         </p>
@@ -1032,6 +1049,14 @@
                 >
               </td>
               <td class="valor">10,6:1</td>
+              <td>Qualquer texto</td>
+            </tr>
+            <tr>
+              <td><code>onVeu</code> sobre <code>veu</code></td>
+              <td>
+                <span class="par" style="background: var(--veu); color: var(--onVeu)">Hub</span>
+              </td>
+              <td class="valor">16,8:1</td>
               <td>Qualquer texto</td>
             </tr>
             <tr>
@@ -1752,8 +1777,8 @@
 
       <footer>
         <p>
-          Hub · design system versão 15 · 36 cores, 10 estilos, 6 espaçamentos, 5 raios, 45 medidas,
-          28 pares de contraste.
+          Hub · design system versão 16 · 37 cores, 10 estilos, 6 espaçamentos, 5 raios, 45 medidas,
+          29 pares de contraste.
         </p>
         <p>
           Os componentes não estão aqui: um HTML estático não roda React, e desenhá-los à mão

@@ -324,7 +324,7 @@ function BarraDeFormato({ editor }: { editor: Editor }) {
     }),
   });
 
-  const ligado = "bg-ink text-paper";
+  const ligado = "bg-fillPrimary text-onPrimary";
   const desligado = "bg-surfacePage text-ink";
 
   const botao = (rotulo: string, ativo: boolean, aoClicar: () => void, conteudo: string) => (
@@ -403,7 +403,7 @@ function BotaoDeLink({ editor }: { editor: Editor }) {
       aria-label={ativo ? "Tirar o link" : "Inserir link"}
       aria-pressed={ativo}
       onClick={alternar}
-      className={`rounded-sm px-2 py-1 ${ativo ? "bg-ink text-paper" : "bg-surfacePage text-ink"} text-caption cursor-pointer font-bold`}
+      className={`rounded-sm px-2 py-1 ${ativo ? "bg-fillPrimary text-onPrimary" : "bg-surfacePage text-ink"} text-caption cursor-pointer font-bold`}
     >
       Link
     </button>

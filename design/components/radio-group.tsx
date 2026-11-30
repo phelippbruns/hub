@@ -39,7 +39,9 @@ export function RadioGroup({
             onClick={() => onEscolher(opcao.id)}
             className={cn(
               "text-body text-ink box-border flex cursor-pointer items-center gap-1 rounded-sm px-2 py-2 text-left",
-              escolhida ? "border-ink bg-lavender border-2" : "border-inkMuted bg-paper border-2",
+              escolhida
+                ? "border-fillPrimary bg-lavender text-onAccent border-2"
+                : "border-inkMuted bg-paper border-2",
             )}
           >
             {escolhida ? <span aria-hidden="true">✓</span> : null}

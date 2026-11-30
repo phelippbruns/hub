@@ -10,19 +10,19 @@ type Size = "md" | "sm";
  */
 export const variants: Record<Variant, string> = {
   /** Ação principal. */
-  primary: "bg-ink text-paper border-2 border-ink",
+  primary: "bg-fillPrimary text-onPrimary border-2 border-fillPrimary",
   /** Ação secundária. */
   secondary: "bg-transparent text-ink border-2 border-ink",
-  /** Destaque do ciclo: o Responder do cartão de Hot Topic. Texto sempre em ink. */
-  highlight: "bg-sun text-ink border-2 border-sun",
+  /** Destaque do ciclo: o Responder do cartão de Hot Topic. Texto sempre em onAccent. */
+  highlight: "bg-sun text-onAccent border-2 border-sun",
   /**
    * Ação destrutiva: sair da comunidade, excluir conta. Contorno e não
    * preenchimento — a cor de erro nunca é fundo de botão no sistema, e o
    * texto diz o que vai acontecer, então a cor não carrega o sentido sozinha.
    */
   danger: "bg-transparent text-error border-2 border-error",
-  /** Botão só de ícone, em lavender. */
-  icon: "bg-lavender text-ink border-2 border-lavender size-control p-0",
+  /** Botão só de ícone, em lavender. Texto e glifo em onAccent, fixo nos dois temas. */
+  icon: "bg-lavender text-onAccent border-2 border-lavender size-control p-0",
   /**
    * Sobre fundo escuro — hoje, só a capa da comunidade.
    *

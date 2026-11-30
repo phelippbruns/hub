@@ -37,7 +37,7 @@ export function HomeRow({
       </span>
 
       {destaque ? (
-        <span className="rounded-pill bg-sun text-ink text-caption shrink-0 px-2 py-1 font-semibold">
+        <span className="rounded-pill bg-sun text-onAccent text-caption shrink-0 px-2 py-1 font-semibold">
           {destaque}
         </span>
       ) : null}

@@ -46,7 +46,7 @@ export default async function TelaInicial() {
       <div className="flex w-full flex-col gap-2">
         <Link
           href="/criar-conta"
-          className="rounded-pill bg-ink text-paper text-bodyStrong border-ink box-border border-2 px-3 py-2 font-semibold"
+          className="rounded-pill bg-fillPrimary text-onPrimary text-bodyStrong border-fillPrimary box-border border-2 px-3 py-2 font-semibold"
         >
           Criar conta
         </Link>

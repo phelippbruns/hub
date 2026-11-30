@@ -128,7 +128,7 @@ export function MidiaDaContribuicao({
         />
 
         {ehGif ? (
-          <span className="bg-ink text-paper text-caption rounded-control absolute bottom-1 left-1 px-1">
+          <span className="bg-veu text-onVeu text-caption rounded-control absolute bottom-1 left-1 px-1">
             GIF
           </span>
         ) : null}

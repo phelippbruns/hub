@@ -108,7 +108,7 @@ export function PilulaDeStatus({
           clicavel ? "hover:border-ink cursor-pointer" : ""
         }`}
       >
-        <span className="bg-ink text-paper rounded-pill size-mark grid shrink-0 place-items-center">
+        <span className="bg-fillPrimary text-onPrimary rounded-pill size-mark grid shrink-0 place-items-center">
           <IconeDoStatus tipo={status.tipo} decorative className="size-iconSm" />
         </span>
         {/*

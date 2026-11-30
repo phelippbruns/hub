@@ -264,7 +264,7 @@ export function FormularioDePerfil({
               <span
                 aria-hidden="true"
                 className={`${opcao.pagina} size-navItem rounded-pill text-ink grid place-items-center font-extrabold ${
-                  fundo === opcao.chave ? "border-ink border-2" : "border-inkMuted border"
+                  fundo === opcao.chave ? "border-fillPrimary border-2" : "border-inkMuted border"
                 }`}
               >
                 {fundo === opcao.chave ? "✓" : null}

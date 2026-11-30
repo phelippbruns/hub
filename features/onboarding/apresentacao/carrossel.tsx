@@ -252,7 +252,7 @@ export function Apresentacao({
         {revisao ? (
           <Link
             href="/inicio"
-            className="rounded-pill bg-sun text-ink border-sun text-bodyStrong box-border inline-flex items-center gap-1 border-2 px-3 py-2 font-semibold no-underline"
+            className="rounded-pill bg-sun text-onAccent border-sun text-bodyStrong box-border inline-flex items-center gap-1 border-2 px-3 py-2 font-semibold no-underline"
           >
             Voltar ao Início
             <ForwardIcon decorative className="size-iconSm" />

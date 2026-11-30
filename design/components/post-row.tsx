@@ -61,7 +61,9 @@ export function PostRow({
     <div
       className={cn(
         "bg-paper flex items-start gap-3 rounded-sm p-3",
-        aberto ? "ring-ink ring-2 ring-inset" : "hover:ring-lavender hover:ring-2 hover:ring-inset",
+        aberto
+          ? "ring-fillPrimary ring-2 ring-inset"
+          : "hover:ring-lavender hover:ring-2 hover:ring-inset",
       )}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -76,7 +78,7 @@ export function PostRow({
 
         <div className="text-caption text-inkMuted flex flex-wrap items-center gap-2">
           {fixado ? (
-            <span className="bg-sun text-ink rounded-pill flex items-center gap-1 px-2 py-1 font-semibold">
+            <span className="bg-sun text-onAccent rounded-pill flex items-center gap-1 px-2 py-1 font-semibold">
               <PinIcon decorative className="size-iconSm" />
               Fixado
             </span>
@@ -118,7 +120,7 @@ export function PostRow({
             aria-hidden="true"
             className={cn(
               CLASSE_DA_FORMA,
-              "bg-lavender text-ink text-title size-postThumb grid place-items-center",
+              "bg-lavender text-onAccent text-title size-postThumb grid place-items-center",
             )}
           >
             {inicial}
@@ -126,7 +128,7 @@ export function PostRow({
         )}
 
         {imagens > 1 ? (
-          <span className="bg-ink text-paper text-caption rounded-pill absolute right-0 bottom-0 px-2 font-semibold">
+          <span className="bg-veu text-onVeu text-caption rounded-pill absolute right-0 bottom-0 px-2 font-semibold">
             +{imagens - 1} {imagens - 1 === 1 ? "imagem" : "imagens"}
           </span>
         ) : null}

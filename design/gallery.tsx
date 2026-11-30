@@ -190,7 +190,7 @@ function NavProof({ tone }: { tone: "light" | "dark" }) {
   return (
     <div
       className={`flex flex-wrap gap-3 rounded-sm p-3 ${
-        tone === "light" ? "bg-paper text-ink" : "bg-ink text-paper"
+        tone === "light" ? "bg-paper text-ink" : "bg-destaque text-onDestaque"
       }`}
     >
       {navItems.map(({ Icon, label }) => (
@@ -264,8 +264,10 @@ export function DesignGallery() {
         <div className="grid grid-cols-2 gap-3">
           <Card title="Destaque">
             <div className="flex flex-wrap gap-1">
-              <span className="rounded-pill bg-sun text-caption text-ink px-2 font-bold">Hot</span>
-              <span className="rounded-pill bg-lavender text-caption text-ink px-2 font-bold">
+              <span className="rounded-pill bg-sun text-caption text-onAccent px-2 font-bold">
+                Hot
+              </span>
+              <span className="rounded-pill bg-lavender text-caption text-onAccent px-2 font-bold">
                 2º
               </span>
               <span className="rounded-pill border-inkMuted text-caption text-inkMuted box-border border-2 px-2 font-bold">
@@ -323,7 +325,7 @@ export function DesignGallery() {
                   tinta: é assim que ele entra num botão que já tem a cor do
                   nível no fundo — o de criar comunidade, na barra lateral. */}
               <div className="bg-paper flex flex-col items-center gap-1 rounded-sm p-2">
-                <span className="bg-lavender text-ink rounded-pill size-control grid place-items-center">
+                <span className="bg-lavender text-onAccent rounded-pill size-control grid place-items-center">
                   <CommunityHash className="size-iconNav" />
                 </span>
                 <span className="text-caption text-inkMuted text-center">Comunidade, solta</span>
@@ -525,8 +527,8 @@ export function DesignGallery() {
           <div className="flex items-center gap-2">
             <FollowButton seguindo={false} oQue="Lia Souza" onToggle={() => setSeguindo(true)} />
             <FollowButton seguindo oQue="Lia Souza" onToggle={() => setSeguindo(false)} />
-            {/* O par do cartão escuro do tópico, sobre `ink`. */}
-            <span className="bg-ink flex items-center gap-2 rounded-sm p-2">
+            {/* O par do cartão de destaque do tópico, sobre `destaque`. */}
+            <span className="bg-destaque flex items-center gap-2 rounded-sm p-2">
               <FollowButton seguindo={false} tom="escuro" oQue="o tópico" />
               <FollowButton seguindo tom="escuro" oQue="o tópico" />
             </span>
@@ -817,7 +819,8 @@ export function DesignGallery() {
             <Button>Contribuir</Button>
             <Button variant="secondary">Cancelar</Button>
             <Button variant="highlight">Contribuir</Button>
-            <span className="bg-ink rounded-sm p-2">
+            {/* O `claro` existe para a capa, então o fundo da amostra é `veu`. */}
+            <span className="bg-veu rounded-sm p-2">
               <Button variant="claro">Moderar</Button>
             </span>
             <Button variant="icon" aria-label="Criar tópico">

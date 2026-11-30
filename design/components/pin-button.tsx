@@ -28,7 +28,7 @@ export function PinButton({
       onClick={onToggle}
       className={cn(
         "size-iconLg rounded-pill grid cursor-pointer place-items-center",
-        fixada ? "bg-sun text-ink" : "text-inkMuted",
+        fixada ? "bg-sun text-onAccent" : "text-inkMuted",
         className,
       )}
     >

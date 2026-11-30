@@ -159,12 +159,12 @@ export function ListaDeCabines({
               onClick={() => setAba(id)}
               className={cn(
                 "rounded-pill text-label h-controlSm flex flex-1 cursor-pointer items-center justify-center gap-1 font-semibold",
-                aba === id ? "bg-ink text-paper" : "text-inkMuted hover:text-ink",
+                aba === id ? "bg-fillPrimary text-onPrimary" : "text-inkMuted hover:text-ink",
               )}
             >
               {rotulo}
               {quantos > 0 ? (
-                <span className="bg-sun text-ink text-caption rounded-pill px-2 font-bold">
+                <span className="bg-sun text-onAccent text-caption rounded-pill px-2 font-bold">
                   {quantos}
                 </span>
               ) : null}
@@ -279,7 +279,7 @@ export function ListaDeCabines({
                              * prévia pintava o número de ink e ele sumia no
                              * fundo escuro.
                              */
-                            className="bg-ink text-paper text-caption rounded-pill shrink-0 px-2 font-bold"
+                            className="bg-fillPrimary text-onPrimary text-caption rounded-pill shrink-0 px-2 font-bold"
                           >
                             {conversa.naoLidas}
                           </span>

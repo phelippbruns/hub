@@ -300,8 +300,8 @@
 @keyframes hub-c2-aperta {
   0%,
   51% {
-    background-color: var(--c-ink);
-    color: var(--c-paper);
+    background-color: var(--c-fillPrimary);
+    color: var(--c-onPrimary);
   }
   53%,
   57% {
@@ -310,8 +310,8 @@
   }
   60%,
   100% {
-    background-color: var(--c-ink);
-    color: var(--c-paper);
+    background-color: var(--c-fillPrimary);
+    color: var(--c-onPrimary);
   }
 }
 
@@ -528,8 +528,8 @@
 @keyframes hub-c4-aperta {
   0%,
   17% {
-    background-color: var(--c-ink);
-    color: var(--c-paper);
+    background-color: var(--c-fillPrimary);
+    color: var(--c-onPrimary);
   }
   19%,
   23% {
@@ -538,8 +538,8 @@
   }
   26%,
   100% {
-    background-color: var(--c-ink);
-    color: var(--c-paper);
+    background-color: var(--c-fillPrimary);
+    color: var(--c-onPrimary);
   }
 }
 
@@ -630,7 +630,7 @@
   31%,
   100% {
     color: var(--c-ink);
-    border-bottom-color: var(--c-ink);
+    border-bottom-color: var(--c-fillPrimary);
   }
   34%,
   97% {
@@ -648,7 +648,7 @@
   34%,
   64% {
     color: var(--c-ink);
-    border-bottom-color: var(--c-ink);
+    border-bottom-color: var(--c-fillPrimary);
   }
   67%,
   100% {
@@ -666,7 +666,7 @@
   67%,
   97% {
     color: var(--c-ink);
-    border-bottom-color: var(--c-ink);
+    border-bottom-color: var(--c-fillPrimary);
   }
   100% {
     color: var(--c-inkMuted);
@@ -1094,7 +1094,7 @@ body[data-painel="aberto"] [data-resumo] {
   width: var(--spacing-sliderKnob);
   height: var(--spacing-sliderKnob);
   border-radius: var(--radius-pill);
-  background: var(--c-ink);
+  background: var(--c-fillPrimary);
   border: 2px solid var(--c-paper);
   /* Centra o botão na trilha: metade da diferença entre os dois. */
   margin-top: calc((var(--spacing-sliderTrack) - var(--spacing-sliderKnob)) / 2);
@@ -1104,7 +1104,7 @@ body[data-painel="aberto"] [data-resumo] {
   width: var(--spacing-sliderKnob);
   height: var(--spacing-sliderKnob);
   border-radius: var(--radius-pill);
-  background: var(--c-ink);
+  background: var(--c-fillPrimary);
   border: 2px solid var(--c-paper);
 }
 
@@ -1117,25 +1117,79 @@ body[data-painel="aberto"] [data-resumo] {
  * Sobre a imagem, no ajuste: a trilha e o botão trocam de lado, senão o
  * `ink` do botão desaparece numa foto escura e o `line` da trilha numa
  * clara.
+ *
+ * E aqui é `onVeu` e `veu`, não `paper` e `ink`: "escuro" neste nome quer
+ * dizer **sobre imagem escura**, e não tema escuro. O vocabulário colide, e
+ * a diferença é concreta — com `paper` o botão acompanharia o tema e viraria
+ * quase preto sobre uma foto noturna, que é o defeito que esta regra existe
+ * para resolver. Foto não tem tema.
  */
 .hub-deslizante-escuro::-webkit-slider-runnable-track {
-  background: var(--c-paper);
+  background: var(--c-onVeu);
 }
 
 .hub-deslizante-escuro::-moz-range-track {
-  background: var(--c-paper);
+  background: var(--c-onVeu);
 }
 
 .hub-deslizante-escuro::-webkit-slider-thumb {
-  background: var(--c-paper);
-  border-color: var(--c-ink);
+  background: var(--c-onVeu);
+  border-color: var(--c-veu);
 }
 
 .hub-deslizante-escuro::-moz-range-thumb {
-  background: var(--c-paper);
-  border-color: var(--c-ink);
+  background: var(--c-onVeu);
+  border-color: var(--c-veu);
 }
 
 .hub-deslizante-escuro:focus-visible {
-  outline-color: var(--c-paper);
+  outline-color: var(--c-onVeu);
+}
+
+/*
+ * ---------------------------------------------------------------------------
+ * O que só o tema escuro precisa
+ * ---------------------------------------------------------------------------
+ *
+ * São três regras, e as três existem porque **a cor sozinha deixa de
+ * carregar significado quando a escala inteira desce**. No claro nada disso
+ * é necessário; por isso tudo aqui está sob `html.escuro`, e no claro o
+ * navegador nem chega a aplicar.
+ *
+ * As sombras vêm de `--s-*`, declaradas no `:root` de `design/tokens.css` a
+ * partir do `tokens.json` — `design/tokens.test.ts` proíbe cor funcional e hex
+ * neste arquivo, e com razão: um valor de cor escrito aqui à mão é um valor
+ * que não existe na fonte do design system. (E a varredura é por texto, então
+ * nem o nome da função cabe num comentário: foi assim que este arquivo
+ * reprovou na primeira tentativa.)
+ */
+
+/* O cartão de destaque não vira preto no escuro: fica numa lavanda funda, e
+   contra `surfacePage` sobram 2,3:1. O filete `sun` de 2 px no topo é o que o
+   separa da página — e é o mesmo amarelo do ciclo, no cartão do ciclo. */
+html.escuro .hub-destaque {
+  box-shadow: var(--s-fileteDestaque);
+}
+
+/* A sua contribuição e a dos outros ficam a 1,4:1 no escuro: separação sutil
+   de propósito, porque a lista é uma conversa e não uma planilha. Mas sutil
+   sozinho não é sinal, então a sua ganha um anel lavanda de 1 px. */
+html.escuro .hub-propria {
+  box-shadow: var(--s-anelProprio);
+}
+
+/*
+ * Imagem no escuro não brilha.
+ *
+ * Uma foto de capa ou uma contribuição com imagem chega com o brilho que
+ * tinha no claro, e numa tela escura ela passa a ser a coisa mais luminosa
+ * da página — rouba o olho de todo o resto e cansa à noite, que é quando o
+ * tema escuro é usado.
+ *
+ * Só dentro de `main`: ícone, marca e avatar de iniciais são desenho em
+ * `currentColor`, já acompanham o tema, e escurecê-los seria tirar contraste
+ * de onde ele foi medido.
+ */
+html.escuro main img {
+  filter: brightness(0.9);
 }

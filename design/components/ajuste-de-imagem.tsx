@@ -486,7 +486,7 @@ export function AjusteDeImagem({
           */
           <div
             data-controles=""
-            className="from-ink/80 absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-2 bg-linear-to-t to-transparent p-3"
+            className="from-veu/80 absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-2 bg-linear-to-t to-transparent p-3"
           >
             <span className="flex shrink-0 items-center gap-2">{children}</span>
             <span className="flex min-w-0 flex-1 flex-col items-end gap-1">{reguaEBotao}</span>

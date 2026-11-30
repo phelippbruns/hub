@@ -80,12 +80,18 @@ export function AnswerCard({
         "flex flex-col gap-1 rounded-sm p-2",
         /*
           Os dois fundos só se distinguem sobre `paper`, que é a cor da
-          tela do tópico: contra `paper` dão 1,07:1 e 1,11:1, separação
+          tela do tópico: contra `paper` dão 1,1:1 e 1,1:1, separação
           sutil de propósito. Sobre o `surfacePage` do resto do app eles
           sumiriam (1,0:1) — é por isso que a tela do tópico é branca, na
           página inteira e no painel.
+
+          No claro `surfaceOwn` vale exatamente `surfacePage`, como sempre
+          valeu. No escuro ela ganha matiz lavanda em vez de cinza, porque
+          dois cinzas escuros a 1,1:1 viram uma mancha só — e a classe
+          `hub-propria` traz o anel de `--s-anelProprio`, que é o **segundo
+          sinal além da cor**: sutil sozinho não é sinal.
         */
-        minha ? "bg-surfacePage" : "bg-surfaceNeutral",
+        minha ? "hub-propria bg-surfaceOwn" : "bg-surfaceNeutral",
         nova && "ring-sun ring-2",
       )}
     >

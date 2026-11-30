@@ -52,10 +52,14 @@ export function Avatar({
    */
   rotulo?: string;
   /**
-   * A caixa das iniciais, quando não há foto. O padrão é `escuro` (ink com
-   * texto paper). `claro` é `sun` com texto ink, e existe para o avatar
-   * **dentro do cartão escuro do tópico**: ali o padrão é ink sobre ink e
-   * o avatar simplesmente some.
+   * A caixa das iniciais, quando não há foto. O padrão é `escuro`, que usa os
+   * tokens `avatar` e `onAvatar`. `claro` é `sun` com `onAccent`, e existe
+   * para o avatar **dentro do cartão de destaque**: ali o padrão fica da cor
+   * exata do cartão e o avatar simplesmente some.
+   *
+   * `avatar` é token próprio, e não `fillPrimary`, porque no escuro os dois
+   * vão para lados opostos: o botão avança (fica claro) e o avatar recua
+   * (fica uma superfície escura). Um avatar claro viraria mancha numa lista.
    */
   tom?: "escuro" | "claro";
   className?: string;
@@ -70,7 +74,7 @@ export function Avatar({
       className={cn(
         CLASSE_DA_FORMA,
         "relative grid shrink-0 place-items-center overflow-hidden font-extrabold",
-        tom === "claro" ? "bg-sun text-ink" : "bg-ink text-paper",
+        tom === "claro" ? "bg-sun text-onAccent" : "bg-avatar text-onAvatar",
         tamanhos[tamanho],
         className,
       )}
