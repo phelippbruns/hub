@@ -943,6 +943,151 @@
 }
 
 /*
+ * ---------------------------------------------------------------------------
+ * A Dica (tooltip)
+ * ---------------------------------------------------------------------------
+ *
+ * Mora aqui, fora do Tailwind, porque três coisas dela não são utilitário:
+ * a seta posicionada por uma custom property (`--seta-x`), a entrada com
+ * deslocamento que muda de sinal conforme o lado, e o filete interno que só
+ * existe no escuro.
+ *
+ * As cores são tokens (`dica`, `onDica`, `onDicaMuted`) — nenhum valor de cor
+ * é escrito aqui, e `design/tokens.test.ts` cobra isso.
+ *
+ * `position: fixed` e `z-index` altíssimo: a dica é desenhada num portal no
+ * `<body>`, e não ao lado do alvo. Ao lado, qualquer ancestral com
+ * `backdrop-filter` — a barra lateral e a barra de abas têm — criaria um
+ * bloco de contenção e ela ficaria presa dentro dele.
+ */
+.hub-dica {
+  position: fixed;
+  z-index: 100000;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: var(--spacing-contextPanel);
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: var(--radius-sm);
+  background: var(--c-dica);
+  color: var(--c-onDica);
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+  font-weight: 400;
+  line-height: var(--text-label--line-height);
+  text-align: left;
+  opacity: 0;
+  transform: translateY(var(--dica-y, 4px)) scale(0.97);
+  transition:
+    opacity 120ms ease,
+    transform 160ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+/* Aberta para baixo, ela entra subindo: o movimento vem de onde ela nasceu. */
+.hub-dica[data-lado="baixo"] {
+  --dica-y: -4px;
+}
+
+.hub-dica[data-visivel="sim"] {
+  opacity: 1;
+  transform: none;
+}
+
+/*
+ * No escuro, um filete interno de branco a 8%.
+ *
+ * No escuro, o fundo da dica fica entre `surfacePage` e `surfaceOwn` na
+ * escala — e sobre `surfaceOwn` sobra 1,2:1, então ela se dissolveria na
+ * própria tela. O filete é o que a separa, e é **interno** para o princípio 4
+ * continuar valendo: separação, não elevação.
+ *
+ * O valor vem de `--s-fileteDaDica`, no `tokens.json`: a varredura de
+ * `design/tokens.test.ts` proíbe cor funcional e hex neste arquivo, e proíbe
+ * até num comentário — foi assim que esta explicação reprovou na primeira
+ * tentativa, por citar os hex em prosa.
+ */
+html.escuro .hub-dica {
+  box-shadow: var(--s-fileteDaDica);
+}
+
+.hub-dica-titulo {
+  font-weight: 600;
+}
+
+/*
+ * **Com título, o corpo recua.**
+ *
+ * O título é a regra ("Uma por pessoa"), o corpo é o detalhe. Nos dois em
+ * `onDica` a dica fica um bloco de texto sem hierarquia; com o corpo em
+ * `onDicaMuted` o olho lê o título primeiro — 7,3:1 no escuro, que continua
+ * acima do AA.
+ *
+ * O seletor é `:empty + *` em vez de uma classe condicional no React: assim o
+ * componente não decide nada sobre cor, e uma dica sem título não precisa de
+ * um caminho próprio.
+ */
+.hub-dica-titulo:empty {
+  display: none;
+}
+
+.hub-dica-titulo:not(:empty) + .hub-dica-texto {
+  color: var(--c-onDicaMuted);
+}
+
+/*
+ * A seta: um quadrado girado, com o centro seguindo o alvo.
+ *
+ * `--seta-x` é posto pelo componente, limitado a 14 px das pontas para a seta
+ * não sair da própria dica quando o alvo está perto da borda da tela. É um
+ * quadrado com raio pequeno e não um triângulo porque, girado, ele herda o
+ * fundo e a sombra interna do balão — um `border` triangular não herda nada e
+ * ficaria sem o filete do escuro.
+ */
+.hub-dica-seta {
+  position: absolute;
+  left: var(--seta-x, 50%);
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 2px;
+  background: var(--c-dica);
+  transform: rotate(45deg);
+}
+
+.hub-dica[data-lado="cima"] .hub-dica-seta {
+  bottom: -4px;
+}
+
+.hub-dica[data-lado="baixo"] .hub-dica-seta {
+  top: -4px;
+}
+
+/*
+ * Com movimento reduzido ela aparece sem se mover. A informação não sai —
+ * só o deslocamento.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .hub-dica {
+    transition: none;
+    transform: none;
+  }
+}
+
+/*
+ * **A dica estática da galeria.**
+ *
+ * Em `/design` a dica precisa ficar parada e visível para alguém olhar o
+ * desenho dela. Sem isto, a única forma de mostrá-la seria um retrato — e
+ * retrato de componente é o que a galeria existe para não ser.
+ */
+.hub-dica--estatica {
+  position: relative;
+  display: inline-block;
+  opacity: 1;
+  transform: none;
+}
+
+/*
  * **A lista agrupada: o filete entre as linhas, recuado até o texto.**
  *
  * Em `background-image` e não em `border-top`, por um motivo concreto: borda

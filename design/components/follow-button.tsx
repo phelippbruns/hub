@@ -1,6 +1,7 @@
 "use client";
 
 import { FollowIcon } from "../icons";
+import { useDica } from "./dica";
 import { cn } from "../cn";
 
 /**
@@ -18,6 +19,8 @@ export function FollowButton({
   onToggle,
   oQue,
   tom = "claro",
+  dica: textoDaDica,
+  tituloDaDica,
   className,
 }: {
   seguindo: boolean;
@@ -33,13 +36,36 @@ export function FollowButton({
    * é o cartão que decide a cor do que vive nele.
    */
   tom?: "claro" | "escuro";
+  /**
+   * A dica, quando a tela tem o que explicar.
+   *
+   * Sem ela o botão não ganha dica nenhuma — e isso é melhor do que um texto
+   * genérico, que no perfil de uma pessoa diria algo sobre tópicos.
+   */
+  dica?: string;
+  tituloDaDica?: string;
   className?: string;
 }) {
+  /*
+    **A dica vem de quem usa, e não daqui.**
+
+    Este olho segue três coisas diferentes (RN18): tópico, pessoa e
+    comunidade. A primeira versão tinha o texto do tópico escrito aqui — "o
+    tópico fica salvo na sua Coleção" — e ele aparecia no perfil de uma
+    pessoa, dizendo uma coisa que não é verdade sobre seguir gente.
+
+    O componente não sabe o que está sendo seguido: ele recebe o nome e o
+    `oQue` é só um rótulo. Então o texto é prop, e quem o escreve é a tela que
+    sabe do que se trata.
+  */
+  const dica = useDica({ texto: textoDaDica ?? "", titulo: tituloDaDica });
+
   return (
     <button
       type="button"
       aria-pressed={seguindo}
       aria-label={seguindo ? `Seguindo ${oQue}. Toque para deixar de seguir` : `Seguir ${oQue}`}
+      {...(textoDaDica ? dica : {})}
       onClick={onToggle}
       className={cn(
         "size-controlSm rounded-pill box-border grid shrink-0 cursor-pointer place-items-center border-2",

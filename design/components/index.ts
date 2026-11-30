@@ -40,6 +40,15 @@ export {
 } from "./states";
 export { EscolherGif, type GifEscolhido } from "./escolher-gif";
 export { BotaoDeEntrar } from "./botao-de-entrar";
+/*
+ * Só os dois **componentes** da Dica.
+ *
+ * `useDica` e `ID_DA_DICA` ficam fora de propósito: um é hook e o outro é
+ * constante, e o barril alimenta o relatório de cobertura das páginas de
+ * referência — número inflado ali é pior do que nenhum, porque parece
+ * completo. Quem precisa deles importa de `@/design/components/dica`.
+ */
+export { BotaoDeDica, DicaProvider } from "./dica";
 export { ListaAgrupada, LinhaDoGrupo } from "./lista-agrupada";
 export { BotaoDeTema, Eixo, NavRail, Rotulo } from "./nav-rail";
 /*

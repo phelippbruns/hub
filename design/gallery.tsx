@@ -68,6 +68,7 @@ import {
   TopicCard,
   TopicRow,
 } from "./components";
+import { BotaoDeDica, useDica } from "./components/dica";
 import { EscolhaDeTema } from "./components/tema";
 import {
   BackIcon,
@@ -272,7 +273,29 @@ const FAMILIA_DO_ESTILO = {
   caption: "sans",
 } as const;
 
+/**
+ * As regras de uso da Dica.
+ *
+ * Moram aqui **e** em `docs/design-system/dicas.md`, e as duas listas não
+ * divergem porque o documento as cita daqui. Elas estão na galeria porque é
+ * onde alguém está quando decide se vai pôr uma dica — o documento é para
+ * quem revisa os textos.
+ */
+export const REGRAS_DA_DICA = [
+  "A dica explica; não substitui o rótulo. Se a função precisa de nome visível, ela ganha texto.",
+  "Até duas frases curtas, cerca de 140 caracteres. Título só quando a dica explica uma regra.",
+  "Abre com 400 ms de mouse — ou na hora, se outra já estiver aberta —, imediatamente com Tab, e com um toque no ⓘ. Em botão de ação, só com toque longo.",
+  "Fecha com Esc, ao sair com o mouse, ao rolar e ao tocar fora. O mouse pode entrar na dica.",
+  "Nunca guarda informação essencial: quase ninguém descobre o toque longo no celular. Quando a explicação é necessária, ela vem num ⓘ.",
+  "Nunca fica dentro de um link — o cartão do Hot Topic é um link inteiro, então a explicação dele vai no título da seção.",
+  "Cor: ink sobre paper no claro (16,8:1); dica com onDica no escuro (10,4:1). Com título, o corpo recua para onDicaMuted.",
+] as const;
+
 export function DesignGallery() {
+  const dicaDeExemplo = useDica({
+    titulo: "Uma por pessoa",
+    texto: "Uma estrela por contribuição, inclusive na sua. Toque de novo para retirar.",
+  });
   const [janela, setJanela] = useState(false);
   const [selectedChip, setSelectedChip] = useState(true);
   const [member, setMember] = useState(false);
@@ -965,6 +988,56 @@ export function DesignGallery() {
           quem comanda isso é o grupo da barra. Sem o grupo aqui, a amostra
           mostraria um ícone sem nome e esconderia metade do componente.
         */}
+        {/*
+          A Dica, e as regras de uso dela.
+
+          Ela precisa ser mostrada **funcionando** e **parada**: funcionando
+          para alguém sentir os 400 ms e o Esc, parada para alguém olhar o
+          desenho. A versão parada é `.hub-dica--estatica`, que troca o
+          `fixed` por `relative` e a deixa visível.
+        */}
+        <Card title="Dica" wide>
+          <div className="flex w-full flex-col gap-3">
+            <p className="text-body text-ink">
+              Passe o mouse e espere, ou chegue com Tab. O ⓘ abre com um toque — é o caminho do
+              celular.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <Button variant="secondary" {...dicaDeExemplo}>
+                Com dica
+              </Button>
+              <span className="text-body text-ink inline-flex items-center gap-1">
+                Limite de caracteres
+                <BotaoDeDica
+                  oQue="o limite"
+                  titulo="240 caracteres"
+                  texto="Vale para o nome do tópico, a abertura e cada contribuição (RN08, RN13)."
+                />
+              </span>
+            </div>
+
+            <div className="flex flex-wrap gap-3">
+              <span className="hub-dica hub-dica--estatica">
+                <p className="hub-dica-titulo" />
+                <p className="hub-dica-texto">Sem título: a dica nomeia a ação.</p>
+              </span>
+              <span className="hub-dica hub-dica--estatica">
+                <p className="hub-dica-titulo">Com título</p>
+                <p className="hub-dica-texto">
+                  O título é a regra; o corpo recua para onDicaMuted.
+                </p>
+              </span>
+            </div>
+
+            <ol className="text-body text-ink flex list-decimal flex-col gap-1 pl-4">
+              {REGRAS_DA_DICA.map((regra) => (
+                <li key={regra}>{regra}</li>
+              ))}
+            </ol>
+          </div>
+        </Card>
+
         <Card title="Tema: o atalho e as três opções" wide>
           <div className="flex w-full flex-wrap items-start gap-4">
             <span className="group/nav bg-paper w-navRailOpen flex flex-col rounded-sm p-2">

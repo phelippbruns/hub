@@ -62,6 +62,18 @@ export function OlhoDoTopico({
       seguindo={seguindo}
       oQue={`o tópico ${nome}`}
       tom="escuro"
+      /*
+        A RN18 tem três partes, e a terceira é a que surpreende: **contribuir
+        não segue**. Quem responde um tópico e volta no dia seguinte esperando
+        achá-lo no Início não acha — e sem a dica a única forma de descobrir
+        isso é não achar.
+
+        O texto mora aqui, e não no `FollowButton`, porque o mesmo olho segue
+        pessoa e comunidade: escrito lá, ele apareceria num perfil dizendo
+        algo sobre a Coleção de tópicos.
+      */
+      tituloDaDica="Seguir é manual"
+      dica="As novidades vão para o seu Início e o tópico fica salvo na sua Coleção. Contribuir não segue o tópico."
       onToggle={pendente ? undefined : alternar}
     />
   );

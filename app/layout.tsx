@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
+import { DicaProvider } from "@/design/components/dica";
 import { TemaProvider } from "@/design/components/tema";
 import { bricolageGrotesque } from "@/design/fonts";
 import { scriptDoTema } from "@/lib/tema";
@@ -94,7 +95,17 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: scriptDoTema() }} />
       </head>
       <body>
-        <TemaProvider>{children}</TemaProvider>
+        {/*
+          A Dica vive **no layout raiz**, e não por tela.
+
+          Existe um balão no documento inteiro, e é isso que faz "uma visível
+          por vez" ser impossível de quebrar em vez de uma regra a cumprir. Por
+          tela, duas telas abertas ao mesmo tempo — a comunidade com o painel
+          do tópico — teriam dois.
+        */}
+        <TemaProvider>
+          <DicaProvider>{children}</DicaProvider>
+        </TemaProvider>
         <RegisterServiceWorker />
       </body>
     </html>
