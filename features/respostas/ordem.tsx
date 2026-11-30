@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
+import { useDica } from "@/design/components/dica";
 import { ChronologicalIcon, StarIcon } from "@/design/icons";
 import type { OrdemDasContribuicoes } from "./shared";
 
@@ -63,13 +64,29 @@ export function OrdemDasRespostas({
       aria-label="Ordem das contribuições"
       className="bg-surfacePage rounded-pill inline-flex items-center gap-1 p-1"
     >
-      <Opcao ativo={!porData} rotulo="Ordenar por mais estrelas" onClick={() => ir("estrelas")}>
+      {/*
+        Dois botões só de ícone, e por isso os dois levam dica de **rótulo
+        curto, sem título**: aqui ela não explica regra nenhuma, ela diz o que
+        o ícone quer dizer. Era `title=` do navegador, que não aparece no
+        toque e não é lido por leitor de tela.
+
+        O texto do relógio é o mesmo do `aria-label`, de propósito: ele já
+        dizia para onde o próximo toque leva, que é a informação que falta
+        quando se olha dois ícones iguais.
+      */}
+      <Opcao
+        ativo={!porData}
+        rotulo="Ordenar por mais estrelas"
+        dica="Contribuições com mais estrelas primeiro."
+        onClick={() => ir("estrelas")}
+      >
         <StarIcon decorative className="size-iconTool" />
       </Opcao>
 
       <Opcao
         ativo={porData}
         rotulo={rotuloDoRelogio}
+        dica={rotuloDoRelogio}
         // Primeiro clique: mais novas. Depois, alterna.
         onClick={() => ir(atual === "novas" ? "antigas" : "novas")}
       >
@@ -82,20 +99,25 @@ export function OrdemDasRespostas({
 function Opcao({
   ativo,
   rotulo,
+  dica: texto,
   onClick,
   children,
 }: {
   ativo: boolean;
   rotulo: string;
+  /** O que o ícone quer dizer, em uma frase. Sem título: não é regra. */
+  dica: string;
   onClick: () => void;
   children: React.ReactNode;
 }) {
+  const dica = useDica({ texto });
+
   return (
     <button
       type="button"
       aria-pressed={ativo}
       aria-label={rotulo}
-      title={rotulo}
+      {...dica}
       onClick={onClick}
       /* 36 px, o mesmo da caixa de contribuição: o PO pediu o par. */
       className={`size-controlSm rounded-pill grid cursor-pointer place-items-center ${

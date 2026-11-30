@@ -366,6 +366,8 @@ export const shadow = {
   anelProprio: "inset 0 0 0 1px rgb(166 156 251 / 0.4)",
   /** No escuro, o filete de 2 px no topo do cartão de destaque. Ele separa o cartão de surfacePage, que no claro era contraste de sobra e no escuro são 2,3:1. */
   fileteDestaque: "inset 0 2px 0 var(--c-sun)",
+  /** No escuro, o filete interno que separa a Dica da tela. O fundo dela é #3A3456 e ela flutua sobre superfícies de #0E0C18 a #332D55 — sobre a mais clara sobra 1,2:1, e a dica se dissolveria. Interno para o princípio 4 continuar valendo: é separação, não elevação. */
+  fileteDaDica: "inset 0 0 0 1px rgb(255 255 255 / 0.08)",
 } as const;
 
 /** A fonte de quem escreve: contribuição, cartão, tópico, rótulo. */

@@ -435,3 +435,21 @@ export function SunIcon(props: IconProps) {
     </IconBase>
   );
 }
+
+/**
+ * O ⓘ da Dica.
+ *
+ * Círculo de contorno com a haste e o ponto do "i" — e o ponto é um traço
+ * curtíssimo com ponta redonda, não um `<circle>` preenchido: todos os ícones
+ * do Hub são traçado em `currentColor` com `fill="none"`, e um círculo cheio
+ * aqui seria o único a precisar de `fill`.
+ */
+export function InfoIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5.5" />
+      <path d="M12 7.5v0.01" />
+    </IconBase>
+  );
+}

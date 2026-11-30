@@ -1,6 +1,7 @@
 "use client";
 
 import { StarIcon } from "../icons";
+import { useDica } from "./dica";
 import { cn } from "../cn";
 
 /**
@@ -34,12 +35,33 @@ export function StarButton({
     ? `Tirar sua estrela. ${total} ${total === 1 ? "estrela" : "estrelas"}.`
     : `Dar estrela. ${total} ${total === 1 ? "estrela" : "estrelas"}.`;
 
+  /*
+    A dica explica a **regra**, e o `aria-label` nomeia a ação — por isso ela
+    tem título. O `title=` do navegador saiu: ele não é lido por leitor de
+    tela em boa parte dos casos, não aparece no toque de jeito nenhum, e
+    demora um segundo e meio com estilo que não é nosso.
+
+    O texto sai da RN15, inteiro: uma por pessoa por contribuição, **inclusive
+    na própria**, e dar de novo retira. O toque duplo no cartão existe e está
+    em `features/respostas/linha.tsx`.
+
+    O que a RN15 diz e a dica **não** diz: que a estrela não entra no ciclo
+    das 00h e não gera notificação. São duas ausências, e ausência não se
+    explica num balão de duas frases — quem precisa saber é quem procura o
+    placar que não existe, e isso é documentação, não dica.
+  */
+  const dica = useDica({
+    titulo: "Uma por pessoa",
+    texto:
+      "Uma estrela por contribuição, inclusive na sua. Toque de novo para retirar — dois toques no cartão também dão.",
+  });
+
   return (
     <button
       type="button"
       aria-pressed={estrelada}
       aria-label={rotulo}
-      title={rotulo}
+      {...dica}
       onClick={onToggle}
       className={cn(
         "h-controlLg inline-flex cursor-pointer items-center gap-2 rounded-sm px-2",

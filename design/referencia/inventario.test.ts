@@ -43,20 +43,21 @@ describe("o andador de imports", () => {
     expect(nomes).not.toContain("LevelMarkSize");
   });
 
-  it("o barril tem 66 componentes", () => {
+  it("o barril tem 68 componentes", () => {
     /*
      * O número está no CLAUDE.md e é a base do relatório de cobertura.
      * Inflado por tipos ele daria 71 — e número inflado num relatório de
      * cobertura é pior do que nenhum, porque parece completo.
      *
-     * 62 → 66 em 30 de novembro de 2026: `BotaoDeTema`, `BotaoDeEntrar`,
-     * `ListaAgrupada` e `LinhaDoGrupo`. O par do tema,
+     * 62 → 68 em 30 de novembro de 2026: `BotaoDeTema`, `BotaoDeEntrar`,
+     * `ListaAgrupada`, `LinhaDoGrupo`, `BotaoDeDica` e `DicaProvider`. O
+     * `useDica` não conta — é hook, não componente. O par do tema,
      * `TemaProvider` e `EscolhaDeTema`, fica **fora do barril** de propósito:
      * o barril é importado por quase toda tela, e o provedor é o único par
      * cliente que o `app/layout.tsx` precisa antes de tudo — passando por
      * ele, a página de entrada pagaria pelos 63 componentes sem usar nenhum.
      */
-    expect(componentesDoBarril()).toHaveLength(66);
+    expect(componentesDoBarril()).toHaveLength(68);
   });
 
   it("todo arquivo do barril existe", () => {
