@@ -1361,6 +1361,72 @@ exceção do `.env.example`.
 
 ---
 
+### O `<head>` é do React, e mexer nele por fora quebra o roteador
+
+O tema escuro precisava acertar a cor da barra do navegador. Escrevi o óbvio:
+`aplicarTema` removia os `<meta name="theme-color">` que o Next emite com
+`media` e criava um sem.
+
+**Sete jornadas reprovaram, e nenhuma delas falava de `<meta>`.** Falavam disto:
+
+```
+Error: locator.click: Test timeout of 90000ms exceeded.
+  - waiting for getByRole('button', { name: 'Próximo card' })
+```
+
+E o retrato da tela, no momento do estouro, mostrava o formulário de cadastro
+com **"Esse @ já está em uso"** — numa base recém-semeada, com um `@` sorteado.
+
+*O que estava acontecendo:* os `<meta>` do `<head>` são nós **do React**. Ele
+os renderiza e os reconcilia a cada navegação. Removidos por fora, a árvore
+dele passa a discordar do DOM, e a **próxima navegação do cliente falha** — o
+roteador para. Então: a conta era criada, o redirecionamento para
+`/boas-vindas` chegava (o `waitForURL` passava), e dali a pessoa voltava para a
+entrada. O `@` "em uso" era o que a própria jornada tinha acabado de criar.
+
+**Nenhum erro no console.** Em lugar nenhum.
+
+*Por que passou pela conferência:* eu medi o tema com onze jornadas próprias e
+elas passaram todas — nenhuma delas **navega** depois de trocar o tema. A
+quebra precisa de uma navegação de cliente depois da manipulação, e o tema não
+tem nenhuma. Quem tinha era o cadastro, a quatro arquivos de distância.
+
+*Como achei:* por controle, e não por leitura. A mesma jornada no `origin/main`
+passava e no commit do tema reprovava — isso provou de quem era a culpa, não o
+que era. Depois **desliguei só o bloco do `<meta>`** e a jornada passou. Duas
+medidas, uma pergunta cada.
+
+*Como resolvi:* quem desenha o `<meta>` é o React, dentro do `TemaProvider`. E
+o `themeColor` saiu do `viewport` do Next, porque dois donos para a mesma
+etiqueta é divergência com data marcada — e o navegador usa o **primeiro**
+`<meta>` cujo `media` casa, então os do Next sempre ganhariam e o do tema nunca
+teria efeito.
+
+🔒 **Barrado** — as jornadas de `e2e/acabamento.spec.ts` e `e2e/autenticacao.spec.ts`
+já existiam e foram as que pegaram. A regra nova é de leitura: **o `<head>` é
+do React, e quem quer mexer nele renderiza.**
+
+*A lição que vale além do caso:* eu escrevi onze jornadas para o que tinha
+construído e nenhuma para o que eu podia ter **derrubado**. Mudança no
+`app/layout.tsx` alcança toda rota do Hub — e por isso o `CLAUDE.md` manda
+rodar tudo em mudança transversal. Rodei quatro specs, canalizei a saída por
+`tail`, perdi o resumo e empurrei dizendo que estava inconclusivo. A CI achou
+em 35 minutos o que eu não quis gastar 25 para achar.
+
+*E duas regras de processo, que custaram duas rodadas inteiras:*
+
+**Não canalize a saída de uma suíte por `tail` nem por `head`.** Perdi o
+resumo de duas rodadas assim — e `head` é pior: ele fecha o cano, o `npm`
+recebe `SIGPIPE` e a rodada fica pendurada. Grave num arquivo e leia o arquivo.
+
+**E não rode suíte em segundo plano enquanto continua trabalhando.** A porta
+3000 é uma só: os comandos seguintes derrubaram o servidor que a rodada estava
+usando, e dos 47 testes de `comunidades.spec.ts` só 15 chegaram a rodar — com
+saída `0`, porque os outros nunca começaram. Resultado que parece verde e não
+é. Ou se espera a rodada, ou se deixa para a CI.
+
+---
+
 ## 5. Limites de camada
 
 ### A CSP bloqueou o Realtime, e o sintoma foi "a mensagem não chega"

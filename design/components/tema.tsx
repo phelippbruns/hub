@@ -12,6 +12,7 @@ import {
 } from "react";
 import {
   aplicarTema,
+  corDaBarra,
   guardarTema,
   temaEfetivo,
   temaGuardado,
@@ -144,7 +145,29 @@ export function TemaProvider({ children }: { children: ReactNode }) {
     [tema, efetivo, escolher, alternar],
   );
 
-  return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
+  return (
+    <Contexto.Provider value={valor}>
+      {/*
+        **A cor da barra do navegador, renderizada — não escrita no DOM.**
+        
+        O React hoista `<meta>` para o `<head>` de qualquer lugar da árvore, e
+        é ele quem passa a ser o dono deste. A versão anterior removia os
+        `<meta>` que o Next emitia e criava um na mão, e isso **quebrou o
+        app**: nó do `<head>` mexido por fora deixa a árvore do React
+        discordando do DOM, e a navegação seguinte do cliente falha. Sete
+        jornadas reprovaram dizendo que um botão do onboarding não aparecia —
+        a quilômetros da causa, e sem erro no console.
+
+        É o único `<meta name="theme-color">` do Hub: o `viewport` do
+        `app/layout.tsx` deixou de emitir os dois com `media`. Dois donos para
+        a mesma etiqueta é divergência com data marcada, e o navegador usa o
+        **primeiro** cujo `media` casa — então os do Next sempre ganhariam, e
+        este nunca teria efeito.
+      */}
+      <meta name="theme-color" content={corDaBarra(efetivo)} />
+      {children}
+    </Contexto.Provider>
+  );
 }
 
 export function useTema(): Estado {

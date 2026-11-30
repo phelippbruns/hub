@@ -77,7 +77,7 @@ export const COR_DA_BARRA: Record<TemaGuardado, string> = {
  * por um valor que vem de fora é como se chega a `__proto__`. Aqui o valor é
  * de um tipo de dois casos, então o `switch` não custa nada e diz o mesmo.
  */
-function corDaBarra(efetivo: TemaGuardado): string {
+export function corDaBarra(efetivo: TemaGuardado): string {
   switch (efetivo) {
     case "escuro":
       return COR_DA_BARRA.escuro;
@@ -127,29 +127,26 @@ export function temaEfetivo(tema: Tema): TemaGuardado {
   return sistemaPedeEscuro() ? "escuro" : "claro";
 }
 
-/** Põe ou tira a classe, e acerta a cor da barra do navegador. */
+/**
+ * Põe ou tira a classe no `<html>`. **E só isso.**
+ *
+ * A primeira versão também acertava o `<meta name="theme-color">` daqui:
+ * removia os que o Next emite com `media` e criava um sem. Isso **quebrou o
+ * app**, e o modo como quebrou vale estar escrito.
+ *
+ * Os `<meta>` do `<head>` são nós **do React** — ele os renderiza e os
+ * reconcilia a cada navegação. Removê-los por fora deixa a árvore do React
+ * discordando do DOM, e a próxima navegação do cliente falha: o roteador para
+ * de funcionar. O sintoma não aponta para cá de jeito nenhum — sete jornadas
+ * reprovaram com "o botão Próximo card nunca apareceu" e com "@ já está em
+ * uso", porque depois de criar a conta a pessoa voltava para a tela de
+ * entrada. Nenhum erro no console.
+ *
+ * Quem desenha o `<meta>` agora é o React, dentro do `TemaProvider`. A regra
+ * geral: **o `<head>` é do React, e quem quer mexer nele renderiza.**
+ */
 export function aplicarTema(efetivo: TemaGuardado): void {
   document.documentElement.classList.toggle(CLASSE_DO_ESCURO, efetivo === "escuro");
-
-  /*
-   * A barra do navegador não acompanha a classe, e o `themeColor` do Next só
-   * resolve a preferência do **sistema** — uma escolha explícita que discorde
-   * dele ficaria com a barra da outra cor. Aqui o `<meta>` é reescrito, e os
-   * que vieram da media query são removidos: deixados, eles continuariam
-   * valendo e o navegador escolheria entre três.
-   */
-  const cabeca = document.head;
-  if (!cabeca) return;
-
-  for (const meta of cabeca.querySelectorAll('meta[name="theme-color"][media]')) meta.remove();
-
-  let meta = cabeca.querySelector<HTMLMetaElement>('meta[name="theme-color"]:not([media])');
-  if (!meta) {
-    meta = document.createElement("meta");
-    meta.name = "theme-color";
-    cabeca.appendChild(meta);
-  }
-  meta.content = corDaBarra(efetivo);
 }
 
 /**

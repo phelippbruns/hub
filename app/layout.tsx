@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { TemaProvider } from "@/design/components/tema";
 import { bricolageGrotesque } from "@/design/fonts";
-import { COR_DA_BARRA, scriptDoTema } from "@/lib/tema";
+import { scriptDoTema } from "@/lib/tema";
 import { RegisterServiceWorker } from "./register-sw";
 import "./globals.css";
 
@@ -33,24 +33,18 @@ export const dynamic = "force-dynamic";
 
 export const viewport: Viewport = {
   /*
-   * A barra do navegador na PWA instalada, por preferência do sistema.
+   * **`themeColor` não sai daqui**, e a razão é que ele teria dois donos.
    *
-   * Duas entradas com `media` e não uma cor só: com uma, quem tem o sistema
-   * no escuro abria o Hub com a barra lavanda em cima de uma tela preta.
+   * A cor da barra do navegador depende do tema **escolhido**, que só o
+   * cliente conhece — e o `themeColor` do Next só sabe resolver a preferência
+   * do sistema, por `media`. Emitindo os dois com `media` aqui **e** o do
+   * tema no cliente, o navegador usaria o primeiro cujo `media` casa: os
+   * daqui sempre ganhariam, e o do tema nunca teria efeito.
    *
-   * Isto cobre **o sistema**, que é o padrão. A escolha explícita que
-   * discorde dele é acertada no cliente por `aplicarTema`, que reescreve o
-   * `<meta>` e remove estes dois — deixados, continuariam valendo e o
-   * navegador escolheria entre três.
-   */
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: COR_DA_BARRA.claro },
-    { media: "(prefers-color-scheme: dark)", color: COR_DA_BARRA.escuro },
-  ],
-  /*
-   * A PWA instalada ocupa a tela inteira, inclusive sob o recorte do iPhone e
-   * a barra de gestos. `cover` deixa o conteúdo ir até a borda, e as telas
-   * usam env(safe-area-inset-*) para nada importante ficar escondido.
+   * Então o Hub tem **um** `<meta name="theme-color">`, renderizado pelo
+   * `TemaProvider`. O preço: antes de o React hidratar não existe nenhum, e a
+   * barra usa a cor do `manifest.ts`. É um piscar da barra, não da tela — e a
+   * alternativa, escrever o `<meta>` no DOM por fora, quebrou o roteador.
    */
   viewportFit: "cover",
 };
