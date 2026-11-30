@@ -548,11 +548,11 @@ test.describe.serial("páginas de referência", () => {
      */
     await capturar(a, "comunidade-evento-aberto", async () => {
       await a.goto(`/c/${slug}?aba=eventos`);
-      await a
-        .getByRole("link", { name: /coment/i })
-        .first()
-        .click();
-      await expect(a.getByRole("heading", { name: "Comentários" })).toBeVisible({
+      // Pelo clique no cartão, que é o caminho de quem usa: retrato tem de
+      // provar que o caminho existe. Era o que faltava quando esta tela
+      // nasceu, e a falta não aparecia em teste nenhum.
+      await a.locator("article").filter({ hasText: "Sessão dupla: Kurosawa" }).first().click();
+      await expect(a.getByRole("complementary", { name: /^Encontro / })).toBeVisible({
         timeout: 20_000,
       });
     });

@@ -597,13 +597,36 @@ export async function deleteTopic(viewer: Viewer, topicId: string) {
     // conversa-de-evento: a moderação precisa alcançar a conversa de um
     // encontro para apagá-la. Filtrar aqui criaria um canto do Hub sem lei.
     where: { id: topicId, deletedAt: null },
-    select: { id: true, authorId: true, communityId: true },
+    select: { id: true, authorId: true, communityId: true, eventId: true },
   });
   if (!topic) throw new NotFoundError("Tópico");
 
   const isAuthor = topic.authorId === me;
   const isModerator = await isCommunityModerator(me, topic.communityId);
   if (!isAuthor && !isModerator) throw new ForbiddenError("Só o autor ou a moderação apaga");
+
+  /*
+   * **RN38: a conversa de um encontro não se apaga pelo autor.**
+   *
+   * Quem organiza o encontro é o autor da conversa — o gatilho a cria assim —
+   * e autor apaga tópico (RN08). Sem esta recusa, quem marcou o encontro
+   * apagaria a área de comentários dele num clique, e ninguém mais poderia
+   * falar ali: `conversaDoEvento` passaria a não achar nada.
+   *
+   * A moderação continua alcançando, e isso é deliberado: denúncia tem de
+   * poder agir (RN33). Quando ela age, o painel mostra o encontro sem o
+   * compositor.
+   *
+   * A trava está aqui **e** na tela (o painel do encontro não desenha o menu
+   * de três pontos). Uma trava só na tela é uma trava que a próxima ação
+   * ignora — é a mesma razão pela qual regra com gatilho também tem
+   * conferência no app.
+   */
+  if (topic.eventId !== null && !isModerator) {
+    throw new ForbiddenError(
+      "A conversa de um encontro não se apaga: ela é a área de comentários dele.",
+    );
+  }
 
   try {
     return await prisma.$transaction(async (tx) => {

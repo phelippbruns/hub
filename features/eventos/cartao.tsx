@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Avatar, Button, HandleLink } from "@/design/components";
-import { ClockIcon, ConfirmedIcon, GlobeIcon, MoreAnswersIcon, PlaceIcon } from "@/design/icons";
+import { ClockIcon, ConfirmedIcon, GlobeIcon, PlaceIcon } from "@/design/icons";
 import { alternarPresenca } from "./actions";
 import { JanelaDeEntrada, type ParaEntrar } from "@/features/comunidades/janela-de-entrada";
 import type { EventoNaTela } from "@/lib/data/eventos";
@@ -63,7 +63,34 @@ export function CartaoDoEvento({
     evento.vagas === null ? null : Math.max(0, evento.vagas - evento.confirmados);
 
   return (
-    <article className="bg-paper flex gap-3 rounded-md p-3">
+    <article className="bg-paper relative flex gap-3 rounded-md p-3">
+      {/*
+        **O cartão inteiro abre o encontro** (pedido do PO em 29 de novembro
+        de 2026: "quando clicar no card de um evento deve-se abrir o card
+        lateral"). Antes havia um link num canto do cartão, e antes disso não
+        havia porta nenhuma.
+
+        É um link esticado, e não um `onClick` no cartão: quem usa teclado
+        precisa de um alvo focável, e um `<div>` clicável não é. E é um link
+        **irmão** dos botões, nunca um `<a>` envolvendo o cartão — ali dentro
+        moram o `@` de quem organiza e o endereço da sala, e âncora dentro de
+        âncora é HTML inválido que o navegador desfaz do jeito dele.
+
+        Ele vem **primeiro no HTML** e os controles ganham `relative`: entre
+        dois elementos posicionados quem vem depois pinta por cima, então
+        confirmar presença, copiar e os dois links continuam recebendo o
+        clique. Sem o `relative` neles, o link esticado cobriria tudo.
+
+        No painel ele não existe: já se está no encontro.
+      */}
+      {aberto ? null : (
+        <Link
+          href={enderecoDoEvento(slug, evento.id)}
+          aria-label={`Abrir o encontro ${evento.titulo}`}
+          className="absolute inset-0 rounded-md"
+        />
+      )}
+
       {/*
         A data em bloco, com o dia da semana em cima, como o protótipo
         mostra: "SÁB 7 NOV". Quem procura um evento na lista procura o dia
@@ -116,7 +143,13 @@ export function CartaoDoEvento({
           </span>
 
           {evento.anfitriao ? (
-            <span>
+            /*
+              `relative` põe o `@` acima do link esticado do cartão: sem ele,
+              clicar no nome de quem organiza abriria o encontro em vez do
+              perfil. Vale para todo controle deste cartão, e cada um diz
+              isto no seu lugar.
+            */
+            <span className="relative">
               por <HandleLink handle={evento.anfitriao.handle} className="font-normal" />
             </span>
           ) : null}
@@ -147,40 +180,18 @@ export function CartaoDoEvento({
             {vagasRestantes !== null && !evento.passou
               ? ` · ${vagasRestantes} ${vagasRestantes === 1 ? "vaga" : "vagas"}`
               : ""}
+            {/*
+              **As contribuições são texto, não link.** O cartão inteiro já é
+              o clique, e um link dentro de uma área clicável é o que o
+              navegador desfaz do jeito dele. O número fica porque é ele que
+              diz se vale entrar — é o mesmo papel que o cartão de tópico dá
+              à contagem de contribuições.
+            */}
+            {evento.comentarios > 0
+              ? ` · ${evento.comentarios} ${evento.comentarios === 1 ? "contribuição" : "contribuições"}`
+              : ""}
           </span>
         </div>
-
-        {/*
-          **A porta para os comentários.**
-
-          Ela faltava, e a falta era invisível: a área de comentários existia,
-          as jornadas montavam o endereço à mão, e o único caminho de verdade
-          era o bloco "PRÓXIMO EVENTO" da coluna — que mostra **só o próximo
-          encontro**. Todos os outros tinham conversa e nenhuma porta.
-
-          Link e não botão: é navegação, o endereço é compartilhável, e
-          `enderecoDoEvento` é quem o monta. Fora do cartão não dá, porque é
-          aqui que o encontro é identificado — e dentro de um `<a>` que
-          envolvesse o cartão inteiro ele seria âncora dentro de âncora, que
-          o navegador desfaz do jeito dele.
-        */}
-        {aberto ? null : (
-          <Link
-            href={enderecoDoEvento(slug, evento.id)}
-            className="text-label text-ink min-h-controlSm inline-flex items-center gap-1 self-start underline underline-offset-2"
-          >
-            {/*
-              Ícone que já existe, e não um novo: `MoreAnswersIcon` é a marca
-              das contribuições no Hub, e comentário de encontro **é**
-              contribuição. Ícone novo entraria no design system e na
-              galeria, por uma distinção que o produto não faz.
-            */}
-            <MoreAnswersIcon decorative className="size-iconSm" />
-            {evento.comentarios === 0
-              ? "Comentar"
-              : `${evento.comentarios} ${evento.comentarios === 1 ? "comentário" : "comentários"}`}
-          </Link>
-        )}
 
         {/*
           O link da sala **só existe aqui quando o servidor o mandou**, e
@@ -188,7 +199,9 @@ export function CartaoDoEvento({
           não pode ser visto não chegou.
         */}
         {evento.linkDoEncontro ? (
-          <div className="bg-surfacePage flex items-center gap-2 rounded-sm p-2">
+          // `relative`: o endereço da sala e o Copiar ficam acima do link
+          // esticado do cartão.
+          <div className="bg-surfacePage relative flex items-center gap-2 rounded-sm p-2">
             <p className="text-caption text-ink min-w-0 flex-1">
               Link do evento:{" "}
               <a
@@ -224,7 +237,8 @@ export function CartaoDoEvento({
         ) : null}
 
         {!evento.passou ? (
-          <div className="flex items-center gap-2">
+          // `relative`: confirmar presença fica acima do link esticado.
+          <div className="relative flex items-center gap-2">
             {/*
               Quem não participa **vê o botão e o clica**: ele abre a janela
               de entrar. Antes a linha inteira desaparecia para visitante, e

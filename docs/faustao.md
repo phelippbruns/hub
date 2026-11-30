@@ -3400,6 +3400,72 @@ clica no cartão, comenta e volta para conferir o número. Vista reprovando com
 o link removido, com a mensagem "o cartão do encontro não tem porta para a
 conversa". E a captura de referência entra pelo mesmo caminho, de propósito.
 
+### O cartão compartilhado apontava para o vazio, e passou um PR inteiro
+
+**O que aconteceu.** Compartilhar um encontro numa Cabine manda a conversa
+dele, e o cartão que chega monta o endereço do tópico. O slug da conversa é
+`evento:<id>`, e `topicoPorEndereco` recusa esse slug de propósito — então o
+cartão levava a `/c/<com>?t=evento:<id>`, que abre a comunidade **sem painel
+nenhum**. Quem recebia clicava e não acontecia nada.
+
+**Por que.** `cartaoCompartilhado()` em `lib/data/cabins.ts` chamava
+`enderecoDoTopico(slug)`. Eu havia criado `enderecoDeConversa()` justamente
+para ser o lugar único que escolhe entre os dois endereços, e **escrevi na
+documentação que era num lugar só** — mas não fui ver quem mais montava
+endereço de tópico a partir de um slug.
+
+**Por que passou pelas verificações.** Três coisas, e as três são do mesmo
+tipo:
+
+1. **a varredura de `lib/rotas.test.ts` não pega**, e não é falha dela: ela
+   reprova quem monta `/c/<com>/<top>` à mão. `cabins.ts` chamava uma função
+   de verdade — só a errada;
+2. **não quebra nada.** Sem erro no servidor, sem 404, sem jornada vermelha. A
+   tela abre, só não abre a conversa;
+3. **eu disse que funcionava sem medir.** Escrevi no plano, com estas
+   palavras: "Compartilhar já funciona de ponta a ponta sem eu escrever nada.
+   O cartão que chega na Cabine resolve o endereço pela função que o PR 3
+   ensinou a traduzir". Era uma dedução correta sobre a função errada.
+
+A frase seguinte do plano era "Vou medir isso, não supor" — e foi a medida que
+derrubou a suposição, três horas depois. É o mesmo par do `faustao` inteiro:
+causa entra depois da medida.
+
+**Barreira.** ✅ Duas. A jornada "o cartão chega na Cabine e abre o encontro no
+painel" ([e2e/eventos.spec.ts](../e2e/eventos.spec.ts)) **mede o `href` antes
+do clique**, e foi vista reprovando com o endereço antigo de volta. E
+`enderecoDoTopico()` passou a **estourar** fora de produção quando recebe um
+slug com `:`: nenhum nome digitado por gente gera `:`, então chegar lá com um é
+sempre defeito de quem chamou. Em produção ele devolve o endereço de sempre —
+derrubar a página de quem lê por um link errado seria trocar um defeito pequeno
+por um grande.
+
+### Dois testes com o mesmo nome, e o ciclo elegeu o encontro do outro
+
+**O que aconteceu.** A jornada "o Hot Topic do encontro abre o painel"
+reprovava com "o destaque do dia não apareceu na comunidade" — e passava
+quando rodada sozinha.
+
+**Por que.** Havia **três cópias** da função que busca o id do encontro pelo
+título no arquivo de jornadas, e duas pegavam `linhas[0]` sem conferir quantas
+vieram. Dois testes usaram o mesmo título ("Mutirão de capa") em comunidades
+diferentes, então a função devolvia o encontro do teste anterior: o movimento
+de ontem ia para a conversa errada, e a comunidade medida ficava sem destaque.
+
+**Por que passou pelas verificações.** Porque `[0]` de uma lista com duas
+linhas é um valor válido. Nenhuma camada reclama de uma consulta que devolve
+mais do que se esperava — e o sintoma apontava para o lugar errado: "o destaque
+não apareceu" convida a olhar o ciclo, a eleição, a consulta do Hot Topic.
+Olhei os três antes de olhar o `[0]`.
+
+**Barreira.** ✅ Uma função só, no alto do arquivo, que **exige exatamente uma
+linha** e põe o número achado na mensagem. Nome repetido entre testes agora
+reprova dizendo que é nome repetido.
+
+**A lição mais larga:** cópia de função auxiliar em arquivo de teste é cópia
+que divergiu. As três eram iguais quando nasceram, e duas perderam a asserção
+que a primeira tinha.
+
 ## 7. Placar
 
 Dos erros registrados, os que **não podem voltar** são os que ganharam
@@ -3415,8 +3481,9 @@ no banco (o mínimo **e** o suficiente), a trava do gatilho observada em
 comparadas entre si, a caixa própria de toda âncora de menu — medida na
 tela e varrida no código —, o endereço do cartão de destaque, medido no
 `href` antes do clique, o espaço reservado da coluna, que não afirma o que
-ainda não sabe, e a porta de toda tela nova — uma jornada que começa onde a
-pessoa começa, não num `page.goto`.
+ainda não sabe, a porta de toda tela nova — uma jornada que começa onde a
+pessoa começa, não num `page.goto` —, e o slug de conversa de encontro, que
+estoura se chegar à função de endereço de tópico.
 
 O resto é 👁 — protegido só por esta página. **Cada um desses é uma dívida**, e
 a pergunta a fazer em cada revisão é: dá para virar teste?

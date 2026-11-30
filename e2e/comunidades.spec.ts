@@ -570,7 +570,14 @@ test.describe("a lista de tópicos", () => {
 
     await campoDeContribuicao(page).fill("A minha foi num porão em 2009.");
     await botaoDeContribuir(page).click();
-    await respostaPublicada(page, "A minha foi num porão em 2009.");
+    /*
+      **Esperar de verdade.** Isto era `await respostaPublicada(...)`, e
+      `respostaPublicada` devolve um `Locator`, que não é promessa — o `await`
+      não esperava nada e o teste navegava antes de a Server Action gravar.
+      Passava sozinho e reprovava na suíte inteira, com a máquina mais lenta.
+      Hoje a regra `await-thenable` reprova quem repetir.
+    */
+    await expect(respostaPublicada(page, "A minha foi num porão em 2009.")).toBeVisible();
 
     await page.goto(endereco);
     const cartao = page.getByRole("main").getByText("A minha foi num porão em 2009.");
@@ -597,7 +604,14 @@ test.describe("a lista de tópicos", () => {
 
     await campoDeContribuicao(page).fill("foi num galpão em Curitiba, em 2009");
     await botaoDeContribuir(page).click();
-    await respostaPublicada(page, "foi num galpão em Curitiba, em 2009");
+    /*
+      **Esperar de verdade.** Isto era `await respostaPublicada(...)`, e
+      `respostaPublicada` devolve um `Locator`, que não é promessa — o `await`
+      não esperava nada e o teste navegava antes de a Server Action gravar.
+      Passava sozinho e reprovava na suíte inteira, com a máquina mais lenta.
+      Hoje a regra `await-thenable` reprova quem repetir.
+    */
+    await expect(respostaPublicada(page, "foi num galpão em Curitiba, em 2009")).toBeVisible();
 
     await page.goto(endereco);
     /*

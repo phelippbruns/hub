@@ -9,6 +9,7 @@ import {
   criarTopico,
   esperarTopicoNoPainel,
   preencherNovaComunidade,
+  seguirNoPerfil,
 } from "./apoio-tela";
 
 /**
@@ -94,13 +95,43 @@ async function criarEncontroOnline(page: Page, comunidade: string, titulo: strin
   );
 }
 
+/**
+ * O id do encontro, pelo título.
+ *
+ * **O mais recente**, e isso não é zelo: havia três cópias desta função neste
+ * arquivo, e duas pegavam `linhas[0]` de uma consulta **sem ordem**. Dois
+ * testes usaram o mesmo título ("Mutirão de capa"), e o segundo passou a
+ * eleger o Hot Topic da conversa do encontro **do outro** — a jornada
+ * reprovava dizendo "o destaque não apareceu", que não aponta para nada.
+ *
+ * A primeira correção exigia **exatamente uma linha**, e estava errada: a CI
+ * repete o teste que falha, a repetição cria o mesmo encontro de novo, e a
+ * segunda tentativa reprovava com "achei 2 — título repetido entre testes?".
+ * A resposta errada para a pergunta certa. Pegar o mais recente resolve os
+ * dois casos: é sempre o que este teste acabou de criar.
+ *
+ * É a mesma correção que `e2e/ciclo.spec.ts` já carrega escrita, por um
+ * motivo idêntico — e eu não a tinha lido.
+ */
+async function idDoEvento(titulo: string) {
+  const linhas = await consultar<{ id: string }>(
+    `SELECT id FROM events
+      WHERE title = '${titulo.replace(/'/g, "''")}' AND deleted_at IS NULL
+      ORDER BY created_at DESC LIMIT 1`,
+  );
+  expect(linhas, `nenhum encontro chamado "${titulo}" chegou ao banco`).toHaveLength(1);
+  return linhas[0]!.id;
+}
+
 async function outraPessoa(context: BrowserContext, prefixo: string) {
   const contexto = await context.browser()!.newContext({
     baseURL: test.info().project.use.baseURL,
   });
   const visita = await contexto.newPage();
-  await entrarNoApp(visita, prefixo);
-  return { contexto, visita };
+  // O `@` volta junto: a jornada de compartilhar precisa dele para seguir de
+  // volta, e raspá-lo da tela devolvia `string | null`.
+  const handle = await entrarNoApp(visita, prefixo);
+  return { contexto, visita, handle };
 }
 
 test.describe("RN38: o link da sala só vai para quem confirmou", () => {
@@ -269,75 +300,140 @@ test.describe("criar o evento", () => {
  * precedência entre aba, tópico e evento é função pura, com teste de unidade
  * próprio (`features/comunidades/shared.test.ts`); aqui se mede a tela.
  */
-test.describe("o evento abre no centro", () => {
-  /** A coluna da direita, que é o ponto: ela não pode desaparecer. */
+/**
+ * **O encontro abre no painel, exatamente como o tópico.**
+ *
+ * Correção do PO em 29 de novembro de 2026. Até então o encontro ocupava o
+ * centro, com um título "Evento", um link "Todos os eventos" e uma seção
+ * "Comentários" — uma **terceira** forma de abrir conversa, que nenhuma outra
+ * tela do Hub usa. A reversão está no `vacilos.md`.
+ *
+ * O que estas jornadas medem é a forma: o painel, a lista que fica no centro,
+ * a coluna que sai, os controles do cartão que continuam funcionando, e o que
+ * o painel do encontro **não** tem.
+ */
+test.describe("o encontro abre no painel", () => {
+  /**
+   * A coluna da direita, que sai de cena quando o painel abre.
+   *
+   * `.first()` não é desleixo: a coluna chega num `<Suspense>`, e durante o
+   * fluxo da resposta o espaço reservado e a versão resolvida **coexistem no
+   * HTML**. Sem isto o `toBeVisible` acha dois elementos e reprova com
+   * "strict mode violation", que fala do seletor e não do que se quer saber.
+   * Qualquer uma delas visível quer dizer "a coluna está na tela", e o CSS
+   * que a esconde com o painel aberto (`body[data-painel]`) esconde as duas.
+   */
   function coluna(page: Page) {
-    return page.locator("[data-resumo]");
+    return page.locator("[data-resumo]").first();
   }
 
-  /** O id da linha, que é o que o endereço carrega. */
-  async function idDoEvento(titulo: string) {
-    const linhas = await consultar<{ id: string }>(
-      `SELECT id FROM events WHERE title = '${titulo.replace(/'/g, "''")}' AND deleted_at IS NULL`,
-    );
-    expect(linhas, "o evento não chegou ao banco").toHaveLength(1);
-    return linhas[0]!.id;
+  /** Espera o fluxo da resposta terminar: uma coluna só no HTML. */
+  async function colunaAssentada(page: Page) {
+    await expect(page.locator("[data-resumo]")).toHaveCount(1);
   }
 
-  test("'Ver evento' abre o detalhe no centro, com a coluna ao lado", async ({ page }) => {
-    await entrarNoApp(page, "centro");
-    const comunidade = await minhaComunidade(page, "Com Centro");
+  /**
+   * Espera o painel **hidratar**, e não só aparecer.
+   *
+   * O painel vem no HTML do servidor, então `toBeVisible` fica verde antes de
+   * o JavaScript existir — e aí Esc não fecha nada, porque o ouvinte do
+   * teclado ainda não foi registrado. Na minha máquina a hidratação chega
+   * antes do dedo; na CI não chegou, e a jornada reprovou dizendo que a URL
+   * ainda tinha `evento=`, que parece defeito do fechar.
+   *
+   * O sinal é a coluna sumir: quem a esconde é um `useEffect` do painel, que
+   * põe a marca no `<body>`. Efeito não roda antes da hidratação, então
+   * coluna escondida **é** painel hidratado. É o mesmo problema que o
+   * `faustao.md` registra no envio de mensagem da Cabine, com outra tecla.
+   */
+  async function painelHidratado(page: Page) {
+    await expect(coluna(page)).toBeHidden();
+  }
+
+  /** O painel do encontro, pelo rótulo que o leitor de tela anuncia. */
+  function painel(page: Page, titulo: string) {
+    return page.getByRole("complementary", { name: `Encontro ${titulo}` });
+  }
+
+  const cartaoDe = (page: Page, texto: string) =>
+    page.locator("article").filter({ hasText: texto }).first();
+
+  test("clicar no cartão abre o painel, a lista fica, e a coluna sai", async ({ page }) => {
+    await entrarNoApp(page, "painel");
+    const comunidade = await minhaComunidade(page, "Com Painel");
     await criarEncontroOnline(page, comunidade, "Leitura coletiva");
+    await criarEncontroOnline(page, comunidade, "Mutirão de capa");
 
-    /*
-      O Início, onde o bloco do próximo evento aparece na coluna.
-
-      O filtro é pelo **nome do encontro**, e não por "PRÓXIMO EVENTO": o
-      espaço reservado da coluna carrega esse mesmo rótulo, e durante o fluxo
-      da resposta os dois coexistem no HTML por um instante. O teste reprovava
-      por ambiguidade — duas vezes em três — dizendo "strict mode violation",
-      que não aponta para nada. O espaço reservado parou de afirmar que não há
-      evento (`features/comunidades/resumo.tsx`), e aqui o seletor ficou
-      preciso de qualquer forma: o nome do encontro só existe no bloco
-      resolvido.
-    */
-    await page.goto(comunidade);
-    const bloco = coluna(page).filter({ hasText: "Leitura coletiva" });
-    await expect(bloco).toBeVisible();
-
-    /*
-      O link, e não o botão de confirmar presença do cartão: os dois se
-      chamam igual, e sem escopo `getByRole` acha dois e reprova com "strict
-      mode violation", que não diz nada sobre a causa.
-    */
-    await bloco.getByRole("link", { name: "Confirmar presença" }).click();
-
-    await page.waitForURL(/[?&]evento=/);
-
-    /*
-      **A barreira positiva antes de qualquer contagem zero.** O detalhe
-      chega num `<Suspense>`: medir primeiro a ausência do painel passaria
-      verde com a página ainda vazia.
-    */
-    await expect(page.getByRole("link", { name: "Todos os eventos" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Evento", exact: true })).toBeVisible();
-    await expect(page.getByText("Leitura coletiva")).toBeVisible();
-
-    // O pedido inteiro: o detalhe no centro **sem perder** a coluna.
+    await page.goto(`${comunidade}?aba=eventos`);
+    // A coluna está lá antes de abrir: é o positivo que torna o "saiu" medível.
+    await colunaAssentada(page);
     await expect(coluna(page)).toBeVisible();
 
-    // E a volta é um clique, para a lista.
-    await page.getByRole("link", { name: "Todos os eventos" }).click();
-    await expect(page.getByRole("heading", { name: "Eventos" })).toBeVisible();
-    await expect(page).toHaveURL(/aba=eventos/);
-    await expect(page).not.toHaveURL(/evento=/);
+    await cartaoDe(page, "Leitura coletiva").click();
+
+    await expect(painel(page, "Leitura coletiva")).toBeVisible();
+    await expect(page).toHaveURL(/[?&]evento=/);
+
+    // **A lista continua no centro**, e é dela que se pula de um para o outro.
+    await expect(page.getByRole("main").getByText("Mutirão de capa")).toBeVisible();
+
+    // **A coluna sai**, igual ao tópico: painel e coluna juntos espremem o
+    // conteúdo em três faixas, que já foi tentado e revertido.
+    await expect(coluna(page)).toBeHidden();
+
+    /*
+      E a terceira forma de abrir conversa não existe mais. O zero vem
+      **depois** do painel visível, que é o positivo — `toHaveCount(0)` é a
+      única asserção do Playwright satisfeita pelo nada.
+    */
+    await expect(page.getByRole("heading", { name: "Comentários" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Todos os eventos" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Evento", exact: true })).toHaveCount(0);
   });
 
-  test("com `?t=` junto, aparece o evento e nenhum painel de tópico", async ({ page }) => {
+  test("pular de um encontro para o outro é um clique, como na lista de tópicos", async ({
+    page,
+  }) => {
+    await entrarNoApp(page, "pular");
+    const comunidade = await minhaComunidade(page, "Com Pular");
+    await criarEncontroOnline(page, comunidade, "Primeiro encontro");
+    await criarEncontroOnline(page, comunidade, "Segundo encontro");
+
+    await page.goto(`${comunidade}?aba=eventos`);
+    await cartaoDe(page, "Primeiro encontro").click();
+    await expect(painel(page, "Primeiro encontro")).toBeVisible();
+
+    await page
+      .getByRole("main")
+      .locator("article")
+      .filter({ hasText: "Segundo encontro" })
+      .first()
+      .click();
+    await expect(painel(page, "Segundo encontro")).toBeVisible();
+    await expect(painel(page, "Primeiro encontro")).toHaveCount(0);
+  });
+
+  test("o endereço colado abre o painel, e a aba acende sozinha", async ({ page }) => {
+    await entrarNoApp(page, "colado");
+    const comunidade = await minhaComunidade(page, "Com Colado");
+    await criarEncontroOnline(page, comunidade, "Encontro por link");
+    const evento = await idDoEvento("Encontro por link");
+
+    // Sem `aba=` de propósito: a aba Eventos tem de acender pelo encontro,
+    // senão o centro mostraria a lista de tópicos com um encontro ao lado.
+    await page.goto(`${comunidade}?evento=${evento}`);
+
+    await expect(painel(page, "Encontro por link")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /^Eventos/ })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  test("com `?t=` junto, abre só o painel do encontro", async ({ page }) => {
     await entrarNoApp(page, "disputa");
     const comunidade = await minhaComunidade(page, "Com Disputa");
     await criarEncontroOnline(page, comunidade, "Mesa de abertura");
-
     await criarTopico(page, comunidade, "Tópico que não deve abrir");
     await esperarTopicoNoPainel(page);
     const topico = new URL(page.url()).searchParams.get("t")!;
@@ -345,41 +441,29 @@ test.describe("o evento abre no centro", () => {
     const evento = await idDoEvento("Mesa de abertura");
     await page.goto(`${comunidade}?aba=eventos&t=${topico}&evento=${evento}`);
 
-    // Positivo primeiro: o evento está na tela.
-    await expect(page.getByRole("heading", { name: "Evento", exact: true })).toBeVisible();
-    await expect(page.getByText("Mesa de abertura")).toBeVisible();
-
-    /*
-      Só então o zero. Duas conversas na tela ao mesmo tempo é o "conteúdo
-      espremido em três faixas estreitas" que já foi tentado e revertido — e
-      é o painel não montar que deixa a coluna ao lado do evento.
-    */
+    await expect(painel(page, "Mesa de abertura")).toBeVisible();
+    // Um painel, nunca dois.
     await expect(page.getByRole("complementary", { name: /^Tópico / })).toHaveCount(0);
-    await expect(coluna(page)).toBeVisible();
   });
 
-  test("trocar de aba derruba o detalhe", async ({ page }) => {
+  test("trocar de aba fecha o painel", async ({ page }) => {
     await entrarNoApp(page, "troca");
     const comunidade = await minhaComunidade(page, "Com Troca");
     await criarEncontroOnline(page, comunidade, "Encontro que sai da tela");
-
     const evento = await idDoEvento("Encontro que sai da tela");
+
     await page.goto(`${comunidade}?aba=eventos&evento=${evento}`);
-    await expect(page.getByRole("heading", { name: "Evento", exact: true })).toBeVisible();
+    await expect(painel(page, "Encontro que sai da tela")).toBeVisible();
 
     await page.getByRole("tab", { name: "Membros" }).click();
 
-    /*
-      Positivo primeiro, de novo: a aba Membros carregada é o sinal de que a
-      navegação terminou. Sem ele, o `toHaveCount(0)` abaixo seria satisfeito
-      pela página no meio da troca.
-    */
+    // Positivo primeiro: a aba carregada é o sinal de que a navegação acabou.
     await expect(page.getByRole("heading", { name: "Membros" })).toBeVisible();
     await expect(page).not.toHaveURL(/evento=/);
-    await expect(page.getByRole("heading", { name: "Evento", exact: true })).toHaveCount(0);
+    await expect(painel(page, "Encontro que sai da tela")).toHaveCount(0);
   });
 
-  test("evento que não existe mostra a lista, não 404", async ({ page }) => {
+  test("encontro que não existe mostra a lista, não 404", async ({ page }) => {
     await entrarNoApp(page, "fantasma");
     const comunidade = await minhaComunidade(page, "Com Fantasma");
     await criarEncontroOnline(page, comunidade, "Encontro de verdade");
@@ -391,96 +475,244 @@ test.describe("o evento abre no centro", () => {
     /*
       **O código importa tanto quanto a tela.** Um 404 aqui diria que a
       comunidade não existe, por causa de um id velho num link colado — e o
-      404 desta rota pertence à comunidade, não ao evento.
+      404 desta rota pertence à comunidade, não ao encontro.
     */
     expect(resposta?.status()).toBe(200);
     await expect(page.getByRole("heading", { name: "Eventos" })).toBeVisible();
     await expect(page.getByText("Encontro de verdade")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Evento", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("complementary", { name: /^Encontro / })).toHaveCount(0);
+  });
+
+  test("fechar e Esc mantêm a aba Eventos", async ({ page }) => {
+    await entrarNoApp(page, "fechar");
+    const comunidade = await minhaComunidade(page, "Com Fechar");
+    await criarEncontroOnline(page, comunidade, "Encontro que fecha");
+    const evento = await idDoEvento("Encontro que fecha");
+
+    await page.goto(`${comunidade}?aba=eventos&evento=${evento}`);
+    await expect(painel(page, "Encontro que fecha")).toBeVisible();
+    await painelHidratado(page);
+
+    await page.getByRole("button", { name: "Fechar encontro" }).click();
+
+    /*
+      `expect.poll` e não `waitForURL`: fechar é navegação do cliente, sem
+      recarregar documento, e o `waitForURL` espera um "load" que não vem.
+
+      **A aba fica.** Antes o fechar montava `/c/<slug>` do zero e apagava a
+      aba junto — fechar um encontro devolvia a lista de tópicos, que não é de
+      onde a pessoa veio.
+    */
+    await expect.poll(() => new URL(page.url()).search).toContain("aba=eventos");
+    await expect.poll(() => new URL(page.url()).search).not.toContain("evento=");
+    await expect(coluna(page)).toBeVisible();
+
+    // Esc faz o mesmo.
+    await page.goto(`${comunidade}?aba=eventos&evento=${evento}`);
+    await expect(painel(page, "Encontro que fecha")).toBeVisible();
+    await painelHidratado(page);
+    await page.keyboard.press("Escape");
+    await expect.poll(() => new URL(page.url()).search).toContain("aba=eventos");
+    await expect.poll(() => new URL(page.url()).search).not.toContain("evento=");
+  });
+
+  test("a largura do painel se arrasta, e sobrevive a recarregar", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await entrarNoApp(page, "largura");
+    const comunidade = await minhaComunidade(page, "Com Largura");
+    await criarEncontroOnline(page, comunidade, "Encontro largo");
+    const evento = await idDoEvento("Encontro largo");
+    const endereco = `${comunidade}?aba=eventos&evento=${evento}`;
+
+    await page.goto(endereco);
+    const aside = painel(page, "Encontro largo");
+    await expect(aside).toBeVisible();
+    // Arrastar é JavaScript: sem esperar a hidratação, o arrasto acontece no
+    // vazio e a largura não muda. Mesma corrida do Esc, logo acima.
+    await painelHidratado(page);
+
+    const largura = async () => Math.round((await aside.boundingBox())!.width);
+    const antes = await largura();
+
+    const alca = page.getByRole("separator", { name: "Largura do encontro" });
+    await expect(alca).toBeVisible();
+    const caixa = (await alca.boundingBox())!;
+    await page.mouse.move(caixa.x + caixa.width / 2, caixa.y + 200);
+    await page.mouse.down();
+    await page.mouse.move(caixa.x - 100, caixa.y + 200, { steps: 8 });
+    await page.mouse.up();
+
+    await expect.poll(largura).toBeGreaterThan(antes);
+    const depois = await largura();
+
+    // Não foi só na tela: o cookie é o mesmo do tópico, e recarregar mantém.
+    await page.reload();
+    await expect.poll(largura).toBe(depois);
+  });
+
+  test("o painel do encontro não oferece apagar a conversa", async ({ page }) => {
+    /*
+      Quem organiza é o autor da conversa, e autor apaga tópico (RN08) — então
+      sem esta ausência quem marcou o encontro apagaria a área de comentários
+      dele num clique. A recusa também está na camada de dados
+      (`lib/data/conversa-do-evento.db.test.ts`), porque trava só na tela é
+      trava que a próxima ação ignora.
+    */
+    await entrarNoApp(page, "semapagar");
+    const comunidade = await minhaComunidade(page, "Com SemApagar");
+    await criarEncontroOnline(page, comunidade, "Encontro sem apagar");
+    const evento = await idDoEvento("Encontro sem apagar");
+
+    await page.goto(`${comunidade}?aba=eventos&evento=${evento}`);
+    const aside = painel(page, "Encontro sem apagar");
+    await expect(aside).toBeVisible();
+
+    // O positivo: compartilhar e fechar estão lá, então o cabeçalho carregou.
+    await expect(aside.getByRole("button", { name: /^Compartilhar / })).toBeVisible();
+    await expect(aside.getByRole("button", { name: "Fechar encontro" })).toBeVisible();
+
+    await expect(aside.getByRole("button", { name: "Mais opções" })).toHaveCount(0);
   });
 });
 
 /**
- * **A área de comentários do encontro** (PR 4 do plano da comunidade).
+ * **Os controles do cartão continuam funcionando com o cartão clicável.**
  *
- * O pedido do PO foi "eventos funcionando como tópicos, com comentários
- * dentro". A decisão foi dar ao evento um tópico por baixo, invisível na
- * lista — e o que estas jornadas medem é que a decisão pagou: o compositor,
- * a estrela (RN15) e a marcação `@` são os **mesmos** do tópico, porque é a
- * mesma tabela e o mesmo componente.
- *
- * O que as regras garantem está em `lib/data/conversa-do-evento.db.test.ts`,
- * que mede 25 casos sem tela. Aqui é a tela — e o endereço, que é a parte
- * que erraria calada.
+ * O cartão inteiro virou um link esticado, e um link esticado cobre tudo que
+ * não for levantado acima dele. Cada um destes botões era um clique que
+ * passaria a abrir o painel em silêncio — nada quebraria, a pessoa só
+ * deixaria de conseguir confirmar presença.
  */
-test.describe("a área de comentários do encontro", () => {
-  /** O id da linha, que é o que o endereço carrega. */
-  async function idDoEvento(titulo: string) {
-    const linhas = await consultar<{ id: string }>(
-      `SELECT id FROM events WHERE title = '${titulo.replace(/'/g, "''")}' AND deleted_at IS NULL`,
-    );
-    expect(linhas, "o evento não chegou ao banco").toHaveLength(1);
-    return linhas[0]!.id;
-  }
-
-  const cartaoDe = (page: Page, texto: string) =>
-    page.locator("article").filter({ hasText: texto }).first();
-
-  test("da lista, o cartão abre os comentários — e o número cresce", async ({ page }) => {
-    /*
-      **A porta, medida pelo caminho de quem usa.**
-
-      Esta jornada existe porque a porta **não existia**: a área de
-      comentários ficou pronta e o único caminho até ela era o bloco "PRÓXIMO
-      EVENTO" da coluna, que mostra só o próximo encontro. Todos os outros
-      tinham conversa e nenhuma porta — e nenhum teste pegava, porque as
-      jornadas montavam o endereço à mão, como eu montei nas de baixo.
-
-      A lição: jornada que navega por `page.goto` prova que a tela funciona,
-      nunca que alguém chega nela.
-    */
-    await entrarNoApp(page, "porta");
-    const comunidade = await minhaComunidade(page, "Com Porta");
-    await criarEncontroOnline(page, comunidade, "Rodada de leitura");
+test.describe("o cartão abre, e os controles dele não", () => {
+  test("confirmar presença confirma, e não abre o painel", async ({ page }) => {
+    await entrarNoApp(page, "confirma");
+    const comunidade = await minhaComunidade(page, "Com Confirma");
+    await criarEncontroOnline(page, comunidade, "Encontro de confirmar");
 
     await page.goto(`${comunidade}?aba=eventos`);
-    await expect(page.getByText("Rodada de leitura")).toBeVisible();
+    await page.getByRole("button", { name: "Confirmar presença" }).click();
 
-    // Sem comentário nenhum o link convida a escrever o primeiro.
-    const porta = page.getByRole("link", { name: "Comentar" });
-    await expect(porta, "o cartão do encontro não tem porta para a conversa").toBeVisible();
-    await porta.click();
+    await esperarNoBanco(`
+      SELECT 1 FROM event_attendances a JOIN events e ON e.id = a.event_id
+       WHERE e.title = 'Encontro de confirmar'`);
+    // Confirmado, o botão passa a dizer "Você vai" — e é por ele que se cancela.
+    await expect(page.getByRole("button", { name: "Você vai" })).toBeVisible();
+    expect(new URL(page.url()).searchParams.get("evento"), "o clique abriu o painel").toBeNull();
+  });
 
-    await page.waitForURL(/[?&]evento=/);
-    await expect(page.getByRole("heading", { name: "Comentários" })).toBeVisible();
+  test("copiar o link da sala não abre o painel", async ({ page }) => {
+    await entrarNoApp(page, "copia");
+    const comunidade = await minhaComunidade(page, "Com Copia");
+    await criarEncontroOnline(page, comunidade, "Encontro com sala");
+
+    await page.goto(`${comunidade}?aba=eventos`);
+    await page.getByRole("button", { name: "Confirmar presença" }).click();
+    // O endereço da sala só chega depois de confirmar (RN38).
+    await expect(page.getByRole("button", { name: "Copiar" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Copiar" }).click();
+
+    /*
+      **Não confiro o "Copiado".** `navigator.clipboard` exige permissão que o
+      navegador da jornada não concede, então o botão não troca de texto — e
+      medir isso seria medir a permissão, não o Hub. O que esta jornada existe
+      para provar é outra coisa: o clique **não** abriu o painel. O botão
+      continua na tela, que é o positivo antes da contagem zero.
+    */
+    await expect(page.getByRole("button", { name: /^Copi/ })).toBeVisible();
+    expect(new URL(page.url()).searchParams.get("evento"), "o clique abriu o painel").toBeNull();
+  });
+
+  test("o `@` de quem organiza leva ao perfil, e não ao painel", async ({ page }) => {
+    const handle = await entrarNoApp(page, "arroba");
+    const comunidade = await minhaComunidade(page, "Com Arroba");
+    await criarEncontroOnline(page, comunidade, "Encontro do anfitrião");
+
+    await page.goto(`${comunidade}?aba=eventos`);
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: `@${handle}` })
+      .first()
+      .click();
+
+    // O dono cai em /perfil, não em /<handle> — é o endereço próprio dele.
+    await page.waitForURL(/\/perfil$/);
+    expect(new URL(page.url()).searchParams.get("evento")).toBeNull();
+  });
+
+  test("o endereço da sala abre em aba nova, e não o painel", async ({ page }) => {
+    await entrarNoApp(page, "sala");
+    const comunidade = await minhaComunidade(page, "Com Sala");
+    await criarEncontroOnline(page, comunidade, "Encontro da sala");
+
+    await page.goto(`${comunidade}?aba=eventos`);
+    await page.getByRole("button", { name: "Confirmar presença" }).click();
+
+    const link = page.getByRole("link", { name: SALA });
+    await expect(link).toBeVisible();
+    // `target="_blank"`: abre fora, então a medida é o atributo, não o clique.
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("href", SALA);
+    expect(new URL(page.url()).searchParams.get("evento")).toBeNull();
+  });
+
+  test("o número de contribuições fica no cartão, como texto", async ({ page }) => {
+    await entrarNoApp(page, "conta");
+    const comunidade = await minhaComunidade(page, "Com Conta");
+    await criarEncontroOnline(page, comunidade, "Encontro que conta");
+    const evento = await idDoEvento("Encontro que conta");
+
+    await page.goto(`${comunidade}?aba=eventos&evento=${evento}`);
+    await expect(
+      page.getByRole("complementary", { name: "Encontro Encontro que conta" }),
+    ).toBeVisible();
 
     await campoDeContribuicao(page).fill("Eu levo o café");
     await botaoDeContribuir(page).click();
     await esperarNoBanco(
       `SELECT 1 FROM answers WHERE text = 'Eu levo o café' AND deleted_at IS NULL`,
     );
-    await expect(cartaoDe(page, "Eu levo o café")).toBeVisible();
 
-    // E de volta na lista, o número: é ele que faz o link valer o clique.
-    await page.getByRole("link", { name: "Todos os eventos" }).click();
-    await expect(page.getByRole("link", { name: "1 comentário" })).toBeVisible();
+    await page.goto(`${comunidade}?aba=eventos`);
+
+    /*
+      Escopo no cartão do encontro, e não na página: "1 contribuição" aparece
+      em seis lugares da comunidade — a linha sob a capa, a coluna da direita,
+      o contador de 24 horas. Sem escopo o `getByText` acha todos e reprova
+      com "strict mode violation", que fala do seletor e não do defeito.
+    */
+    const cartao = page
+      .getByRole("main")
+      .locator("article")
+      .filter({ hasText: "Encontro que conta" });
+    await expect(cartao.getByText(/1 contribuição/)).toBeVisible();
+
+    // E não é link: o cartão todo já é o clique.
+    await expect(cartao.getByRole("link", { name: /contribuiç/ })).toHaveCount(0);
   });
+});
 
-  test("comentar funciona, com estrela e com `@`", async ({ page }) => {
+/**
+ * **Contribuir no encontro é contribuir num tópico.**
+ *
+ * O compositor, a estrela (RN15), a marcação `@` e o atalho de enviar são os
+ * mesmos objetos — é o ganho de o encontro ter um tópico por baixo. Estas
+ * jornadas medem que nada disso precisou de regra nova.
+ */
+test.describe("contribuir no encontro", () => {
+  const cartaoDe = (page: Page, texto: string) =>
+    page.locator("article").filter({ hasText: texto }).first();
+
+  test("contribuir funciona, com estrela e com `@`", async ({ page }) => {
     const handle = await entrarNoApp(page, "coment");
     const comunidade = await minhaComunidade(page, "Com Coment");
     await criarEncontroOnline(page, comunidade, "Oficina de roteiro");
     const evento = await idDoEvento("Oficina de roteiro");
 
     await page.goto(`${comunidade}?aba=eventos&evento=${evento}`);
-
-    /*
-      **O positivo antes de tudo**, e aqui ele é o próprio pedido: o cartão
-      do encontro e, embaixo dele, onde se escreve. A área chega num
-      `<Suspense>`, então medir o campo direto passaria pela página vazia.
-    */
-    await expect(page.getByRole("heading", { name: "Evento", exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Comentários" })).toBeVisible();
+    await expect(
+      page.getByRole("complementary", { name: "Encontro Oficina de roteiro" }),
+    ).toBeVisible();
 
     const texto = `Levo o primeiro ato @${handle}`;
     await campoDeContribuicao(page).fill(texto);
@@ -494,14 +726,12 @@ test.describe("a área de comentários do encontro", () => {
 
     /*
       **A marcação é o que prova que não há regra nova aqui.** O `@` virou
-      link porque o comentário passou pelo mesmo analisador de marcações de
-      qualquer contribuição — ninguém escreveu uma linha para isso valer no
-      encontro.
+      link porque a contribuição passou pelo mesmo analisador de marcações de
+      qualquer outra — ninguém escreveu uma linha para isso valer no encontro.
 
-      O `@` é procurado **dentro do parágrafo escrito**, e não no cartão: o
-      cartão também traz o `@` de quem assina, com o mesmo texto, e um
-      `getByRole` no cartão inteiro acha os dois e reprova com "strict mode
-      violation" — que não diz nada sobre a causa.
+      Procurado **dentro do parágrafo escrito**: o cartão também traz o `@` de
+      quem assina, com o mesmo texto, e um `getByRole` no cartão inteiro acha
+      os dois e reprova com "strict mode violation".
     */
     const escrito = cartao.locator("p").filter({ hasText: "Levo o primeiro ato" });
     await expect(escrito.getByRole("link", { name: `@${handle}` })).toBeVisible();
@@ -514,27 +744,23 @@ test.describe("a área de comentários do encontro", () => {
       SELECT 1 FROM answer_stars s JOIN answers a ON a.id = s.answer_id
        WHERE a.text LIKE 'Levo o primeiro ato%'`);
 
-    // Recarregar mantém: não foi só a tela sendo otimista.
     await page.reload();
     await expect(cartaoDe(page, "Levo o primeiro ato")).toBeVisible();
   });
 
-  test("Enter não publica o comentário; Ctrl+Enter publica", async ({ page }) => {
-    // A mesma regra do tópico (protótipo v6), e ela vale aqui **porque é o
-    // mesmo compositor**. Mede-se para o dia em que alguém trocar um dos dois.
+  test("Enter não publica; Ctrl+Enter publica", async ({ page }) => {
+    // A mesma regra do tópico, e ela vale aqui **porque é o mesmo compositor**.
     await entrarNoApp(page, "atalho");
     const comunidade = await minhaComunidade(page, "Com Atalho");
     await criarEncontroOnline(page, comunidade, "Ensaio geral");
     const evento = await idDoEvento("Ensaio geral");
 
     await page.goto(`${comunidade}?aba=eventos&evento=${evento}`);
-    await expect(page.getByRole("heading", { name: "Comentários" })).toBeVisible();
-
     const campo = campoDeContribuicao(page);
+    await expect(campo).toBeVisible();
+
     await campo.fill("Primeira linha");
     await campo.press("Enter");
-
-    // O campo continua com o texto, e ganhou a quebra: nada foi publicado.
     await expect(campo).toHaveValue("Primeira linha\n");
 
     await campo.fill("Fica combinado então");
@@ -549,11 +775,8 @@ test.describe("a área de comentários do encontro", () => {
    * Movimento de ontem **na conversa do encontro**, e o ciclo vira.
    *
    * Direto no banco porque nenhum caminho do produto deixa escolher quando
-   * uma contribuição aconteceu. O dia que entra em `hub_virar_ciclo` é
-   * ontem, e a tela procura hoje: o movimento de ontem é o destaque de hoje.
-   *
-   * Sem acento grave nos comentários do SQL — ele fecharia este template, e
-   * já fechou três vezes neste projeto.
+   * uma contribuição aconteceu. Sem acento grave nos comentários do SQL — ele
+   * fecharia este template, e já fechou três vezes neste projeto.
    */
   async function aConversaVenceuOCiclo(eventoId: string) {
     await consultar(`
@@ -569,40 +792,36 @@ test.describe("a área de comentários do encontro", () => {
     await consultar(`SELECT hub_virar_ciclo(hub_cycle_date(now()) - 1)`);
   }
 
-  test("o Hot Topic do encontro leva ao encontro, não a um painel vazio", async ({ page }) => {
+  test("o Hot Topic do encontro abre o painel do encontro", async ({ page }) => {
     await entrarNoApp(page, "destaque");
     const comunidade = await minhaComunidade(page, "Com Destaque");
-    await criarEncontroOnline(page, comunidade, "Mutirão de capa");
-    const evento = await idDoEvento("Mutirão de capa");
+    await criarEncontroOnline(page, comunidade, "Mutirão do destaque");
+    const evento = await idDoEvento("Mutirão do destaque");
 
     await aConversaVenceuOCiclo(evento);
 
     await page.goto(comunidade);
 
-    const destaque = page.getByRole("link").filter({ hasText: "Mutirão de capa" }).first();
+    const destaque = page.getByRole("link").filter({ hasText: "Mutirão do destaque" }).first();
     await expect(destaque, "o destaque do dia não apareceu na comunidade").toBeVisible();
 
     /*
       **O endereço é medido, e não só clicado.** Um destaque apontando para
       `?t=evento:<id>` abriria a comunidade sem painel nenhum — sem erro, sem
-      404, e com a jornada passando se ela só conferisse que algo aparece. É
-      por isso que o PR 3 deixou a exibição filtrada: para não existir
-      nenhum commit em que o Hub mostra um link que não abre.
+      404, e com a jornada passando se ela só conferisse que algo aparece.
     */
     await expect(destaque).toHaveAttribute("href", /[?&]evento=/);
     await expect(destaque).not.toHaveAttribute("href", /[?&]t=/);
-    // E é **este** encontro, não um qualquer: a forma acima já esperou o
-    // atributo, então ler o valor agora é seguro.
     expect(await destaque.getAttribute("href")).toContain(`evento=${evento}`);
 
     await destaque.click();
-    await page.waitForURL(/[?&]evento=/);
-    await expect(page.getByRole("heading", { name: "Evento", exact: true })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Comentários" })).toBeVisible();
+    await expect(
+      page.getByRole("complementary", { name: "Encontro Mutirão do destaque" }),
+    ).toBeVisible();
     await expect(page.getByText("comentario de ontem")).toBeVisible();
   });
 
-  test("e o destaque do encontro também leva ao encontro a partir do Início", async ({ page }) => {
+  test("e o destaque do Início também abre o encontro", async ({ page }) => {
     await entrarNoApp(page, "ini");
     const comunidade = await minhaComunidade(page, "Com Ini");
     await criarEncontroOnline(page, comunidade, "Leitura de madrugada");
@@ -618,6 +837,83 @@ test.describe("a área de comentários do encontro", () => {
     expect(await destaque.getAttribute("href")).toContain(`evento=${evento}`);
 
     await destaque.click();
-    await expect(page.getByRole("heading", { name: "Evento", exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("complementary", { name: "Encontro Leitura de madrugada" }),
+    ).toBeVisible();
+  });
+});
+
+/**
+ * **Compartilhar o encontro, e o cartão que chega abrir o encontro.**
+ *
+ * Esta jornada mede o que eu teria suposto: o botão de compartilhar do painel
+ * é o do tópico, sem nenhuma linha nova, e o cartão que chega na Cabine
+ * resolve o endereço pela função que o PR 3 ensinou a traduzir. Supor que
+ * funciona era barato; o cartão apontar para um painel que não abre também
+ * seria — ninguém reclamaria, a conversa só não abriria.
+ */
+test.describe("compartilhar o encontro", () => {
+  test("o cartão chega na Cabine e abre o encontro no painel", async ({ page, context }) => {
+    const anfitria = await entrarNoApp(page, "share");
+    const comunidade = await minhaComunidade(page, "Com Share");
+    await criarEncontroOnline(page, comunidade, "Encontro compartilhado");
+    const evento = await idDoEvento("Encontro compartilhado");
+
+    /*
+      Compartilhar lista **quem me segue** (RN18), então a outra pessoa
+      precisa seguir primeiro. E com o laço mútuo a Cabine começa na hora, sem
+      convite (RN20) — por isso as duas se seguem.
+    */
+    const outra = await outraPessoa(context, "share2");
+    await seguirNoPerfil(outra.visita, anfitria);
+    await seguirNoPerfil(page, outra.handle);
+
+    await page.goto(`${comunidade}?aba=eventos&evento=${evento}`);
+    const painel = page.getByRole("complementary", { name: "Encontro Encontro compartilhado" });
+    await expect(painel).toBeVisible();
+
+    await painel.getByRole("button", { name: /^Compartilhar / }).click();
+
+    /*
+      Os mesmos passos da jornada que compartilha um tópico
+      (`e2e/cabines.spec.ts`), de propósito: é o **mesmo** botão e a mesma
+      folha, e é isso que esta jornada existe para provar.
+
+      O nome não distingue — `entrarNoApp` chama todo mundo de "Pessoa dos
+      Eventos" —, então a busca estreita a lista e o grupo dá o escopo.
+    */
+    await page.getByLabel("Buscar pessoas").fill("Pessoa dos Eventos");
+    await page.getByRole("group", { name: "Pessoas" }).getByRole("button").first().click();
+    await page.getByRole("button", { name: /^Enviar para 1 pessoa/ }).click();
+    await expect(page.getByText(/Enviado para 1 pessoa/)).toBeVisible();
+
+    /*
+      A Cabine é aberta pelo endereço, e não procurada na lista: as duas
+      contas se chamam igual, e caçar a linha certa numa lista de homônimos é
+      caçar por sorte. O id vem do banco, que é quem sabe.
+    */
+    const cabines = await consultar<{ id: string }>(
+      `SELECT c.id FROM cabins c ORDER BY c.created_at DESC LIMIT 1`,
+    );
+    expect(cabines, "a Cabine não foi aberta pelo compartilhamento").toHaveLength(1);
+
+    await outra.visita.goto(`/cabines/${cabines[0]!.id}`);
+
+    const cartao = outra.visita.getByRole("link", { name: /Encontro compartilhado/ });
+    await expect(cartao, "o cartão do encontro não chegou na Cabine").toBeVisible();
+
+    /*
+      **O endereço é medido antes do clique.** Um cartão apontando para
+      `?t=evento:<id>` abriria a comunidade sem painel nenhum — e a jornada
+      passaria se só conferisse que algo aparece depois do clique.
+    */
+    expect(await cartao.getAttribute("href")).toContain(`evento=${evento}`);
+
+    await cartao.click();
+    await expect(
+      outra.visita.getByRole("complementary", { name: "Encontro Encontro compartilhado" }),
+    ).toBeVisible();
+
+    await outra.contexto.close();
   });
 });

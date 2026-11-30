@@ -446,6 +446,20 @@ quando os comentários entraram:
 | **Prévia de link e tela de convite do encontro** | Exigiria endereço de caminho (`/c/<com>/eventos/<id>`), que custa pasta nova irmã de `[topico]`, entrada nas **duas** listas de slugs reservados — código e banco — e a renumeração dos tópicos que já existem. Hoje o encontro só tem endereço de navegação. |
 | **Link na fila de moderação** | Não há link nenhum na fila: ela mostra o nome do tópico como texto. O plano previa consertar um link que não existe. `/topico/<id>` já traduz para o encontro, e é a única tradução que havia para consertar. |
 
+**E uma correção de rumo, em 29 de novembro de 2026.** O encontro abria no
+centro, com um título "Evento" e uma seção "Comentários"; o PO corrigiu e ele
+passou a abrir no **painel lateral**, o mesmo do tópico. A reversão está no
+[vacilos.md](vacilos.md), seção 23. Com ela, duas coisas da tabela acima
+mudaram de tamanho:
+
+- **cancelar o encontro** passou a ser o próximo passo óbvio, porque o painel
+  tem onde pôr a ação (o menu de três pontos, que hoje não é desenhado) —
+  **cancelar**, nunca apagar: a conversa morre com a linha;
+- **o endereço canônico do encontro** continua fora, e o custo é o mesmo. Hoje
+  compartilhar um encontro dentro do Hub funciona (o cartão da Cabine abre o
+  painel); compartilhar **para fora** entrega a tela de convite da comunidade,
+  não o encontro.
+
 ---
 
 ### 4.10 Nove jornadas ainda escrevem o cadastro à mão

@@ -3,6 +3,7 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import security from "eslint-plugin-security";
 import prettier from "eslint-config-prettier";
+import tseslint from "typescript-eslint";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -103,6 +104,32 @@ const eslintConfig = defineConfig([
       // Elementos JSX guardados num array de casos de teste, nunca renderizados
       // como lista: a chave não teria função.
       "react/jsx-key": "off",
+    },
+  },
+
+  {
+    /*
+     * **`await` em coisa que não é promessa, nas jornadas.**
+     *
+     * `respostaPublicada()` e as outras funções de `apoio-tela.ts` devolvem
+     * um `Locator`, que não é promessa — então `await respostaPublicada(...)`
+     * **não espera nada**. Dois testes faziam isso e navegavam antes de a
+     * Server Action ter gravado: passavam sozinhos e reprovavam na suíte
+     * inteira, quando a máquina está mais lenta. Três rodadas até eu olhar o
+     * `await` em vez da consulta.
+     *
+     * A regra exige tipos, e por isso vale **só para `e2e/`**: ligar a
+     * análise com tipos no projeto inteiro é outra conversa, e cara. Aqui ela
+     * custa alguns segundos e fecha uma classe de teste que passa de graça.
+     */
+    name: "hub/jornadas-nao-esperam-o-nada",
+    files: ["e2e/**/*.ts", "capturas/**/*.ts"],
+    extends: [tseslint.configs.base],
+    languageOptions: {
+      parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+    },
+    rules: {
+      "@typescript-eslint/await-thenable": "error",
     },
   },
 
