@@ -8,14 +8,16 @@
  * `type="module"` por CORS, e a página abriria sem interruptor e sem erro
  * visível. É a mesma razão de a fonte ir embutida em base64 no `app.css`.
  *
- * O que ele faz é só escrever `data-theme` no `<html>`. Quem pinta é o
+ * O que ele faz é só pôr a classe `escuro` no `<html>` — a mesma classe do
+ * Hub, para a pasta e o app não terem dois jeitos de dizer a mesma coisa.
+ * Quem pinta é o
  * `app.css` ao lado, que é **uma cópia do CSS que o Hub compilou** — e esse
  * CSS vem do `design/tokens.css`, gerado do `tokens.json`.
  *
  * **Três consequências que valem estar escritas:**
  *
- * 1. enquanto ninguém preencher os valores escuros no `tokens.json`, apertar
- *    o botão não muda nada. É o esperado: a pasta **não tem tema próprio**,
+ * 1. os valores escuros chegaram ao `tokens.json` em 30 de novembro de 2026,
+ *    então o botão pinta de verdade. A pasta continua **sem tema próprio**,
  *    de propósito — uma segunda verdade do tema seria trabalho que não chega
  *    ao Hub;
  * 2. depois de preencher, é preciso **rodar `npm run referencia` de novo**
@@ -43,7 +45,7 @@
   }
 
   function aplicar(tema) {
-    document.documentElement.setAttribute("data-theme", tema);
+    document.documentElement.classList.toggle("escuro", tema === "dark");
     try {
       localStorage.setItem(CHAVE, tema);
     } catch {
@@ -64,13 +66,13 @@
       botao.textContent = t === "dark" ? "☾ escuro" : "☀ claro";
       botao.setAttribute("aria-pressed", t === "dark" ? "true" : "false");
       botao.title =
-        "Alterna data-theme no <html>. Quem pinta é design/tokens.css — " +
-        "sem valores escuros no tokens.json, nada muda.";
+        "Alterna a classe escuro no <html>, a mesma do Hub. " +
+        "Quem pinta é design/tokens.css, gerado do tokens.json.";
     }
 
     rotular(tema);
     botao.addEventListener("click", function () {
-      var novo = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      var novo = document.documentElement.classList.contains("escuro") ? "light" : "dark";
       aplicar(novo);
       rotular(novo);
     });

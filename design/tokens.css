@@ -3,41 +3,165 @@
  * Fonte: docs/design-system/tokens.json. Para mudar um valor, mude o JSON e rode `npm run tokens`.
  */
 
+/* ------------------------------------------------------------------- paleta
+
+   **A cor mora em `--c-<nome>`, e o `@theme` só aponta para ela.**
+
+   É a indireção que faz um utilitário servir aos dois temas. `.bg-ink` sai
+   compilado como `background-color: var(--c-ink)`, e trocar `--c-ink` no
+   `<html>` re-veste o Hub inteiro sem recompilar nada.
+
+   Por isso o bloco das cores é `@theme inline`, e os outros não. Sem
+   `inline`, o Tailwind guardaria `--color-ink` em `:root` apontando para
+   `--c-ink` — o que também funcionaria hoje, porque `html.escuro` e
+   `:root` são o mesmo elemento, e deixaria de funcionar no dia em que
+   alguém quisesse um pedaço da tela com tema próprio. Com `inline` a
+   variável `--color-*` **não existe**: quem escrever `var(--color-ink)`
+   recebe nada, e é por isso que `design/tokens.test.ts` reprova esse uso.
+
+   Tipografia, espaçamento, raio e as medidas não têm tema: uma troca de
+   design muda o `value` delas, nos dois temas ao mesmo tempo.
+
+   `color-scheme` não é enfeite — é o que pinta a barra de rolagem, o
+   `<input type=date>` e o `<select>` do navegador no tom certo. Ele mora
+   aqui, por tema, e não no `app/globals.css`: lá ele ficaria fixo em
+   `light` e a tela escura teria controles nativos claros no meio dela. */
+
+:root {
+  color-scheme: light;
+
+  --c-ink: #1e1a33;
+  --c-inkMuted: #565170;
+  --c-paper: #ffffff;
+  --c-surfacePage: #f1eeff;
+  --c-surfaceNeutral: #f3f3f5;
+  --c-surfaceOwn: #f1eeff;
+  --c-fillPrimary: #1e1a33;
+  --c-onPrimary: #ffffff;
+  --c-fillGray: #e9e5fa;
+  --c-destaque: #1e1a33;
+  --c-onDestaque: #ffffff;
+  --c-onDestaqueMuted: #cfc9ee;
+  --c-destaqueLine: #3a3456;
+  --c-avatar: #1e1a33;
+  --c-onAvatar: #ffffff;
+  --c-lavender: #a69cfb;
+  --c-lavenderSoft: #e4dfff;
+  --c-sun: #ffd95e;
+  --c-onAccent: #1e1a33;
+  --c-veu: #1e1a33;
+  --c-vidro: rgb(255 255 255 / 0.72);
+  --c-vidroPage: rgb(241 238 255 / 0.78);
+  --c-line: #d4cef2;
+  --c-error: #b42318;
+  --c-success: #146c43;
+  --c-dica: #1e1a33;
+  --c-onDica: #ffffff;
+  --c-onDicaMuted: #cfc9ee;
+  --c-fundoLavanda: #f1eeff;
+  --c-fundoBranco: #ffffff;
+  --c-fundoVerde: #e6f4ea;
+  --c-fundoAzul: #e6effc;
+  --c-fundoVermelho: #fce8e8;
+  --c-fundoRoxo: #f3e6fa;
+  --c-fundoAmarelo: #fff6d6;
+  --c-fundoPreto: #cdcdd3;
+
+  /* As sombras ficam aqui, e **não** no `@theme`, porque o Tailwind só emite
+     um token de tema quando alguma utilidade o usa — as três são escritas em
+     regra de CSS à mão, nenhuma utilidade as referencia, e dentro do `@theme`
+     elas eram descartadas na compilação. Medido em 30 de novembro de 2026: o
+     `--shadow-haloBusca` não aparecia no CSS compilado, e um `box-shadow`
+     com valor vazio é descartado pelo navegador sem erro nenhum. */
+  --s-haloBusca: 0 0 0 3px rgb(166 156 251 / 0.45);
+  --s-anelProprio: inset 0 0 0 1px rgb(166 156 251 / 0.4);
+  --s-fileteDestaque: inset 0 2px 0 var(--c-sun);
+}
+
+/* O escuro é a classe `escuro` no `<html>`, resolvida antes da primeira
+   pintura por um script no `<head>` — senão a tela pisca branca e escurece
+   depois, em toda navegação.
+
+   **Sem `prefers-color-scheme` aqui.** O gatilho do sistema é a escolha
+   padrão de quem nunca vai procurar interruptor, e ele entra junto com o
+   interruptor, não antes: enquanto algum componente ainda disser
+   `bg-ink text-paper`, acender o escuro pelo sistema entrega texto claro
+   sobre fundo claro a quem configurou o computador no escuro e nunca pediu
+   nada ao Hub. Até lá, o tema se vê colando a classe pelo inspetor. */
+
+html.escuro {
+  color-scheme: dark;
+
+  --c-ink: #f3f1ff;
+  --c-inkMuted: #a9a3c9;
+  --c-paper: #1a1729;
+  --c-surfacePage: #0e0c18;
+  --c-surfaceNeutral: #221f33;
+  --c-surfaceOwn: #332d55;
+  --c-fillPrimary: #f3f1ff;
+  --c-onPrimary: #1e1a33;
+  --c-fillGray: #2a2545;
+  --c-destaque: #2b2550;
+  --c-onDestaque: #f3f1ff;
+  --c-onDestaqueMuted: #cfc9ee;
+  --c-destaqueLine: #463f70;
+  --c-avatar: #3a3456;
+  --c-onAvatar: #f3f1ff;
+  --c-lavender: #a69cfb;
+  --c-lavenderSoft: #2a2545;
+  --c-sun: #ffd95e;
+  --c-onAccent: #1e1a33;
+  --c-veu: #1e1a33;
+  --c-vidro: rgb(26 23 41 / 0.72);
+  --c-vidroPage: rgb(14 12 24 / 0.78);
+  --c-line: #2f2a47;
+  --c-error: #f97066;
+  --c-success: #47cd89;
+  --c-dica: #3a3456;
+  --c-onDica: #f3f1ff;
+  --c-onDicaMuted: #cfc9ee;
+  --c-fundoLavanda: #0e0c18;
+  --c-fundoBranco: #101012;
+  --c-fundoVerde: #0a1510;
+  --c-fundoAzul: #0a1120;
+  --c-fundoVermelho: #1a0b0e;
+  --c-fundoRoxo: #140b1c;
+  --c-fundoAmarelo: #161208;
+  --c-fundoPreto: #000000;
+}
+
+/* Quem pediu menos transparência no sistema recebe o material opaco.
+
+   É preferência de acessibilidade, não de gosto: desfoque atrás de texto
+   atrapalha quem tem baixa visão, e o sistema já sabe disso — o Hub só
+   precisa obedecer. A cor sólida é a mesma superfície sem a translucidez,
+   então nada muda de lugar. */
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --c-vidro: #ffffff;
+    --c-vidroPage: #f1eeff;
+  }
+
+  html.escuro {
+    --c-vidro: #1a1729;
+    --c-vidroPage: #0e0c18;
+  }
+}
+
 @theme {
   /* `initial` apaga a escala padrão do Tailwind. Sobram só os tokens do Hub,
      então `bg-red-500` ou `p-7` simplesmente não existem: a regra "nenhuma cor
-     ou tamanho fora dos tokens" passa a ser impossível de quebrar por descuido. */
+     ou tamanho fora dos tokens" passa a ser impossível de quebrar por descuido.
+
+     O reset das cores vem **neste** bloco, antes do `@theme inline` logo
+     abaixo. Invertida a ordem, `--color-*: initial` apagaria os 29 mapeamentos
+     que o outro bloco acabou de declarar. */
   --color-*: initial;
   --text-*: initial;
   --spacing-*: initial;
   --radius-*: initial;
   --font-*: initial;
-
-  --color-transparent: transparent;
-  --color-current: currentColor;
-
-  --color-ink: #1e1a33;
-  --color-inkMuted: #565170;
-  --color-inkLine: #3a3456;
-  --color-inkMutedOnDark: #cfc9ee;
-  --color-paper: #ffffff;
-  --color-surfacePage: #f1eeff;
-  --color-surfaceNeutral: #f3f3f5;
-  --color-lavender: #a69cfb;
-  --color-lavenderSoft: #e4dfff;
-  --color-sun: #ffd95e;
-  --color-line: #d4cef2;
-  --color-error: #b42318;
-  --color-success: #146c43;
-
-  --color-fundoLavanda: #f1eeff;
-  --color-fundoBranco: #ffffff;
-  --color-fundoVerde: #e6f4ea;
-  --color-fundoAzul: #e6effc;
-  --color-fundoVermelho: #fce8e8;
-  --color-fundoRoxo: #f3e6fa;
-  --color-fundoAmarelo: #fff6d6;
-  --color-fundoPreto: #cdcdd3;
 
   --text-brand: 88px;
   --text-brand--line-height: 80px;
@@ -136,4 +260,46 @@
 
   --font-sans:
     var(--hub-font-sans), "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@theme inline {
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-ink: var(--c-ink);
+  --color-inkMuted: var(--c-inkMuted);
+  --color-paper: var(--c-paper);
+  --color-surfacePage: var(--c-surfacePage);
+  --color-surfaceNeutral: var(--c-surfaceNeutral);
+  --color-surfaceOwn: var(--c-surfaceOwn);
+  --color-fillPrimary: var(--c-fillPrimary);
+  --color-onPrimary: var(--c-onPrimary);
+  --color-fillGray: var(--c-fillGray);
+  --color-destaque: var(--c-destaque);
+  --color-onDestaque: var(--c-onDestaque);
+  --color-onDestaqueMuted: var(--c-onDestaqueMuted);
+  --color-destaqueLine: var(--c-destaqueLine);
+  --color-avatar: var(--c-avatar);
+  --color-onAvatar: var(--c-onAvatar);
+  --color-lavender: var(--c-lavender);
+  --color-lavenderSoft: var(--c-lavenderSoft);
+  --color-sun: var(--c-sun);
+  --color-onAccent: var(--c-onAccent);
+  --color-veu: var(--c-veu);
+  --color-vidro: var(--c-vidro);
+  --color-vidroPage: var(--c-vidroPage);
+  --color-line: var(--c-line);
+  --color-error: var(--c-error);
+  --color-success: var(--c-success);
+  --color-dica: var(--c-dica);
+  --color-onDica: var(--c-onDica);
+  --color-onDicaMuted: var(--c-onDicaMuted);
+  --color-fundoLavanda: var(--c-fundoLavanda);
+  --color-fundoBranco: var(--c-fundoBranco);
+  --color-fundoVerde: var(--c-fundoVerde);
+  --color-fundoAzul: var(--c-fundoAzul);
+  --color-fundoVermelho: var(--c-fundoVermelho);
+  --color-fundoRoxo: var(--c-fundoRoxo);
+  --color-fundoAmarelo: var(--c-fundoAmarelo);
+  --color-fundoPreto: var(--c-fundoPreto);
 }

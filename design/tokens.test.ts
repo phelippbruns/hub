@@ -79,6 +79,37 @@ describe("nenhuma cor fora dos tokens", () => {
 
     expect({ file, hex, functional }).toEqual({ file, hex: [], functional: [] });
   });
+
+  /**
+   * **`var(--color-X)` só existe quando alguma utilidade usa X.**
+   *
+   * Esta é a parte que eu errei antes de medir. A primeira versão do
+   * comentário dizia que o `@theme inline` não declara `--color-*` nenhum —
+   * e o CSS compilado em 30 de novembro de 2026 desmente: `--color-ink`
+   * **está** em `@layer theme { :root }`, porque `bg-ink` é usado.
+   *
+   * O que é verdade é mais estreito e mais perigoso: o Tailwind descarta o
+   * token de tema que nenhuma utilidade referencia. `--color-surfaceOwn`,
+   * `--color-vidroPage` e `--color-onDica` não aparecem no CSS compilado
+   * hoje, e vão aparecer e desaparecer conforme as telas usem ou deixem de
+   * usar cada um. Escrever `var(--color-onDica)` numa regra à mão funciona
+   * ou não funciona pelo que **outro arquivo** faz.
+   *
+   * `--c-*` é declarado sempre, no `:root` do `tokens.css`, para as 36 cores.
+   * É esse o nome para CSS escrito à mão — e foi medido que o descarte é
+   * real: as três sombras do design novo desapareceram do CSS compilado
+   * enquanto estavam dentro do `@theme`, e um `box-shadow` com valor vazio é
+   * descartado pelo navegador sem uma linha de aviso.
+   *
+   * As 49 ocorrências de `app/globals.css` passaram a `var(--c-*)` nessa
+   * mesma rodada. Este teste é o que impede a 50ª de nascer no nome antigo.
+   */
+  it.each(files)("%s não usa var(--color-*), que o Tailwind pode descartar", (file) => {
+    const source = readFileSync(file, "utf8");
+    const antigas = source.match(/var\(--color-[A-Za-z]/g) ?? [];
+
+    expect({ file, antigas }).toEqual({ file, antigas: [] });
+  });
 });
 
 describe("nenhum tamanho fora dos tokens", () => {

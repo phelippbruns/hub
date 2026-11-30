@@ -42,26 +42,63 @@ Frases curtas, verbo no imperativo nos botões, sentence case. O nome de uma aç
 
 ## Cor
 
-| Par | Contraste | Uso permitido |
-|---|---|---|
-| `ink` sobre `surfacePage` | 14,7:1 | qualquer texto |
-| `ink` sobre `paper` | 16,8:1 | qualquer texto |
-| `ink` sobre `lavender` | 7,0:1 | qualquer texto |
-| `ink` sobre `sun` | 12,3:1 | qualquer texto |
-| `inkMuted` sobre `surfacePage` | 6,6:1 | qualquer texto |
-| `ink` sobre `surfaceNeutral` | 15,2:1 | qualquer texto |
-| `inkMuted` sobre `surfaceNeutral` | 6,8:1 | qualquer texto |
-| `ink` sobre `lavenderSoft` | 13,0:1 | qualquer texto |
-| `inkMutedOnDark` sobre `ink` | 10,6:1 | qualquer texto |
-| `error` sobre `paper` | 6,6:1 | qualquer texto |
-| `success` sobre `paper` | 6,4:1 | qualquer texto |
-| `inkMuted` sobre `lavender` | 3,1:1 | só texto de 24px ou mais |
-| `paper` sobre `lavender` | 2,4:1 | proibido |
-| `lavender` contra `surfacePage` | 2,1:1 | não pode ser o único sinal de estado |
-| `surfaceNeutral` contra `paper` | 1,1:1 | não pode ser o único sinal de estado |
-| `inkLine` contra `ink` | 1,4:1 | não pode ser o único sinal de estado |
+Desde 30 de novembro de 2026 cada cor tem **dois valores**, claro e escuro, e
+a tabela é cobrada nos dois. Os pares não falam mais de cores: falam de
+**papéis**. `fillPrimary` é o preenchimento de ação, `destaque` é o cartão do
+Hot Topic, `avatar` é o fundo do avatar sem foto — três coisas que `ink` fazia
+ao mesmo tempo e que no escuro pedem valores diferentes.
 
-Valores pela fórmula de luminância relativa do WCAG 2.
+| Par | Claro | Escuro | Uso permitido |
+|---|---|---|---|
+| `ink` sobre `surfacePage` | 14,7:1 | 17,4:1 | qualquer texto |
+| `ink` sobre `paper` | 16,8:1 | 15,7:1 | qualquer texto |
+| `ink` sobre `surfaceNeutral` | 15,2:1 | 14,4:1 | qualquer texto |
+| `ink` sobre `surfaceOwn` | 14,7:1 | 11,4:1 | qualquer texto |
+| `ink` sobre `lavenderSoft` | 13,0:1 | 13,0:1 | qualquer texto |
+| `ink` sobre `fillGray` | 13,6:1 | 13,0:1 | qualquer texto |
+| `inkMuted` sobre `surfacePage` | 6,6:1 | 8,1:1 | qualquer texto |
+| `inkMuted` sobre `paper` | 7,5:1 | 7,3:1 | qualquer texto |
+| `inkMuted` sobre `surfaceNeutral` | 6,8:1 | 6,7:1 | qualquer texto |
+| `inkMuted` sobre `surfaceOwn` | 6,6:1 | 5,3:1 | qualquer texto |
+| `inkMuted` sobre `fillGray` | 6,1:1 | 6,1:1 | qualquer texto |
+| `onAccent` sobre `lavender` | 7,0:1 | 7,0:1 | qualquer texto |
+| `onAccent` sobre `sun` | 12,3:1 | 12,3:1 | qualquer texto |
+| `onPrimary` sobre `fillPrimary` | 16,8:1 | 15,1:1 | qualquer texto |
+| `onDestaque` sobre `destaque` | 16,8:1 | 12,7:1 | qualquer texto |
+| `onDestaqueMuted` sobre `destaque` | 10,6:1 | 8,9:1 | qualquer texto |
+| `onAvatar` sobre `avatar` | 16,8:1 | 10,4:1 | qualquer texto |
+| `onDica` sobre `dica` | 16,8:1 | 10,4:1 | qualquer texto |
+| `onDicaMuted` sobre `dica` | 10,6:1 | 7,3:1 | qualquer texto |
+| `paper` sobre `error` | 6,6:1 | 6,3:1 | qualquer texto |
+| `error` sobre `paper` | 6,6:1 | 6,3:1 | qualquer texto |
+| `success` sobre `paper` | 6,4:1 | 8,6:1 | qualquer texto |
+| `surfaceNeutral` sobre `paper` | 1,1:1 | 1,1:1 | superfície sutil, teto nos dois temas |
+| `surfaceOwn` sobre `paper` | 1,1:1 | 1,4:1 | superfície sutil, teto nos dois temas |
+| `paper` sobre `surfacePage` | 1,1:1 | 1,1:1 | superfície sutil, teto nos dois temas |
+| `destaqueLine` sobre `destaque` | 1,4:1 | 1,5:1 | superfície sutil, teto nos dois temas |
+| `line` sobre `surfacePage` | 1,3:1 | 1,4:1 | superfície sutil, teto nos dois temas |
+| `lavender` sobre `surfacePage` | 2,1:1 | 8,1:1 | não pode ser o único sinal de estado |
+
+Valores pela fórmula de luminância relativa do WCAG 2. O número do claro é o
+publicado em `tokens.json`, e `design/contrast.test.ts` reprova se divergir; o
+do escuro é medido e cobrado pelo **limite do uso**, não pelo número — exigir
+dezesseis medidas à mão antes de ver a primeira tela é o que `contrast.ts`
+existe para não ter.
+
+Os dois tetos não são iguais. `superficie-sutil` é superfície contra
+superfície, e o teto **viaja para o escuro**: a separação entre a sua
+contribuição e a dos outros é de 1,1:1 de propósito, e um escuro que a
+tornasse contrastante viraria grade listrada. `nao-e-sinal-unico` tem teto
+**só no claro**: `lavender` contra a página vai de 2,1:1 a 8,1:1 no escuro, e
+isso é bom — o que a regra exige é um segundo sinal além da cor, e isso é
+regra de desenho, não medida.
+
+Dois pares saíram da tabela nessa rodada, e o motivo vale guardar.
+`paper` sobre `lavender` existia como proibição **medida** (2,4:1) e no escuro
+inverte para 7,3:1 — legível. `inkMuted` sobre `lavender` era o único
+`texto-grande`, e no escuro cai para 1,1:1. Os dois diziam a mesma coisa de
+formas que o escuro desmentia; hoje a proibição é uma **regra** e não um
+número: texto sobre `lavender` e sobre `sun` é sempre `onAccent`.
 
 ## Tipografia
 
@@ -138,111 +175,114 @@ O mesmo olho em contorno segue tópicos e pessoas. Inativo, fica com contorno `i
 
 Carregando usa blocos estáticos em lavanda clara, sem brilho animado. Erro usa `error` com ícone e ação de tentar de novo. Sucesso usa `success`. Botão desativado sempre vem com texto que explica o que falta. Convite pendente mostra "Aguardando" sem prazo.
 
-## O que o modo escuro exige
+## O que o modo escuro exigiu
 
-Não há tema escuro, e não há paleta escura rascunhada. Esta seção é o
-levantamento que a decisão precisa: **onde o escuro vai doer**, medido, para a
-escolha ser feita com número e não com gosto.
+Esta seção era um levantamento: **onde o escuro ia doer**, medido, para a
+decisão ser feita com número e não com gosto. A decisão foi tomada em 30 de
+novembro de 2026, e agora a seção é o registro dela — com os cinco obstáculos
+que o levantamento previu e o que cada um custou de verdade.
 
-São cinco obstáculos, e o custo de cada um é diferente.
+### A previsão central estava certa, e era estrutural
 
-**1. Três superfícies quase iguais.** `paper` (#FFFFFF), `surfacePage`
-(#F1EEFF) e `surfaceNeutral` (#F3F3F5) se separam por 1,03:1 a 1,14:1 — pouco
-**de propósito**: a hierarquia do Hub vem de espaço e peso, não de contorno.
-No claro isso funciona porque o olho separa bem no alto da escala. No escuro
-ele separa pior, e três cinzas escuros a 1,1:1 viram uma mancha só. É o
-obstáculo mais caro, porque dele depende uma regra inteira do produto: **a
-tela do tópico é branca enquanto o resto do app é lavanda** justamente porque
-os dois fundos de cartão de contribuição — `surfacePage` na sua,
-`surfaceNeutral` nas dos outros — só se distinguem sobre `paper`. Sobre
-`surfacePage` a sua fica da cor exata da página. No escuro essa engenharia
-tem de ser refeita, não traduzida.
+O levantamento de 24 de novembro media sete reprovações e dizia que **nenhuma
+escolha de 21 hex as resolveria**, porque o problema não era o tom: `sun` e
+`lavender` são **destaque**, e destaque é claro nos dois temas — então o texto
+sobre elas tem de ser escuro nos dois temas, enquanto `ink` precisa ser claro
+no escuro. Uma cor não faz os dois trabalhos.
 
-**2. O princípio 5 inverte — e isto deixou de ser previsão.** "Texto sobre cor
-é sempre `ink`" vale hoje porque `ink` é a cor mais escura da paleta. No escuro
-`ink` é o **fundo**, e a frase passa a dizer o contrário do que quer dizer.
-
-Em 24 de novembro de 2026 isto foi **medido**. Preenchi os 21 valores escuros
-com uma paleta plausível — `ink` claro (#F2EFFF), superfícies escuras,
-`lavender` e `sun` mantidos como destaque — e rodei o teste de contraste. Sete
-reprovações, todas no mesmo ponto:
-
-| Par | Claro | Escuro |
+| Par | Claro | Escuro, na paleta de teste |
 | --- | --- | --- |
 | `ink` sobre `sun` | 12,26:1 | **1,21:1** |
 | `ink` sobre `lavender` | 7,01:1 | **2,90:1** |
-| `inkMuted` sobre `lavender` | 3,12:1 | **1,53:1** |
-| `paper` sobre `lavender` | 2,39:1 | **5,23:1** |
+| `paper` sobre `lavender` | 2,39:1 | **5,23:1** (inverteu) |
 
-A última linha é a que explica as outras: ela **inverteu**. `paper` sobre
-`lavender` é proibido como texto hoje, e na paleta escura virou legível. Os
-papéis trocam de lado.
+Das duas saídas propostas, foi escolhida a primeira: **um token para "texto
+sobre destaque", escuro nos dois temas.** Ele se chama `onAccent` (#1E1A33,
+**fixo**), e com ele os dois pares dão 7,0:1 sobre `lavender` e 12,3:1 sobre
+`sun` — iguais no claro e no escuro, porque as duas cores de acento não mudam.
+A segunda saída, escurecer `sun` e `lavender`, foi recusada pelo motivo que o
+levantamento já dizia: amarelo escuro não chama, e `sun` só funciona porque é
+o único amarelo da tela.
 
-**A consequência é estrutural, não de valor.** Não existe escolha de 21 hex que
-resolva isto, porque o problema não é o tom: é que `sun` e `lavender` são
-**destaque**, e destaque é claro nos dois temas — então o texto sobre elas tem
-de ser escuro nos dois temas, enquanto `ink` precisa ser claro no escuro. Uma
-cor não faz os dois trabalhos.
+E `onAccent` não veio sozinho. O que o levantamento chamou de "um token novo"
+acabou sendo uma **camada**, porque `ink` não cumpria um papel a mais: cumpria
+dez. Botão primário virou `fillPrimary`/`onPrimary`, cartão de destaque virou
+`destaque`/`onDestaque`, avatar sem foto virou `avatar`/`onAvatar`, véu da capa
+virou `veu` (fixo, porque o que ele escurece é uma foto, e foto não tem tema).
 
-Duas saídas, e as duas são decisão de design, não de implementação:
+### Os cinco obstáculos, e o que cada um custou
 
-- **um token novo para "texto sobre destaque"**, escuro nos dois temas. Hoje
-  `ink` faz esse papel por coincidência de ser escuro; o papel passaria a ser
-  explícito, e a tabela de pares trocaria `ink` por ele nesses casos;
-- **ou `sun` e `lavender` escurecem no escuro** — o que resolve o contraste e
-  **custa o sinal**: `sun` é a ação principal de uma tela, uma por tela, e ela
-  funciona porque é o único amarelo. Amarelo escuro não chama.
+**1. Três superfícies quase iguais — resolvido por um token novo, não por
+tom.** `paper`, `surfacePage` e `surfaceNeutral` se separam por 1,1:1 de
+propósito, e no escuro três cinzas a 1,1:1 viram mancha. O que a engenharia
+exigia era distinguir **a sua contribuição da dos outros**, e no escuro isso
+ganhou `surfaceOwn` (#332D55), com matiz lavanda em vez de cinza, mais o anel
+de `shadow.anelProprio` como **segundo sinal além da cor**. A regra do produto
+continua inteira: a tela do tópico é branca, e os dois fundos de cartão só se
+distinguem sobre `paper`.
 
-Qualquer escuro que mexa só nos valores vai bater nisto na primeira tela com
-botão de destaque.
+**2. O princípio 5 inverteu** — é a previsão central, acima.
 
-**3. O Hub já tem uma superfície escura, e ela já foi medida.** O cartão de
-abertura do tópico é `ink`, com `paper` no texto principal (16,8:1) e
-`inkMutedOnDark` (#CFC9EE) no secundário (10,6:1). O filete interno é
-`inkLine` (#3A3456), 1,4:1 contra `ink` — divisor decorativo, nunca borda de
-controle. **O modo escuro não começa do zero: começa desse trio**, que é a
-única parte do sistema já provada contra fundo escuro.
+**3. O trio já provado contra fundo escuro foi o ponto de partida, e os nomes
+mudaram.** O cartão de abertura do tópico era `ink` + `paper` +
+`inkMutedOnDark`, com filete `inkLine`. Hoje é `destaque` + `onDestaque` +
+`onDestaqueMuted`, com filete `destaqueLine` — os mesmos valores no claro, os
+mesmos contrastes, nomes que dizem o papel em vez do meio. No escuro
+`destaque` não vira preto: fica numa lavanda funda (#2B2550) e ganha o filete
+`sun` de 2 px no topo (`shadow.fileteDestaque`), senão se dissolveria em
+`surfacePage`, contra a qual tem 2,3:1.
 
-**4. Os oito fundos de perfil são oito decisões, não uma.** Quem é dono
-escolhe a cor da própria página (RN27) entre 8, e **todas as 8 são claras** —
-da mais clara, `fundoBranco`, à mais escura, `fundoPreto` (#CDCDD3). O teste
-`design/contrast.test.ts` exige que `ink` e `inkMuted` passem 4,5:1 em todas,
-e `fundoPreto` já raspa o limite com `inkMuted` em 4,73. No escuro cada uma
-precisa de um par próprio, e a pergunta de produto vem antes da técnica: a
-cor escolhida é **a cor da pessoa** ou é um claro que o tema escuro deve
-escurecer? Se for o primeiro, o perfil é uma ilha clara dentro de um app
-escuro. Se for o segundo, a escolha de oito pessoas muda sem elas pedirem.
+**4. Os oito fundos de perfil: a cor é a cor da pessoa, e o escuro é outro
+tom do mesmo matiz.** Era a pergunta de produto que vinha antes da técnica, e
+a resposta foi: **nem ilha clara, nem escolha mudada sem pedir**. Cada chave
+ganhou um par escuro do mesmo matiz — verde continua verde, só fundo. O perfil
+guarda a chave, nunca o hex, então nada migrou.
 
-**5. `sun` é o que menos sofre.** Ela é a ação principal de uma tela, uma por
-tela, e tem 12,3:1 com `ink` — funciona sobre fundo escuro sem mudar de valor.
-No escuro ela continua sendo o único amarelo da tela, e é isso que a faz
-funcionar como sinal.
+E ali apareceu o defeito que só a medida pega. A exceção do `fundoBranco` —
+onde o cartão é `surfacePage` em vez de `paper`, porque `paper` sobre branco
+dá 1,00:1 — **inverte no escuro**: `surfacePage` (#0E0C18) sobre
+`fundoBranco` escuro (#101012) dá **1,02:1**, e o cartão desapareceria, com a
+lista de posts virando texto corrido. No escuro o cartão é `paper` nos oito
+fundos, e `design/contrast.test.ts` mede os dois lados dessa troca.
 
-### O encanamento já está pronto. Falta a escolha.
+**5. `sun` foi o que menos sofreu, como previsto.** Ela não mudou de valor:
+12,3:1 com `onAccent` nos dois temas, e continua sendo o único amarelo da tela.
 
-Desde a versão 13 do `tokens.json` (24 de novembro de 2026) **cada um dos 21
-tokens de cor tem um campo `dark`**, vazio. Preencher os 21 e rodar
-`npm run tokens` liga o tema escuro no Hub inteiro — app, galeria `/design` e
-páginas de referência —, porque nenhuma utilidade do Tailwind guarda valor:
-todas resolvem por `var()`, e o gerador emite o bloco escuro para
-`[data-theme="dark"]` e para `prefers-color-scheme: dark`.
+### O encanamento, e as três coisas que ele garante
 
-Três coisas que o encanamento garante, e que vale saber antes de começar:
+As cores saem num `@theme inline` apontando para `--c-<nome>`, declarado no
+`:root` do `design/tokens.css`. `.bg-ink` compila como
+`background-color: var(--c-ink)`, e trocar `--c-ink` no `<html>` re-veste o Hub
+inteiro — app, galeria `/design` e páginas de referência — sem recompilar nada.
 
-- **é tudo ou nada.** O gerador recusa 1 a 20 valores preenchidos: a cor
-  esquecida manteria o valor claro e viraria texto claro sobre fundo claro num
-  canto que ninguém abre;
-- **o contraste é cobrado no escuro pelos mesmos limites** — os 16 pares e os
-  8 fundos de perfil, 4,5:1 para texto, 3:1 para texto grande, e o **teto** de
-  3:1 nos pares que são sutis de propósito. Paleta ilegível não entra: o teste
-  diz qual par e qual número;
-- **só cor tem tema.** Tipografia, espaçamento, raio e as 44 medidas não mudam
-  entre claro e escuro — uma troca de design muda o `value` delas, que já
-  existe.
+- **é tudo ou nada.** O gerador recusa 1 a 35 dos 36 valores preenchidos: a
+  cor esquecida manteria o valor claro e viraria texto claro sobre fundo claro
+  num canto que ninguém abre;
+- **o contraste é cobrado nos dois temas**, pelos limites por uso, mais o teto
+  de `superficie-sutil`. Paleta ilegível não entra: o teste diz qual par e qual
+  número;
+- **só cor tem tema.** Tipografia, espaçamento, raio e as 45 medidas não mudam
+  entre claro e escuro — uma troca de design muda o `value` delas.
 
-O que **não** está pronto, e é decisão de produto: onde fica o interruptor, se
-ele segue o sistema, e se a escolha é por conta. O encanamento atende aos dois
-gatilhos; a tela não existe.
+**Em CSS escrito à mão, use `var(--c-*)`, nunca `var(--color-*)`.** O Tailwind
+descarta o token de tema que nenhuma utilidade referencia: `--color-surfaceOwn`
+e `--color-onDica` não estão no CSS compilado hoje, e vão aparecer e
+desaparecer conforme as telas usem cada um. `--c-*` está sempre lá, para as 36.
+Foi medido, e as três sombras do design novo desapareceram do CSS enquanto
+estavam dentro do `@theme` — um `box-shadow` com valor vazio é descartado pelo
+navegador sem uma linha de aviso. `design/tokens.test.ts` reprova o nome
+antigo.
+
+### O que ainda não está de pé
+
+A classe `escuro` pinta, mas **nada a liga**: o gatilho do sistema
+(`prefers-color-scheme`), o interruptor na barra lateral e as três opções em
+Configurações vêm no PR do interruptor. Até então o tema se vê colando a
+classe no `<html>` pelo inspetor, ou pelo botão das páginas de referência.
+
+A ordem é de propósito. Acender o escuro pelo sistema enquanto algum
+componente ainda diz `bg-ink text-paper` entregaria texto claro sobre fundo
+claro a quem configurou o computador no escuro e nunca pediu nada ao Hub.
 
 ## Fora deste sistema por enquanto
 

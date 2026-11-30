@@ -5,32 +5,62 @@
 
 /** Cores do Hub. Cada nível da hierarquia tem a sua, fixa em toda a rede. */
 export const color = {
-  /** Texto principal, botão primário, cartão da pergunta, barra de navegação ativa. 14,7:1 sobre surfacePage; 16,8:1 sobre paper; 7,0:1 sobre lavender; 12,3:1 sobre sun. */
+  /** Texto principal. 14,7:1 sobre surfacePage no claro e 17,4:1 no escuro; 16,8:1 e 15,7:1 sobre paper. Só texto e glifo: botão primário é fillPrimary, avatar sem foto é avatar, cartão de destaque é destaque. */
   ink: "#1E1A33",
-  /** Texto secundário, metadados, glifos de canal (#) e tópico (*), contorno de chip não selecionado. 6,6:1 sobre surfacePage; 7,5:1 sobre paper. Sobre lavender só 3,1:1: use apenas em texto de 24px ou mais. */
+  /** Texto secundário, metadados, glifos de canal (#) e tópico (*). 6,6:1 sobre surfacePage no claro e 8,1:1 no escuro; 7,5:1 e 7,3:1 sobre paper. Nunca sobre lavender nem sun — ali o texto é onAccent. */
   inkMuted: "#565170",
-  /** Filete dentro do cartão escuro do tópico, separando o rodapé. 1,4:1 com ink: é divisor decorativo, nunca borda de controle nem texto. */
-  inkLine: "#3A3456",
-  /** Texto secundário SOBRE ink: "abriu este tópico" e a contagem no cartão do tópico. 10,6:1 com ink. Nunca sobre fundo claro — contra paper dá 1,6:1. */
-  inkMutedOnDark: "#CFC9EE",
-  /** Cartões de post, campos, chips não selecionados, fundo da barra de navegação. Nunca como texto sobre lavender (2,4:1, reprova). */
+  /** Superfície elevada: cartão, campo de formulário, painel do tópico, menu. No escuro recua para #1A1729 e continua 1,1:1 contra surfacePage — separação sutil nos dois temas. */
   paper: "#FFFFFF",
-  /** Fundo de página em todas as telas. */
+  /** Fundo de página em todas as telas. No escuro é a base mais funda: tudo que importa fica acima dela. */
   surfacePage: "#F1EEFF",
-  /** Cartão da contribuição de OUTRA pessoa, sobre o fundo paper da tela do tópico. 15,2:1 com ink; 6,8:1 com inkMuted. Contra paper tem só 1,1:1 — é separação sutil de propósito, e só funciona sobre paper: sobre surfacePage dá 1,0:1 e some. */
+  /** Cartão da contribuição de OUTRA pessoa. 1,1:1 contra paper nos dois temas, de propósito: é separação sutil, e só funciona sobre paper — a tela do tópico é branca por isso. */
   surfaceNeutral: "#F3F3F5",
-  /** Chip selecionado, botão de ícone, selo de posição no ciclo, marca de comunidade. Texto sobre ela sempre em ink. Contra surfacePage tem só 2,1:1, então estado selecionado precisa de um segundo sinal além da cor (o ✓ do chip). */
+  /** Cartão da SUA contribuição. No claro é igual a surfacePage, como sempre foi; no escuro ganha matiz lavanda para se diferenciar de surfaceNeutral, mais o anel de shadow.anelProprio como segundo sinal além da cor. */
+  surfaceOwn: "#F1EEFF",
+  /** Preenchimento de ação: botão primário, aba e filtro selecionados, trilha de interruptor ligado, etapa concluída. No escuro inverte para claro — é o papel que `ink` cumpria e não podia continuar cumprindo. */
+  fillPrimary: "#1E1A33",
+  /** Texto e ícone sobre fillPrimary. 16,8:1 no claro e 15,1:1 no escuro. */
+  onPrimary: "#FFFFFF",
+  /** Preenchimento neutro sem contorno: campo de busca, botão secundário tingido, filtro NÃO selecionado. ink sobre ele dá 13,6:1 no claro e 13,0:1 no escuro. */
+  fillGray: "#E9E5FA",
+  /** Cartão do Hot Topic e abertura do tópico. No escuro não vira preto: fica numa lavanda funda e ganha o filete de shadow.fileteDestaque no topo, senão se dissolveria em surfacePage. */
+  destaque: "#1E1A33",
+  /** Texto sobre destaque. 16,8:1 no claro e 12,7:1 no escuro. */
+  onDestaque: "#FFFFFF",
+  /** Texto secundário sobre destaque: "abriu este tópico" e a contagem. 10,6:1 no claro e 8,9:1 no escuro. Era inkMutedOnDark, cujo nome dizia o meio e não o papel. */
+  onDestaqueMuted: "#CFC9EE",
+  /** Filete dentro do cartão de destaque, separando o rodapé. 1,4:1 contra destaque: é divisor decorativo, nunca borda de controle nem texto. Era inkLine. */
+  destaqueLine: "#3A3456",
+  /** Fundo do avatar de iniciais, quando a pessoa não tem foto. Separado de fillPrimary porque no escuro um avatar claro viraria mancha: ele recua, enquanto o botão avança. */
+  avatar: "#1E1A33",
+  /** Iniciais sobre avatar. 16,8:1 no claro e 10,4:1 no escuro. Dentro do cartão de destaque o avatar vira sun com onAccent, senão as iniciais somem no cartão escuro. */
+  onAvatar: "#FFFFFF",
+  /** Igual nos dois temas. Chip selecionado, botão de ícone, marca de comunidade, miniatura. Texto sobre ela é sempre onAccent. Contra surfacePage dá 2,1:1 no claro, então estado selecionado precisa de um segundo sinal além da cor (o ✓ do chip). */
   lavender: "#A69CFB",
-  /** Hover do botão de estrela e espaço reservado da mídia enquanto carrega. 13,0:1 com ink; 5,8:1 com inkMuted. Fundo de estado, nunca de texto longo. */
+  /** Hover e espaço reservado de mídia. ink sobre ele dá 13,0:1 nos dois temas. É também o fundo do bloco de carregando, que no escuro não pode ser lavanda a 40% — acenderia a tela. */
   lavenderSoft: "#E4DFFF",
-  /** Destaque do ciclo: selo Em destaque, botão Responder dentro do cartão de destaque, aviso de ação pendente. Texto sobre ela em ink. Nunca como cor de texto. */
+  /** Igual nos dois temas. Destaque do ciclo: selo Em destaque, botão Responder dentro do cartão de destaque, avatar dentro do destaque, aviso pendente. Um por tela. Texto sobre ela é onAccent. */
   sun: "#FFD95E",
-  /** Divisores decorativos entre linhas de lista. Contraste 1,3:1 com surfacePage: não serve como borda de controle. */
+  /** FIXO nos dois temas. Texto e glifo sobre lavender e sobre sun: 7,0:1 e 12,3:1, iguais no claro e no escuro, porque as duas cores de acento não mudam. É o princípio 5 do design system depois do tema escuro. */
+  onAccent: "#1E1A33",
+  /** FIXO nos dois temas. Degradê da capa da comunidade e véu atrás de janela e de mídia ampliada. Não acompanha o tema porque o que ele escurece é uma foto, e foto não tem tema. */
+  veu: "#1E1A33",
+  /** Material translúcido com desfoque: barra lateral e botões sobre a capa. Com prefers-reduced-transparency vira sólido (campo solido). Fora da tabela de contraste de propósito: translúcido não tem razão medível. */
+  vidro: "rgb(255 255 255 / 0.72)",
+  /** O mesmo material na cor da página: barra de abas fixa da comunidade e barra do campo da Cabine. Com prefers-reduced-transparency vira sólido. */
+  vidroPage: "rgb(241 238 255 / 0.78)",
+  /** Divisores decorativos entre linhas de lista e contorno do campo da Cabine. 1,3:1 contra surfacePage no claro e 1,4:1 no escuro: não serve como borda de controle sozinho. */
   line: "#D4CEF2",
-  /** Mensagens de erro, ação destrutiva (excluir conta, remover, sair). 6,6:1 sobre paper. Sempre acompanhado de ícone ou texto, nunca só a cor. */
+  /** Mensagem de erro e ação destrutiva. 6,6:1 sobre paper no claro e 6,3:1 no escuro. Sempre com ícone ou texto, nunca só a cor. Texto SOBRE error é paper, e isso funciona nos dois temas por inversão: 6,6:1 e 6,3:1. */
   error: "#B42318",
-  /** Confirmação de ação concluída (tópico criado, resposta enviada). 6,4:1 sobre paper. */
+  /** Confirmação de ação concluída. 6,5:1 sobre paper no claro e 8,7:1 no escuro. */
   success: "#146C43",
+  /** Fundo do balão da Dica. No escuro não é paper: a dica flutua sobre qualquer superfície, então precisa de um fundo próprio que não se confunda com nenhuma delas, mais o filete interno de 8% de branco. */
+  dica: "#1E1A33",
+  /** Texto da Dica, e o título dela quando tem. 16,8:1 no claro e 10,4:1 no escuro. */
+  onDica: "#FFFFFF",
+  /** Texto da Dica quando ela tem título: o título fica em onDica e o corpo recua para cá. 10,6:1 no claro e 7,3:1 no escuro. */
+  onDicaMuted: "#CFC9EE",
 } as const;
 
 export type ColorName = keyof typeof color;
@@ -65,18 +95,55 @@ export const fundoDePerfil = {
 export type FundoDePerfil = keyof typeof fundoDePerfil;
 
 /**
- * As mesmas 21 cores no tema escuro — **ainda não decidido**.
+ * As mesmas 36 cores no tema escuro — decidido.
  *
  * Mapa vazio enquanto ninguém preencheu o campo `dark` no JSON, e por isso
  * o tipo é `Record`, não um objeto literal: o teste de contraste olha o
  * tamanho para saber se tem o que medir, em vez de o `typecheck` quebrar no
  * dia em que alguém decidir.
  *
- * O gerador só aceita 0 ou 21 — tema pela metade deixa a cor
+ * O gerador só aceita 0 ou 36 — tema pela metade deixa a cor
  * esquecida com o valor claro, e vira texto claro sobre fundo claro num canto
  * que ninguém abre.
  */
-export const colorDark: Record<string, string> = {};
+export const colorDark: Record<string, string> = {
+  ink: "#F3F1FF",
+  inkMuted: "#A9A3C9",
+  paper: "#1A1729",
+  surfacePage: "#0E0C18",
+  surfaceNeutral: "#221F33",
+  surfaceOwn: "#332D55",
+  fillPrimary: "#F3F1FF",
+  onPrimary: "#1E1A33",
+  fillGray: "#2A2545",
+  destaque: "#2B2550",
+  onDestaque: "#F3F1FF",
+  onDestaqueMuted: "#CFC9EE",
+  destaqueLine: "#463F70",
+  avatar: "#3A3456",
+  onAvatar: "#F3F1FF",
+  lavender: "#A69CFB",
+  lavenderSoft: "#2A2545",
+  sun: "#FFD95E",
+  onAccent: "#1E1A33",
+  veu: "#1E1A33",
+  vidro: "rgb(26 23 41 / 0.72)",
+  vidroPage: "rgb(14 12 24 / 0.78)",
+  line: "#2F2A47",
+  error: "#F97066",
+  success: "#47CD89",
+  dica: "#3A3456",
+  onDica: "#F3F1FF",
+  onDicaMuted: "#CFC9EE",
+  fundoLavanda: "#0E0C18",
+  fundoBranco: "#101012",
+  fundoVerde: "#0A1510",
+  fundoAzul: "#0A1120",
+  fundoVermelho: "#1A0B0E",
+  fundoRoxo: "#140B1C",
+  fundoAmarelo: "#161208",
+  fundoPreto: "#000000",
+};
 
 /** Escala tipográfica. Uma família só: Bricolage Grotesque. */
 export const typography = {
@@ -275,6 +342,22 @@ export const size = {
   postThumb: "120px",
 } as const;
 
+/**
+ * As sombras do sistema. Não são elevação — o princípio 4 segue de pé.
+ *
+ * `haloBusca` é o anel de foco da busca preenchida, que não tem contorno;
+ * `anelProprio` e `fileteDestaque` são os segundos sinais que o tema escuro
+ * exige, onde a cor sozinha ficou sutil demais para carregar significado.
+ */
+export const shadow = {
+  /** Foco da busca preenchida, que não tem contorno. Halo e não outline porque o contorno de 3 px cai no <input> retangular dentro da pílula e aparece como um retângulo cortando o desenho — o mesmo motivo de .hub-campo-busca já existir. */
+  haloBusca: "0 0 0 3px rgb(166 156 251 / 0.45)",
+  /** No escuro, o segundo sinal da SUA contribuição além da cor de fundo. surfaceOwn e surfaceNeutral ficam a 1,2:1 um do outro, que é separação sutil de propósito — e sutil sozinho não é sinal. */
+  anelProprio: "inset 0 0 0 1px rgb(166 156 251 / 0.4)",
+  /** No escuro, o filete de 2 px no topo do cartão de destaque. Ele separa o cartão de surfacePage, que no claro era contraste de sobra e no escuro são 2,3:1. */
+  fileteDestaque: "inset 0 2px 0 var(--c-sun)",
+} as const;
+
 export const fontFamily =
   '"Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif' as const;
 
@@ -287,18 +370,35 @@ export const fontFamily =
 export const contrastPairs = [
   { foreground: "ink", background: "surfacePage", expected: 14.7, usage: "qualquer-texto" },
   { foreground: "ink", background: "paper", expected: 16.8, usage: "qualquer-texto" },
-  { foreground: "ink", background: "lavender", expected: 7, usage: "qualquer-texto" },
-  { foreground: "ink", background: "sun", expected: 12.3, usage: "qualquer-texto" },
-  { foreground: "inkMuted", background: "surfacePage", expected: 6.6, usage: "qualquer-texto" },
   { foreground: "ink", background: "surfaceNeutral", expected: 15.2, usage: "qualquer-texto" },
-  { foreground: "inkMuted", background: "surfaceNeutral", expected: 6.8, usage: "qualquer-texto" },
+  { foreground: "ink", background: "surfaceOwn", expected: 14.7, usage: "qualquer-texto" },
   { foreground: "ink", background: "lavenderSoft", expected: 13, usage: "qualquer-texto" },
-  { foreground: "inkMutedOnDark", background: "ink", expected: 10.6, usage: "qualquer-texto" },
+  { foreground: "ink", background: "fillGray", expected: 13.6, usage: "qualquer-texto" },
+  { foreground: "inkMuted", background: "surfacePage", expected: 6.6, usage: "qualquer-texto" },
+  { foreground: "inkMuted", background: "paper", expected: 7.5, usage: "qualquer-texto" },
+  { foreground: "inkMuted", background: "surfaceNeutral", expected: 6.8, usage: "qualquer-texto" },
+  { foreground: "inkMuted", background: "surfaceOwn", expected: 6.6, usage: "qualquer-texto" },
+  { foreground: "inkMuted", background: "fillGray", expected: 6.1, usage: "qualquer-texto" },
+  { foreground: "onAccent", background: "lavender", expected: 7, usage: "qualquer-texto" },
+  { foreground: "onAccent", background: "sun", expected: 12.3, usage: "qualquer-texto" },
+  { foreground: "onPrimary", background: "fillPrimary", expected: 16.8, usage: "qualquer-texto" },
+  { foreground: "onDestaque", background: "destaque", expected: 16.8, usage: "qualquer-texto" },
+  {
+    foreground: "onDestaqueMuted",
+    background: "destaque",
+    expected: 10.6,
+    usage: "qualquer-texto",
+  },
+  { foreground: "onAvatar", background: "avatar", expected: 16.8, usage: "qualquer-texto" },
+  { foreground: "onDica", background: "dica", expected: 16.8, usage: "qualquer-texto" },
+  { foreground: "onDicaMuted", background: "dica", expected: 10.6, usage: "qualquer-texto" },
+  { foreground: "paper", background: "error", expected: 6.6, usage: "qualquer-texto" },
   { foreground: "error", background: "paper", expected: 6.6, usage: "qualquer-texto" },
   { foreground: "success", background: "paper", expected: 6.4, usage: "qualquer-texto" },
-  { foreground: "inkMuted", background: "lavender", expected: 3.1, usage: "texto-grande" },
-  { foreground: "paper", background: "lavender", expected: 2.4, usage: "proibido" },
+  { foreground: "surfaceNeutral", background: "paper", expected: 1.1, usage: "superficie-sutil" },
+  { foreground: "surfaceOwn", background: "paper", expected: 1.1, usage: "superficie-sutil" },
+  { foreground: "paper", background: "surfacePage", expected: 1.1, usage: "superficie-sutil" },
+  { foreground: "destaqueLine", background: "destaque", expected: 1.4, usage: "superficie-sutil" },
+  { foreground: "line", background: "surfacePage", expected: 1.3, usage: "superficie-sutil" },
   { foreground: "lavender", background: "surfacePage", expected: 2.1, usage: "nao-e-sinal-unico" },
-  { foreground: "surfaceNeutral", background: "paper", expected: 1.1, usage: "nao-e-sinal-unico" },
-  { foreground: "inkLine", background: "ink", expected: 1.4, usage: "nao-e-sinal-unico" },
 ] as const;

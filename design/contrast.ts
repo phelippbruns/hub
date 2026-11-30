@@ -3,7 +3,12 @@
  *
  * O design system traz uma tabela de pares permitidos, com o contraste de cada
  * um. Aqui a tabela vira código, para o teste conferir que os valores batem e
- * que nenhum par proibido escapa.
+ * que nenhum par reprovado escapa — **nos dois temas**.
+ *
+ * A entrada é sempre hex de 6 dígitos, porque a medida fatia a string. Token
+ * translúcido (`vidro`, `vidroPage`) fica fora da tabela por isso e por um
+ * motivo melhor: contraste de um fundo a 72% depende do que passa por baixo,
+ * e não é número que se publique.
  */
 import { color, colorDark, contrastPairs, fundoDePerfil, type ColorName } from "./tokens";
 
@@ -35,9 +40,25 @@ export type Usage =
   | "qualquer-texto"
   /** Só texto de 24 px ou mais: passa no AA de texto grande (3:1). */
   | "texto-grande"
-  /** Reprovado como texto. */
-  | "proibido"
-  /** Não pode ser o único sinal de estado. */
+  /**
+   * Superfície sobre superfície, sutil de propósito — teto de 3:1 **nos dois
+   * temas**.
+   *
+   * A separação entre a sua contribuição e a dos outros é de 1,1:1, e é assim
+   * que se quer: a lista é uma conversa, não uma planilha. Um tema escuro que
+   * a tornasse contrastante transformaria a lista numa grade listrada, e nada
+   * reclamaria sem este teto.
+   */
+  | "superficie-sutil"
+  /**
+   * Preenchimento contra a página, que não pode ser o único sinal de estado —
+   * teto **só no claro**.
+   *
+   * `lavender` contra `surfacePage` dá 2,1:1 no claro e 8,1:1 no escuro, e o
+   * escuro está certo: lá o chip selecionado salta. O que a regra exige é um
+   * segundo sinal além da cor (o ✓ do chip), e isso é regra de desenho, não
+   * medida — por isso o teto não viaja para o escuro.
+   */
   | "nao-e-sinal-unico";
 
 export type Pair = {
@@ -74,11 +95,10 @@ export function ratioFor(pair: Pick<Pair, "foreground" | "background">): number 
  * dezesseis medidas à mão antes de ver a primeira tela, e número declarado à
  * mão é exatamente o que este arquivo existe para não ter.
  *
- * Inclusive os pares `proibido` e `nao-e-sinal-unico`: lá o limite é um
- * **teto**, não um piso. `surfacePage` e `surfaceNeutral` se distinguem por
- * 1,1:1 de propósito — é separação sutil entre o cartão da pessoa e o das
- * outras. Um escuro que as tornasse contrastantes transformaria a lista de
- * contribuições numa grade listrada, e nada reclamaria sem este teto.
+ * Nos pares `superficie-sutil` o limite é um **teto**, não um piso, e ele
+ * viaja para o escuro: separação sutil que virasse contrastante faria da
+ * lista de contribuições uma grade listrada. Em `nao-e-sinal-unico` o teto
+ * fica no claro, e o tipo `Usage` explica por quê.
  */
 export function ratioNoEscuro(pair: Pick<Pair, "foreground" | "background">): number {
   const frente = colorDark[pair.foreground];

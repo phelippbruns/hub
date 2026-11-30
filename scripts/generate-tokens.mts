@@ -21,7 +21,31 @@ import { format, resolveConfig } from "prettier";
  * Só cor tem tema. Tipografia, espaçamento, raio e as 44 medidas não mudam
  * entre claro e escuro: uma troca de design muda o `value` delas.
  */
-type ColorToken = { name: string; value: string; dark: string; usage: string };
+type ColorToken = {
+  name: string;
+  value: string;
+  dark: string;
+  /**
+   * O valor opaco de um material translúcido, quando a pessoa pediu menos
+   * transparência no sistema (`prefers-reduced-transparency`).
+   *
+   * Só `vidro` e `vidroPage` têm. Quem não tem não é material: é cor, e cor
+   * não fica mais ou menos transparente.
+   */
+  solido?: { value: string; dark: string };
+  usage: string;
+};
+
+/**
+ * Sombra do design system — e são duas, nenhuma de elevação.
+ *
+ * O princípio 4 continua: "plano, sem sombra". Estas são **anel de foco** e
+ * **segundo sinal de estado**, que é outra coisa. Elas moram no JSON porque
+ * `design/tokens.test.ts` proíbe `rgb()` em `design/` e `app/`, e o CSS
+ * gerado é o único arquivo isento — escrevê-las à mão exigiria abrir uma
+ * exceção no teste, e exceção de teste é porta que fica aberta.
+ */
+type ShadowToken = { name: string; value: string; usage: string };
 type TypeStyle = {
   name: string;
   fontSize: string;
@@ -51,6 +75,8 @@ type TokensFile = {
   radius: { tokens: SizeToken[] };
   /** Medidas de controle: ícone, marca, avatar, miniatura, interruptor. */
   size: { tokens: SizeToken[] };
+  /** Anel de foco da busca e segundo sinal da sua contribuição no escuro. */
+  shadow: { nota?: string; tokens: ShadowToken[] };
   /**
    * A tabela de pares de contraste do design system.
    *
@@ -70,6 +96,7 @@ const styles = tokens.type.groups.flatMap((group) => group.styles);
 const spacing = tokens.spacing.tokens;
 const radii = tokens.radius.tokens;
 const sizes = tokens.size.tokens;
+const sombras = tokens.shadow.tokens;
 const sans = tokens.type.families.sans;
 const pares = tokens.contrast.pairs;
 
@@ -111,6 +138,16 @@ if (semCampoEscuro.length > 0) {
 
 const escuros = cores.filter((c) => c.dark.trim() !== "");
 const temEscuro = escuros.length > 0;
+
+/**
+ * Os materiais translúcidos, que são os únicos com valor sólido de reserva.
+ *
+ * Eles ficam **fora da tabela de contraste** de propósito: um fundo a 72% de
+ * opacidade não tem razão de contraste medível — ela depende do que passa por
+ * baixo. O que garante a legibilidade ali é o texto ser \`ink\`, que passa
+ * sobre as duas superfícies possíveis.
+ */
+const materiais = cores.filter((c) => c.solido);
 
 if (temEscuro && escuros.length !== cores.length) {
   const faltam = cores.filter((c) => c.dark.trim() === "").map((c) => c.name);
@@ -209,6 +246,17 @@ export const size = {
 ${sizes.map((s) => `  /** ${s.usage} */\n  ${s.name}: "${s.value}",`).join("\n")}
 } as const;
 
+/**
+ * As sombras do sistema. Não são elevação — o princípio 4 segue de pé.
+ *
+ * \`haloBusca\` é o anel de foco da busca preenchida, que não tem contorno;
+ * \`anelProprio\` e \`fileteDestaque\` são os segundos sinais que o tema escuro
+ * exige, onde a cor sozinha ficou sutil demais para carregar significado.
+ */
+export const shadow = {
+${sombras.map((s) => `  /** ${s.usage} */\n  ${s.name}: "${s.value}",`).join("\n")}
+} as const;
+
 export const fontFamily = ${JSON.stringify(sans)} as const;
 
 /**
@@ -231,22 +279,103 @@ ${pares
 
 const css = `${header("css")}
 
+/* ------------------------------------------------------------------- paleta
+
+   **A cor mora em \`--c-<nome>\`, e o \`@theme\` só aponta para ela.**
+
+   É a indireção que faz um utilitário servir aos dois temas. \`.bg-ink\` sai
+   compilado como \`background-color: var(--c-ink)\`, e trocar \`--c-ink\` no
+   \`<html>\` re-veste o Hub inteiro sem recompilar nada.
+
+   Por isso o bloco das cores é \`@theme inline\`, e os outros não. Sem
+   \`inline\`, o Tailwind guardaria \`--color-ink\` em \`:root\` apontando para
+   \`--c-ink\` — o que também funcionaria hoje, porque \`html.escuro\` e
+   \`:root\` são o mesmo elemento, e deixaria de funcionar no dia em que
+   alguém quisesse um pedaço da tela com tema próprio. Com \`inline\` a
+   variável \`--color-*\` **não existe**: quem escrever \`var(--color-ink)\`
+   recebe nada, e é por isso que \`design/tokens.test.ts\` reprova esse uso.
+
+   Tipografia, espaçamento, raio e as medidas não têm tema: uma troca de
+   design muda o \`value\` delas, nos dois temas ao mesmo tempo.
+
+   \`color-scheme\` não é enfeite — é o que pinta a barra de rolagem, o
+   \`<input type=date>\` e o \`<select>\` do navegador no tom certo. Ele mora
+   aqui, por tema, e não no \`app/globals.css\`: lá ele ficaria fixo em
+   \`light\` e a tela escura teria controles nativos claros no meio dela. */
+
+:root {
+  color-scheme: light;
+
+${cores.map((c) => `  --c-${c.name}: ${c.value};`).join("\n")}
+
+  /* As sombras ficam aqui, e **não** no \`@theme\`, porque o Tailwind só emite
+     um token de tema quando alguma utilidade o usa — as três são escritas em
+     regra de CSS à mão, nenhuma utilidade as referencia, e dentro do \`@theme\`
+     elas eram descartadas na compilação. Medido em 30 de novembro de 2026: o
+     \`--shadow-haloBusca\` não aparecia no CSS compilado, e um \`box-shadow\`
+     com valor vazio é descartado pelo navegador sem erro nenhum. */
+${sombras.map((s) => `  --s-${s.name}: ${s.value};`).join("\n")}
+}
+${
+  temEscuro
+    ? `
+/* O escuro é a classe \`escuro\` no \`<html>\`, resolvida antes da primeira
+   pintura por um script no \`<head>\` — senão a tela pisca branca e escurece
+   depois, em toda navegação.
+
+   **Sem \`prefers-color-scheme\` aqui.** O gatilho do sistema é a escolha
+   padrão de quem nunca vai procurar interruptor, e ele entra junto com o
+   interruptor, não antes: enquanto algum componente ainda disser
+   \`bg-ink text-paper\`, acender o escuro pelo sistema entrega texto claro
+   sobre fundo claro a quem configurou o computador no escuro e nunca pediu
+   nada ao Hub. Até lá, o tema se vê colando a classe pelo inspetor. */
+
+html.escuro {
+  color-scheme: dark;
+
+${cores.map((c) => `  --c-${c.name}: ${c.dark};`).join("\n")}
+}
+`
+    : ""
+}${
+  materiais.length > 0
+    ? `
+/* Quem pediu menos transparência no sistema recebe o material opaco.
+
+   É preferência de acessibilidade, não de gosto: desfoque atrás de texto
+   atrapalha quem tem baixa visão, e o sistema já sabe disso — o Hub só
+   precisa obedecer. A cor sólida é a mesma superfície sem a translucidez,
+   então nada muda de lugar. */
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+${materiais.map((c) => `    --c-${c.name}: ${c.solido!.value};`).join("\n")}
+  }
+${
+  temEscuro
+    ? `
+  html.escuro {
+${materiais.map((c) => `    --c-${c.name}: ${c.solido!.dark};`).join("\n")}
+  }
+`
+    : ""
+}}
+`
+    : ""
+}
 @theme {
   /* \`initial\` apaga a escala padrão do Tailwind. Sobram só os tokens do Hub,
      então \`bg-red-500\` ou \`p-7\` simplesmente não existem: a regra "nenhuma cor
-     ou tamanho fora dos tokens" passa a ser impossível de quebrar por descuido. */
+     ou tamanho fora dos tokens" passa a ser impossível de quebrar por descuido.
+
+     O reset das cores vem **neste** bloco, antes do \`@theme inline\` logo
+     abaixo. Invertida a ordem, \`--color-*: initial\` apagaria os 29 mapeamentos
+     que o outro bloco acabou de declarar. */
   --color-*: initial;
   --text-*: initial;
   --spacing-*: initial;
   --radius-*: initial;
   --font-*: initial;
-
-  --color-transparent: transparent;
-  --color-current: currentColor;
-
-${colors.map((c) => `  --color-${c.name}: ${c.value};`).join("\n")}
-
-${fundos.map((c) => `  --color-${c.name}: ${c.value};`).join("\n")}
 
 ${styles
   .map((s) =>
@@ -269,55 +398,14 @@ ${radii.map((r) => `  --radius-${shortName(r.name)}: ${r.value};`).join("\n")}
 
   --font-sans: var(--hub-font-sans), ${sans};
 }
-${
-  temEscuro
-    ? `
-/* ------------------------------------------------------------------ escuro
 
-   **Fora do \`@theme\`, e sem \`@layer\`, de propósito.**
+@theme inline {
+  --color-transparent: transparent;
+  --color-current: currentColor;
 
-   O \`@theme\` do Tailwind não é condicional: ele sai compilado dentro de
-   \`@layer theme { :root, :host { … } }\`, e não aceita um seletor como
-   \`[data-theme="dark"]\`. Então o escuro é CSS comum.
-
-   E **sem layer** porque declaração não-layered vence qualquer layer por
-   regra de cascata, independente da ordem do arquivo. Dentro de um
-   \`@layer\` qualquer, isto perderia para o \`@theme\` em metade dos casos e
-   funcionaria na outra metade — que é o pior dos dois mundos.
-
-   Nenhuma utilidade do Tailwind guarda valor: todas resolvem por \`var()\`
-   (\`.bg-ink{background-color:var(--color-ink)}\`). Trocar as 21 custom
-   properties aqui re-veste o Hub inteiro.
-
-   Dois gatilhos, e os dois importam: \`prefers-color-scheme\` atende quem
-   configurou o sistema e nunca vai procurar interruptor, e
-   \`[data-theme]\` atende a escolha explícita — que é o que permite as duas
-   coisas que o sistema sozinho não dá: alguém discordar do sistema, e as
-   páginas de referência mostrarem os dois temas lado a lado.
-
-   \`color-scheme: dark\` não é enfeite: \`app/globals.css\` fixa \`light\`, e
-   sem isto a barra de rolagem, o \`<input type=date>\` e o \`<select>\`
-   continuam claros no meio da tela escura. */
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-
-${escuros.map((c) => `  --color-${c.name}: ${c.dark};`).join("\n")}
+${cores.map((c) => `  --color-${c.name}: var(--c-${c.name});`).join("\n")}
 }
-
-@media (prefers-color-scheme: dark) {
-  /* \`:not([data-theme="light"])\` é o que deixa alguém escolher claro mesmo
-     com o sistema no escuro. Sem isto, a preferência do sistema venceria a
-     escolha da pessoa, e o interruptor só funcionaria num sentido. */
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-
-${escuros.map((c) => `    --color-${c.name}: ${c.dark};`).join("\n")}
-  }
-}
-`
-    : ""
-}`;
+`;
 
 // -------------------------------------------------------------- index.html
 
@@ -432,7 +520,7 @@ const esc = (texto: string) =>
 const permitido: Record<string, string> = {
   "qualquer-texto": "Qualquer texto",
   "texto-grande": "Só texto de 24 px ou mais",
-  proibido: "Proibido como texto",
+  "superficie-sutil": "Superfície sobre superfície, sutil nos dois temas",
   "nao-e-sinal-unico": "Não pode ser o único sinal de estado",
 };
 
@@ -553,6 +641,10 @@ ${radii.map((r) => `        --${r.name}: ${r.value};`).join("\n")}
         background: var(--paper);
         border-radius: var(--radiusSm);
         overflow: hidden;
+      }
+      .par-de-tema {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
       }
       .amostra {
         height: 72px;
@@ -730,9 +822,17 @@ ${radii.map((r) => `        --${r.name}: ${r.value};`).join("\n")}
 ${colors
   .map(
     (c) => `          <article class="cor">
-            <div class="amostra" style="background: var(--${c.name})"></div>
+            <div class="par-de-tema">
+              <div class="amostra" style="background: ${c.value}" title="Claro"></div>
+              <div class="amostra" style="background: ${c.dark || c.value}" title="Escuro"></div>
+            </div>
             <div class="texto">
-              <p class="nome"><span>${c.name}</span><span class="hex">${c.value}</span></p>
+              <p class="nome">
+                <span>${c.name}</span
+                ><span class="hex"
+                  >${c.value}${c.dark && c.dark !== c.value ? ` · ${c.dark}` : ""}</span
+                >
+              </p>
               <p class="uso">${esc(c.usage)}</p>
             </div>
           </article>`,
@@ -750,9 +850,17 @@ ${colors
 ${fundos
   .map(
     (c) => `          <article class="cor">
-            <div class="amostra" style="background: var(--${c.name})"></div>
+            <div class="par-de-tema">
+              <div class="amostra" style="background: ${c.value}" title="Claro"></div>
+              <div class="amostra" style="background: ${c.dark || c.value}" title="Escuro"></div>
+            </div>
             <div class="texto">
-              <p class="nome"><span>${c.name}</span><span class="hex">${c.value}</span></p>
+              <p class="nome">
+                <span>${c.name}</span
+                ><span class="hex"
+                  >${c.value}${c.dark && c.dark !== c.value ? ` · ${c.dark}` : ""}</span
+                >
+              </p>
               <p class="uso">${esc(c.usage)}</p>
             </div>
           </article>`,
