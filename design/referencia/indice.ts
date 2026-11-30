@@ -44,6 +44,7 @@ export function montarIndice(
       .map(
         (t) => `      <figure>
         <a href="retratos/${t.id}.png"><img src="retratos/${t.id}.png" alt="${esc(t.titulo)}" loading="lazy" /></a>
+        <a class="escuro" href="retratos/${t.id}-escuro.png">ver no escuro</a>
         <figcaption>
           <b>${esc(t.titulo)}</b>
           <code>${esc(t.rota)}</code>
@@ -97,6 +98,16 @@ ${cartoes}
   figcaption span { color: #555; }
   figcaption .arq { font-family: ui-monospace, monospace; font-size: 11px; color: #8a86a8; }
   figcaption .html { font-size: 12px; font-weight: 600; }
+  /* O link do escuro fica sobre o retrato, no canto, e só aparece no hover:
+     ele é um atalho, não uma legenda — a legenda já tem quatro linhas. */
+  figure { position: relative; }
+  figure .escuro {
+    position: absolute; top: 8px; right: 8px; opacity: 0;
+    background: #1E1A33; color: #fff; border-radius: 999px;
+    padding: 4px 10px; font-size: 11px; font-weight: 600; text-decoration: none;
+    transition: opacity 120ms ease;
+  }
+  figure:hover .escuro, figure .escuro:focus-visible { opacity: 1; }
   table { border-collapse: collapse; width: 100%; font-size: 13px; }
   th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eee; vertical-align: top; }
   th { background: #f2f0fb; }

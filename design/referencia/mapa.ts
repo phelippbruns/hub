@@ -113,7 +113,9 @@ export function mapaEmMarkdown(mapa: Mapa): string {
     for (const tela of daArea) {
       linhas.push(`### ${tela.titulo}`);
       linhas.push("");
-      linhas.push(`- **retrato:** \`retratos/${tela.id}.png\``);
+      linhas.push(
+        `- **retrato:** \`retratos/${tela.id}.png\` · escuro: \`retratos/${tela.id}-escuro.png\``,
+      );
       linhas.push(`- **rota:** \`${tela.rota}\``);
       linhas.push(`- **desenha em:** \`${tela.origem}\``);
       linhas.push(`- **layouts:** ${tela.layouts.map((l) => `\`${l}\``).join(" → ")}`);

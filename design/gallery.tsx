@@ -104,7 +104,7 @@ import {
   PlaceIcon,
   WarningIcon,
 } from "./icons";
-import { color, radius, spacing, typography } from "./tokens";
+import { color, colorDark, colorUsage, radius, spacing, typography } from "./tokens";
 import { ENQUADRAMENTO_PADRAO, QUADRO_DA_CAPA } from "@/lib/midia/enquadramento";
 
 /**
@@ -499,16 +499,34 @@ export function DesignGallery() {
 
       {/* ------------------------------------------------------------ tokens */}
       <Section title="Cores">
+        <p className="text-caption text-inkMuted">
+          Cada cor tem <b>dois valores</b>, claro e escuro, e a amostra mostra os dois lado a lado —
+          o claro à esquerda. Os valores vêm do <code>tokens.json</code> e são desenhados aqui com
+          estilo em linha de propósito: estas amostras <b>não acompanham</b> o tema do navegador,
+          senão metade delas desapareceria quando você trocasse o tema para comparar.
+        </p>
         <div className="grid grid-cols-3 gap-2">
           {Object.entries(color).map(([name, value]) => (
             <div key={name} className="bg-paper flex flex-col gap-1 rounded-sm p-2">
               <span
                 aria-hidden="true"
-                className="h-avatarMd border-line w-full rounded-sm border-2"
-                style={{ backgroundColor: value }}
-              />
+                className="h-avatarMd border-line grid w-full grid-cols-2 overflow-hidden rounded-sm border-2"
+              >
+                <span style={{ backgroundColor: value }} />
+                <span style={{ backgroundColor: colorDark[name] ?? value }} />
+              </span>
               <span className="text-bodyStrong text-ink">{name}</span>
-              <span className="text-caption text-inkMuted">{value}</span>
+              <span className="text-caption text-inkMuted">
+                {value}
+                {colorDark[name] && colorDark[name] !== value ? ` · ${colorDark[name]}` : ""}
+              </span>
+              {/*
+                A frase que explica o papel vem do próprio `tokens.json`, pelo
+                `usage`. Escrita aqui à mão, ela seria a terceira cópia — JSON,
+                documento gerado e galeria — e a que ninguém lembraria de
+                atualizar.
+              */}
+              <span className="text-caption text-inkMuted">{colorUsage[name] ?? ""}</span>
             </div>
           ))}
         </div>

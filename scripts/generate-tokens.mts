@@ -249,6 +249,21 @@ ${fundos.map((c) => `  /** ${c.usage} */\n  ${c.name}: "${c.value}",`).join("\n"
 export type FundoDePerfil = keyof typeof fundoDePerfil;
 
 /**
+ * O que cada cor significa, em uma frase — a mesma \`usage\` do \`tokens.json\`.
+ *
+ * Existe porque a galeria \`/design\` mostra a frase ao lado da amostra, e ela
+ * precisa da frase **em tempo de execução**: o \`usage\` do JSON vira comentário
+ * JSDoc nos objetos acima, e comentário não existe depois da compilação.
+ *
+ * É export próprio, e não um campo dentro de \`color\`, para o empacotador
+ * poder descartá-lo nas telas que só querem o valor da cor — que são todas,
+ * menos a galeria.
+ */
+export const colorUsage: Record<string, string> = {
+${[...colors, ...fundos].map((c) => `  ${c.name}: ${JSON.stringify(c.usage)},`).join("\n")}
+};
+
+/**
  * As mesmas ${cores.length} cores no tema escuro — ${temEscuro ? "decidido" : "**ainda não decidido**"}.
  *
  * Mapa vazio enquanto ninguém preencheu o campo \`dark\` no JSON, e por isso

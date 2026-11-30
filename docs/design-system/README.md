@@ -31,9 +31,18 @@ Tópico ativo é o tópico com ao menos uma resposta nas últimas 24 horas. É e
 2. **Cada nível tem uma cor fixa, em toda a rede.** Comunidade é `lavender`, tópico é `ink`, e a marca do Hub é `sun`. A regra vale para marcas, chips selecionados e ícones de tipo. O cartão de Hot Topic não leva selo; quem o identifica é o título da seção.
 
    **`sun` é a ação principal de uma tela**: o Responder dentro do cartão de Hot Topic, a pílula do card atual no Paginador, o "Iniciar Jornada" do onboarding, o Seguir no perfil, e a marca `{` do Hub. Uma por tela — duas competiriam, e aí nenhuma seria a principal.
-3. **Ícone de tipo, nome natural.** `{` é a marca do Hub, `#` marca comunidade, `*` marca tópico, cada um na cor do seu nível. **Os três são traçado, não letra**: letra depende das métricas que cada sistema lê da fonte, e foi por isso que a chave apareceu torta três vezes. A chave e a cerquilha vêm dos arquivos de logo em [logo/](logo/) — são o contorno real da Bricolage em peso 800, não uma imitação dele —, e cada uma traz junto a própria posição dentro do quadrado, inclusive o acerto óptico da chave, 7,5 de 1024 à esquerda do centro geométrico. O asterisco continua desenhado à mão, numa grade de 24: nenhum arquivo de logo o define. Os símbolos aparecem como ícones ao lado do nome, nunca dentro dele: "Música Eletrônica", não "#música eletrônica". Em listas, a comunidade aparece com uma miniatura da capa no lugar da marca #. Na página da comunidade, a marca # é o próprio botão de entrar e sair: contorno lavanda para visitante, preenchida em lavanda para membro.
+3. **Ícone de tipo, nome natural.** `{` é a marca do Hub, `#` marca comunidade, `*` marca tópico, cada um na cor do seu nível. **Os três são traçado, não letra**: letra depende das métricas que cada sistema lê da fonte, e foi por isso que a chave apareceu torta três vezes. A chave e a cerquilha vêm dos arquivos de logo em [logo/](logo/) — são o contorno real da Bricolage em peso 800, não uma imitação dele —, e cada uma traz junto a própria posição dentro do quadrado, inclusive o acerto óptico da chave, 7,5 de 1024 à esquerda do centro geométrico. O asterisco continua desenhado à mão, numa grade de 24: nenhum arquivo de logo o define. Os símbolos aparecem como ícones ao lado do nome, nunca dentro dele: "Música Eletrônica", não "#música eletrônica". Em listas, a comunidade aparece com uma miniatura da capa no lugar da marca #. Na página da comunidade, a marca # é o próprio botão de entrar e sair: lavanda para quem está de fora, `sun` para quem é membro.
+
+   **Em lista, entrar é uma cápsula com texto**, não a marca sozinha: dez quadrados lavanda em coluna não dizem o que fazem. Ela traz a marca traçada num disco e o rótulo ao lado — "Entrar" ou "Membro" —, e os dois estados se distinguem por **três sinais, nenhum deles só cor**: o texto muda, o disco passa de cheio a contornado, e `aria-pressed` carrega o estado. O amarelo **não** vai para a lista: seis comunidades de que você é membro numa lista de dez seriam seis amarelos, e aí o `sun` deixa de significar "olhe aqui".
 4. **Plano, sem sombra.** A hierarquia vem de cor de fundo e peso tipográfico.
-5. **Texto sobre cor é sempre `ink`,** exceto sobre `ink` e `error`, que levam `paper`.
+
+   **Três exceções, e nenhuma é elevação.** O tema escuro trouxe casos em que a cor sozinha deixou de carregar significado, e aí entra um filete — nunca uma sombra projetada. São o anel de foco da busca (`shadow.haloBusca`), o filete `sun` no topo do cartão de destaque e o anel lavanda da sua contribuição (`shadow.anelProprio`), mais o filete interno da Dica. Todos `inset` ou halo de foco, todos no `tokens.json`, e todos existem porque **sutil sozinho não é sinal**: no escuro, a sua contribuição e a dos outros ficam a 1,4:1, que é separação de propósito e não informação.
+
+5. **Texto sobre `lavender` e `sun` é sempre `onAccent`, nos dois temas.** E cada preenchimento tem o seu par: `onPrimary` sobre `fillPrimary`, `onDestaque` sobre `destaque`, `onAvatar` sobre `avatar`, `onVeu` sobre foto.
+
+   Ele era "texto sobre cor é sempre `ink`, exceto sobre `ink` e `error`, que levam `paper`". Com o tema escuro isso deixou de ser verdade e deixou de ser **dizível**: `ink` inverte e `lavender` não, então `ink` sobre `lavender` cairia de 7,0:1 para 2,0:1 — e nada reclamaria, porque o par estava escrito para a paleta clara.
+
+   `onAccent` é **fixo nos dois temas**, e é isso que mantém o princípio verdadeiro: 7,0:1 sobre `lavender` e 12,3:1 sobre `sun`, iguais no claro e no escuro, porque as duas cores de acento não mudam. `paper` sobre `error` continua valendo, e por inversão: 6,6:1 no claro e 6,3:1 no escuro.
 6. **A lista termina.** Toda lista do Início acaba com uma marca de fim.
 
 ## Voz
@@ -156,14 +165,36 @@ Resposta e abertura de tópico: 240 caracteres, com GIF ou 1 imagem. Imagem e GI
 
 Duas, e cada uma diz o que o elemento é.
 
-**1 px no que é campo**: `Input`, `TextField`, senha, código, a pílula de
-busca e o campo da Cabine. Campo é moldura de conteúdo — a 2 px a borda
-pesava mais que o texto dentro dela.
+**1 px no que é campo**: `Input`, `TextField`, senha, código e o campo da
+Cabine. Campo é moldura de conteúdo — a 2 px a borda pesava mais que o texto
+dentro dela.
 
-**2 px no que é corpo**: botão, chip, caixa de seleção, opção de rádio,
-marca de nível e o olho de seguir. Ali a borda não contorna nada: o botão
-secundário **é** a borda, e afiná-la o deixaria frágil ao lado do primário,
-que é cheio.
+**2 px no que é corpo**: botão, chip, caixa de seleção, opção de rádio e marca
+de nível. Ali a borda não contorna nada; ela **é** o corpo.
+
+### E uma terceira: sem borda nenhuma
+
+Desde 30 de novembro de 2026, três coisas perderam o contorno — e cada uma
+ganhou outra forma de dizer o que é:
+
+| O quê | Em vez da borda |
+| --- | --- |
+| A busca (`CampoDeBusca`) | Preenchimento `fillGray`, e halo lavanda no foco |
+| Botão secundário e filtro não selecionado | Preenchimento `fillGray` |
+| Barra lateral e barras fixas | Material `vidro`, translúcido com desfoque |
+
+**Mas campo de formulário mantém o contorno, e isso não é inconsistência.** É
+a WCAG 1.4.11: controle que **aceita ou recusa entrada** precisa de limite
+visível contra o fundo. A busca não recusa nada, não tem erro e não guarda
+valor — ela é navegação. `Input`, `TextField`, senha e código recusam, e por
+isso continuam com borda.
+
+Foi o que fez a busca da lista de Cabines mudar de componente: ela era um
+`Input`, e teria sido a única busca do Hub com caixa em volta.
+
+O botão secundário guarda uma **borda transparente** de 2 px. Não é resíduo:
+com `box-border` a borda entra na altura, e sem ela o secundário ficaria 4 px
+mais baixo que o primário — e os dois vivem lado a lado em toda confirmação.
 
 Não há token de espessura, e não precisa haver: são as duas classes
 nativas do Tailwind (`border` e `border-2`). Um valor no meio exigiria
@@ -351,6 +382,40 @@ sempre, e o Hub pararia de escurecer sozinho ao anoitecer.
 A escolha fica **só no navegador**, por decisão do PO em 30 de novembro de
 2026. Entrar pelo celular depois de escolher escuro no computador começa de
 novo em Sistema.
+
+## A Dica
+
+A explicação de uma função, no lugar em que ela aparece. Os textos, de onde
+cada um saiu e o que é dedução estão em [dicas.md](dicas.md); aqui ficam as
+regras de **quando** usar uma.
+
+1. **A dica explica; não substitui o rótulo.** Função que precisa de nome
+   visível ganha texto, não dica.
+2. **Até duas frases curtas**, cerca de 140 caracteres. **Título só quando ela
+   explica uma regra** — quando só nomeia a ação, o título vira enfeite.
+3. **Nunca guarda informação essencial.** Em botão de ação, no celular, ela só
+   abre com toque longo, e quase ninguém descobre o toque longo. Quando a
+   explicação é necessária, ela vem num **ⓘ**, que abre com um toque.
+4. **Nunca fica dentro de um link.** O cartão do Hot Topic é um link inteiro,
+   e botão dentro de âncora é HTML inválido — a explicação dele vai no título
+   da seção.
+
+**Uma por vez, e por construção:** existe um balão no documento inteiro,
+desenhado pelo `DicaProvider` no layout raiz. Com um balão por gatilho, "só
+uma visível" seria uma regra a cumprir.
+
+**Os quatro caminhos** (WCAG 1.4.13): mouse parado abre em 400 ms — ou na
+hora, se outra já estiver aberta; Tab abre no foco visível; toque longo de
+500 ms em botão de ação; e um toque no ⓘ. Fecha com Esc, ao sair com o mouse,
+ao rolar e ao tocar fora — **e o mouse pode entrar no balão** sem ela fechar,
+que é o que permite ler uma dica comprida.
+
+Duas coisas que o comportamento dela tem e que não são óbvias, as duas
+achadas medindo: rolar fecha o que o **mouse** abriu, e não o que o **teclado**
+abriu — com mouse a rolagem é a pessoa indo embora do alvo, com teclado ela
+**é** o alvo chegando; e `aria-describedby` só existe **enquanto a dica está
+aberta**, senão o leitor de tela anunciaria a explicação em todo foco e o
+controle passaria a ter duas frases em vez de um nome.
 
 ## Fora deste sistema por enquanto
 

@@ -21,6 +21,7 @@ import { Avatar } from "./avatar";
  */
 export function HotTopicCard({
   topic,
+  comunidade,
   opening,
   people,
   answers,
@@ -53,14 +54,34 @@ export function HotTopicCard({
   } | null;
   /** As primeiras caras de quem participou, para o rodapé. */
   rostos?: { nome: string; avatarUrl: string | null }[];
+  /**
+   * A comunidade de onde o destaque veio, para o cartão do Início.
+   *
+   * Fica de fora na página da comunidade: lá a informação é redundante e o
+   * rótulo ganharia uma repetição do nome que está na capa, dois dedos acima.
+   */
+  comunidade?: string;
   /** Ação extra à direita do rodapé, como seguir ou compartilhar. */
   action?: ReactNode;
 }) {
   return (
     <article className="hub-destaque bg-destaque text-onDestaque flex flex-col gap-2 rounded-md p-3">
-      {/* O rótulo em sun, dentro do cartão: é ele que diz o que este cartão
-          é, agora que não há título de seção acima. */}
-      <p className="text-label text-sun">DESTAQUE DO DIA</p>
+      {/*
+        O rótulo em sun, dentro do cartão: é ele que diz o que este cartão é,
+        agora que não há título de seção acima.
+
+        **E o nome da comunidade entra aqui, pequeno.** No Início o cartão vem
+        de uma comunidade qualquer entre as suas, então sem o nome ele não diz
+        de onde veio. Decisão do PO em 30 de novembro de 2026: ele fica em
+        `label`, não em `question` — o destaque do cartão é a pergunta, e dois
+        textos de 22 px disputariam o olho.
+
+        Na página da comunidade ele não vem: você já está nela.
+      */}
+      <p className="text-label text-sun">
+        DESTAQUE DO DIA
+        {comunidade ? <span className="text-onDestaqueMuted"> · {comunidade}</span> : null}
+      </p>
 
       <h3 className="text-question wrap-anywhere">{topic}</h3>
       <p className="text-body wrap-anywhere">{opening}</p>
