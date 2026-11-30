@@ -355,12 +355,14 @@ for (const tema of TEMAS) {
         */
         if (elemento.closest(".min-h-cover")) continue;
         /*
-          A faixa de controles do ajuste de imagem, pelo mesmo motivo e com um
-          defeito de verdade por baixo: o rótulo fica no alto da faixa, onde o
-          degradê do véu já é quase transparente, então sobre uma foto clara o
-          branco fica marginal. Está em docs/pendencias.md e é candidato ao
-          vidro dos controles de capa — não é regressão da camada de papel: a
-          classe era `text-paper`, com o mesmo valor branco.
+          A faixa de controles do ajuste de imagem, pelo mesmo motivo: o que
+          está atrás do rótulo é o degradê do véu, que é `background-image`, e
+          a subida de ancestrais não o vê.
+
+          Eu cheguei a registrar isto como defeito — o rótulo fica no alto da
+          faixa, onde o degradê já é quase transparente — e o PO conferiu na
+          tela em 30 de novembro de 2026: **está certo**. A exceção é da
+          medida, não da regra, e a pendência saiu da lista.
         */
         if (elemento.closest("[data-controles]")) continue;
 
