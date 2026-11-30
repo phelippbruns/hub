@@ -35,13 +35,23 @@ export const variants: Record<Variant, string> = {
   /** Botão só de ícone, em lavender. Texto e glifo em onAccent, fixo nos dois temas. */
   icon: "bg-lavender text-onAccent border-2 border-lavender size-control p-0",
   /**
-   * Sobre fundo escuro — hoje, só a capa da comunidade.
+   * Sobre a capa da comunidade — hoje, só o "Moderar".
    *
-   * O `secondary` é contorno em ink, que sobre a capa fica invisível. O
-   * `RoundIconButton` já resolvia isso com `bg-paper`; esta variante é a
-   * mesma ideia para um botão com texto.
+   * **Vidro**, como os botões redondos ao lado dele. Era `bg-paper`, e eu
+   * deixei passar quando os redondos viraram vidro: nos retratos do tema
+   * escuro ficou um par estranho — dois discos translúcidos e, na mesma
+   * capa, uma pílula opaca.
+   *
+   * E `paper` ali tinha um problema por baixo: no escuro ele é **escuro**,
+   * e a variante existe justamente para ser visível sobre uma foto que pode
+   * ser escura. O vidro resolve os dois casos, porque ele toma o tom do que
+   * está atrás.
+   *
+   * A borda transparente de 2 px fica pelo mesmo motivo do `secondary`: com
+   * `box-border` ela entra na altura, e sem ela o botão ficaria 4 px mais
+   * baixo que os irmãos.
    */
-  claro: "bg-paper text-ink border-2 border-paper",
+  claro: "bg-vidro text-ink border-2 border-transparent backdrop-blur-xl backdrop-saturate-150",
 };
 
 /**

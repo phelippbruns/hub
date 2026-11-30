@@ -97,6 +97,80 @@ export const fundoDePerfil = {
 export type FundoDePerfil = keyof typeof fundoDePerfil;
 
 /**
+ * O que cada cor significa, em uma frase — a mesma `usage` do `tokens.json`.
+ *
+ * Existe porque a galeria `/design` mostra a frase ao lado da amostra, e ela
+ * precisa da frase **em tempo de execução**: o `usage` do JSON vira comentário
+ * JSDoc nos objetos acima, e comentário não existe depois da compilação.
+ *
+ * É export próprio, e não um campo dentro de `color`, para o empacotador
+ * poder descartá-lo nas telas que só querem o valor da cor — que são todas,
+ * menos a galeria.
+ */
+export const colorUsage: Record<string, string> = {
+  ink: "Texto principal. 14,7:1 sobre surfacePage no claro e 17,4:1 no escuro; 16,8:1 e 15,7:1 sobre paper. Só texto e glifo: botão primário é fillPrimary, avatar sem foto é avatar, cartão de destaque é destaque.",
+  inkMuted:
+    "Texto secundário, metadados, glifos de canal (#) e tópico (*). 6,6:1 sobre surfacePage no claro e 8,1:1 no escuro; 7,5:1 e 7,3:1 sobre paper. Nunca sobre lavender nem sun — ali o texto é onAccent.",
+  paper:
+    "Superfície elevada: cartão, campo de formulário, painel do tópico, menu. No escuro recua para #1A1729 e continua 1,1:1 contra surfacePage — separação sutil nos dois temas.",
+  surfacePage:
+    "Fundo de página em todas as telas. No escuro é a base mais funda: tudo que importa fica acima dela.",
+  surfaceNeutral:
+    "Cartão da contribuição de OUTRA pessoa. 1,1:1 contra paper nos dois temas, de propósito: é separação sutil, e só funciona sobre paper — a tela do tópico é branca por isso.",
+  surfaceOwn:
+    "Cartão da SUA contribuição. No claro é igual a surfacePage, como sempre foi; no escuro ganha matiz lavanda para se diferenciar de surfaceNeutral, mais o anel de shadow.anelProprio como segundo sinal além da cor.",
+  fillPrimary:
+    "Preenchimento de ação: botão primário, aba e filtro selecionados, trilha de interruptor ligado, etapa concluída. No escuro inverte para claro — é o papel que `ink` cumpria e não podia continuar cumprindo.",
+  onPrimary: "Texto e ícone sobre fillPrimary. 16,8:1 no claro e 15,1:1 no escuro.",
+  fillGray:
+    "Preenchimento neutro sem contorno: campo de busca, botão secundário tingido, filtro NÃO selecionado. ink sobre ele dá 13,6:1 no claro e 13,0:1 no escuro.",
+  destaque:
+    "Cartão do Hot Topic e abertura do tópico. No escuro não vira preto: fica numa lavanda funda e ganha o filete de shadow.fileteDestaque no topo, senão se dissolveria em surfacePage.",
+  onDestaque: "Texto sobre destaque. 16,8:1 no claro e 12,7:1 no escuro.",
+  onDestaqueMuted:
+    'Texto secundário sobre destaque: "abriu este tópico" e a contagem. 10,6:1 no claro e 8,9:1 no escuro. Era inkMutedOnDark, cujo nome dizia o meio e não o papel.',
+  destaqueLine:
+    "Filete dentro do cartão de destaque, separando o rodapé. 1,4:1 contra destaque: é divisor decorativo, nunca borda de controle nem texto. Era inkLine.",
+  avatar:
+    "Fundo do avatar de iniciais, quando a pessoa não tem foto. Separado de fillPrimary porque no escuro um avatar claro viraria mancha: ele recua, enquanto o botão avança.",
+  onAvatar:
+    "Iniciais sobre avatar. 16,8:1 no claro e 10,4:1 no escuro. Dentro do cartão de destaque o avatar vira sun com onAccent, senão as iniciais somem no cartão escuro.",
+  lavender:
+    "Igual nos dois temas. Chip selecionado, botão de ícone, marca de comunidade, miniatura. Texto sobre ela é sempre onAccent. Contra surfacePage dá 2,1:1 no claro, então estado selecionado precisa de um segundo sinal além da cor (o ✓ do chip).",
+  lavenderSoft:
+    "Hover e espaço reservado de mídia. ink sobre ele dá 13,0:1 nos dois temas. É também o fundo do bloco de carregando, que no escuro não pode ser lavanda a 40% — acenderia a tela.",
+  sun: "Igual nos dois temas. Destaque do ciclo: selo Em destaque, botão Responder dentro do cartão de destaque, avatar dentro do destaque, aviso pendente. Um por tela. Texto sobre ela é onAccent.",
+  onAccent:
+    "FIXO nos dois temas. Texto e glifo sobre lavender e sobre sun: 7,0:1 e 12,3:1, iguais no claro e no escuro, porque as duas cores de acento não mudam. É o princípio 5 do design system depois do tema escuro.",
+  veu: "FIXO nos dois temas. Degradê da capa da comunidade e véu atrás de janela e de mídia ampliada. Não acompanha o tema porque o que ele escurece é uma foto, e foto não tem tema.",
+  onVeu:
+    "FIXO nos dois temas. Texto e contorno sobre foto: título da capa, selo sobre mídia, rótulo do controle deslizante no ajuste, título da janela de mídia ampliada. Companheiro de veu, e fixo pelo mesmo motivo — o que está por baixo é uma foto, e foto não tem tema. Era text-paper, que no escuro viraria texto escuro sobre a foto escurecida.",
+  vidro:
+    "Material translúcido com desfoque: barra lateral e botões sobre a capa. Com prefers-reduced-transparency vira sólido (campo solido). Fora da tabela de contraste de propósito: translúcido não tem razão medível.",
+  vidroPage:
+    "O mesmo material na cor da página: barra de abas fixa da comunidade e barra do campo da Cabine. Com prefers-reduced-transparency vira sólido.",
+  line: "Divisores decorativos entre linhas de lista e contorno do campo da Cabine. 1,3:1 contra surfacePage no claro e 1,4:1 no escuro: não serve como borda de controle sozinho.",
+  error:
+    "Mensagem de erro e ação destrutiva. 6,6:1 sobre paper no claro e 6,3:1 no escuro. Sempre com ícone ou texto, nunca só a cor. Texto SOBRE error é paper, e isso funciona nos dois temas por inversão: 6,6:1 e 6,3:1.",
+  success: "Confirmação de ação concluída. 6,5:1 sobre paper no claro e 8,7:1 no escuro.",
+  dica: "Fundo do balão da Dica. No escuro não é paper: a dica flutua sobre qualquer superfície, então precisa de um fundo próprio que não se confunda com nenhuma delas, mais o filete interno de 8% de branco.",
+  onDica: "Texto da Dica, e o título dela quando tem. 16,8:1 no claro e 10,4:1 no escuro.",
+  onDicaMuted:
+    "Texto da Dica quando ela tem título: o título fica em onDica e o corpo recua para cá. 10,6:1 no claro e 7,3:1 no escuro.",
+  fundoLavanda: "Padrão. O mesmo surfacePage do resto do Hub.",
+  fundoBranco:
+    "Com ele os cartões passam a usar surfacePage: cartão paper sobre fundo paper seria invisível.",
+  fundoVerde: "Fundo de perfil.",
+  fundoAzul: "Fundo de perfil.",
+  fundoVermelho: "Fundo de perfil.",
+  fundoRoxo: "Fundo de perfil.",
+  fundoAmarelo:
+    "Fundo de perfil. O cartão paper quase não se destaca sobre ele (1,08): quem separa os cartões é o espaço, não a borda.",
+  fundoPreto:
+    "O mais escuro que a paleta aceita: inkMuted ainda passa 4,5:1 (4,73), mas erro e sucesso não passariam.",
+};
+
+/**
  * As mesmas 37 cores no tema escuro — decidido.
  *
  * Mapa vazio enquanto ninguém preencheu o campo `dark` no JSON, e por isso

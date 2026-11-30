@@ -136,8 +136,26 @@ export default async function InicioPage() {
             })}
             className="block"
           >
+            {/*
+              **O `topic` é o nome do tópico, e não o da comunidade.**
+
+              Ele recebia `primeiro.comunidade.nome` — então o cartão mostrava
+              a comunidade em 22 px e **nunca mostrava o nome do tópico**.
+              Apareceu nos retratos do tema escuro, em 30 de novembro de 2026:
+              "Cinema de Quintal" em destaque, com a abertura embaixo e a
+              pergunta em lugar nenhum.
+
+              Não quebrava nada e não reprovava teste nenhum — a prop existe,
+              o tipo bate, e um nome de comunidade é um texto como outro
+              qualquer. O que denuncia é olhar a tela.
+
+              A comunidade continua aparecendo, em `label`, ao lado de
+              "DESTAQUE DO DIA": é a decisão do PO sobre não haver dois textos
+              de 22 px no mesmo cartão.
+            */}
             <HotTopicCard
-              topic={primeiro.comunidade.nome}
+              topic={primeiro.nome}
+              comunidade={primeiro.comunidade.nome}
               opening={primeiro.abertura}
               people={primeiro.pessoas}
               answers={primeiro.respostas}

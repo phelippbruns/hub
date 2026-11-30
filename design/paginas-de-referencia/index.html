@@ -20,6 +20,16 @@
   figcaption span { color: #555; }
   figcaption .arq { font-family: ui-monospace, monospace; font-size: 11px; color: #8a86a8; }
   figcaption .html { font-size: 12px; font-weight: 600; }
+  /* O link do escuro fica sobre o retrato, no canto, e só aparece no hover:
+     ele é um atalho, não uma legenda — a legenda já tem quatro linhas. */
+  figure { position: relative; }
+  figure .escuro {
+    position: absolute; top: 8px; right: 8px; opacity: 0;
+    background: #1E1A33; color: #fff; border-radius: 999px;
+    padding: 4px 10px; font-size: 11px; font-weight: 600; text-decoration: none;
+    transition: opacity 120ms ease;
+  }
+  figure:hover .escuro, figure .escuro:focus-visible { opacity: 1; }
   table { border-collapse: collapse; width: 100%; font-size: 13px; }
   th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eee; vertical-align: top; }
   th { background: #f2f0fb; }
@@ -31,8 +41,8 @@
 
 <h1>Páginas de referência do Hub</h1>
 <p class="intro">
-  41 telas do Hub, retratadas em 2026-11-29 do commit
-  <code>e9408b9</code>. Existe para servir de ponto de partida a quem for
+  41 telas do Hub, retratadas em 2026-11-30 do commit
+  <code>ce9a183</code>. Existe para servir de ponto de partida a quem for
   <b>aplicar modo escuro</b> ou <b>trocar o design</b>.
 </p>
 
@@ -56,6 +66,7 @@
     <div class="grade">
       <figure>
         <a href="retratos/abertura.png"><img src="retratos/abertura.png" alt="A porta do Hub" loading="lazy" /></a>
+        <a class="escuro" href="retratos/abertura-escuro.png">ver no escuro</a>
         <figcaption>
           <b>A porta do Hub</b>
           <code>/</code>
@@ -66,6 +77,7 @@
       </figure>
       <figure>
         <a href="retratos/entrar.png"><img src="retratos/entrar.png" alt="Entrar" loading="lazy" /></a>
+        <a class="escuro" href="retratos/entrar-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Entrar</b>
           <code>/entrar</code>
@@ -76,6 +88,7 @@
       </figure>
       <figure>
         <a href="retratos/criar-conta.png"><img src="retratos/criar-conta.png" alt="Criar conta" loading="lazy" /></a>
+        <a class="escuro" href="retratos/criar-conta-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Criar conta</b>
           <code>/criar-conta</code>
@@ -86,6 +99,7 @@
       </figure>
       <figure>
         <a href="retratos/criar-conta-preenchida.png"><img src="retratos/criar-conta-preenchida.png" alt="Criar conta, preenchida" loading="lazy" /></a>
+        <a class="escuro" href="retratos/criar-conta-preenchida-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Criar conta, preenchida</b>
           <code>/criar-conta</code>
@@ -96,6 +110,7 @@
       </figure>
       <figure>
         <a href="retratos/senha.png"><img src="retratos/senha.png" alt="Recuperar senha" loading="lazy" /></a>
+        <a class="escuro" href="retratos/senha-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Recuperar senha</b>
           <code>/senha</code>
@@ -106,6 +121,7 @@
       </figure>
       <figure>
         <a href="retratos/senha-codigo.png"><img src="retratos/senha-codigo.png" alt="Código de seis dígitos" loading="lazy" /></a>
+        <a class="escuro" href="retratos/senha-codigo-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Código de seis dígitos</b>
           <code>/senha/codigo?email=…</code>
@@ -116,6 +132,7 @@
       </figure>
       <figure>
         <a href="retratos/termos.png"><img src="retratos/termos.png" alt="Termos e privacidade" loading="lazy" /></a>
+        <a class="escuro" href="retratos/termos-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Termos e privacidade</b>
           <code>/termos</code>
@@ -130,6 +147,7 @@
     <div class="grade">
       <figure>
         <a href="retratos/boas-vindas-primeiro-card.png"><img src="retratos/boas-vindas-primeiro-card.png" alt="Apresentação, primeiro card" loading="lazy" /></a>
+        <a class="escuro" href="retratos/boas-vindas-primeiro-card-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Apresentação, primeiro card</b>
           <code>/boas-vindas</code>
@@ -140,6 +158,7 @@
       </figure>
       <figure>
         <a href="retratos/boas-vindas-comunidades.png"><img src="retratos/boas-vindas-comunidades.png" alt="Escolher três comunidades" loading="lazy" /></a>
+        <a class="escuro" href="retratos/boas-vindas-comunidades-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Escolher três comunidades</b>
           <code>/boas-vindas</code>
@@ -150,6 +169,7 @@
       </figure>
       <figure>
         <a href="retratos/boas-vindas-notificacoes.png"><img src="retratos/boas-vindas-notificacoes.png" alt="Pedir notificações" loading="lazy" /></a>
+        <a class="escuro" href="retratos/boas-vindas-notificacoes-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Pedir notificações</b>
           <code>/boas-vindas/notificacoes</code>
@@ -164,6 +184,7 @@
     <div class="grade">
       <figure>
         <a href="retratos/inicio-vazio.png"><img src="retratos/inicio-vazio.png" alt="Início sem comunidade nenhuma" loading="lazy" /></a>
+        <a class="escuro" href="retratos/inicio-vazio-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Início sem comunidade nenhuma</b>
           <code>/inicio</code>
@@ -174,6 +195,7 @@
       </figure>
       <figure>
         <a href="retratos/inicio-cheio.png"><img src="retratos/inicio-cheio.png" alt="Início com conteúdo" loading="lazy" /></a>
+        <a class="escuro" href="retratos/inicio-cheio-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Início com conteúdo</b>
           <code>/inicio</code>
@@ -188,6 +210,7 @@
     <div class="grade">
       <figure>
         <a href="retratos/explorar.png"><img src="retratos/explorar.png" alt="Explorar" loading="lazy" /></a>
+        <a class="escuro" href="retratos/explorar-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Explorar</b>
           <code>/comunidades</code>
@@ -198,6 +221,7 @@
       </figure>
       <figure>
         <a href="retratos/busca.png"><img src="retratos/busca.png" alt="Busca com resultado" loading="lazy" /></a>
+        <a class="escuro" href="retratos/busca-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Busca com resultado</b>
           <code>/busca?q=…</code>
@@ -208,6 +232,7 @@
       </figure>
       <figure>
         <a href="retratos/minhas-comunidades.png"><img src="retratos/minhas-comunidades.png" alt="Minhas comunidades" loading="lazy" /></a>
+        <a class="escuro" href="retratos/minhas-comunidades-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Minhas comunidades</b>
           <code>/comunidades/minhas</code>
@@ -218,6 +243,7 @@
       </figure>
       <figure>
         <a href="retratos/comunidade-nova.png"><img src="retratos/comunidade-nova.png" alt="Criar comunidade" loading="lazy" /></a>
+        <a class="escuro" href="retratos/comunidade-nova-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Criar comunidade</b>
           <code>/comunidades/nova</code>
@@ -232,6 +258,7 @@
     <div class="grade">
       <figure>
         <a href="retratos/comunidade-vazia.png"><img src="retratos/comunidade-vazia.png" alt="Comunidade recém-criada" loading="lazy" /></a>
+        <a class="escuro" href="retratos/comunidade-vazia-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Comunidade recém-criada</b>
           <code>/c/&lt;slug&gt;</code>
@@ -242,6 +269,7 @@
       </figure>
       <figure>
         <a href="retratos/comunidade-cheia.png"><img src="retratos/comunidade-cheia.png" alt="Comunidade com tópicos" loading="lazy" /></a>
+        <a class="escuro" href="retratos/comunidade-cheia-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Comunidade com tópicos</b>
           <code>/c/&lt;slug&gt;</code>
@@ -252,6 +280,7 @@
       </figure>
       <figure>
         <a href="retratos/comunidade-enquetes.png"><img src="retratos/comunidade-enquetes.png" alt="Aba de enquetes" loading="lazy" /></a>
+        <a class="escuro" href="retratos/comunidade-enquetes-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Aba de enquetes</b>
           <code>/c/&lt;slug&gt;?aba=enquetes</code>
@@ -262,6 +291,7 @@
       </figure>
       <figure>
         <a href="retratos/comunidade-eventos.png"><img src="retratos/comunidade-eventos.png" alt="Aba de eventos" loading="lazy" /></a>
+        <a class="escuro" href="retratos/comunidade-eventos-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Aba de eventos</b>
           <code>/c/&lt;slug&gt;?aba=eventos</code>
@@ -272,6 +302,7 @@
       </figure>
       <figure>
         <a href="retratos/comunidade-evento-aberto.png"><img src="retratos/comunidade-evento-aberto.png" alt="Encontro aberto no painel" loading="lazy" /></a>
+        <a class="escuro" href="retratos/comunidade-evento-aberto-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Encontro aberto no painel</b>
           <code>/c/&lt;slug&gt;?aba=eventos&amp;evento=&lt;id&gt;</code>
@@ -282,6 +313,7 @@
       </figure>
       <figure>
         <a href="retratos/comunidade-membros.png"><img src="retratos/comunidade-membros.png" alt="Aba de membros" loading="lazy" /></a>
+        <a class="escuro" href="retratos/comunidade-membros-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Aba de membros</b>
           <code>/c/&lt;slug&gt;?aba=membros</code>
@@ -292,6 +324,7 @@
       </figure>
       <figure>
         <a href="retratos/comunidade-janela-novo-topico.png"><img src="retratos/comunidade-janela-novo-topico.png" alt="Janela de criar tópico" loading="lazy" /></a>
+        <a class="escuro" href="retratos/comunidade-janela-novo-topico-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Janela de criar tópico</b>
           <code>/c/&lt;slug&gt;?novo=1</code>
@@ -306,6 +339,7 @@
     <div class="grade">
       <figure>
         <a href="retratos/topico-no-painel.png"><img src="retratos/topico-no-painel.png" alt="Tópico aberto no painel" loading="lazy" /></a>
+        <a class="escuro" href="retratos/topico-no-painel-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Tópico aberto no painel</b>
           <code>/c/&lt;slug&gt;?t=&lt;topico&gt;</code>
@@ -316,6 +350,7 @@
       </figure>
       <figure>
         <a href="retratos/convite-comunidade.png"><img src="retratos/convite-comunidade.png" alt="Convite: comunidade sem conta" loading="lazy" /></a>
+        <a class="escuro" href="retratos/convite-comunidade-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Convite: comunidade sem conta</b>
           <code>/c/&lt;slug&gt;</code>
@@ -326,6 +361,7 @@
       </figure>
       <figure>
         <a href="retratos/convite-topico.png"><img src="retratos/convite-topico.png" alt="Convite: tópico sem conta" loading="lazy" /></a>
+        <a class="escuro" href="retratos/convite-topico-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Convite: tópico sem conta</b>
           <code>/c/&lt;slug&gt;/&lt;topico&gt;</code>
@@ -340,6 +376,7 @@
     <div class="grade">
       <figure>
         <a href="retratos/perfil-dono-blog.png"><img src="retratos/perfil-dono-blog.png" alt="Meu perfil, aba Blog" loading="lazy" /></a>
+        <a class="escuro" href="retratos/perfil-dono-blog-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Meu perfil, aba Blog</b>
           <code>/perfil</code>
@@ -350,6 +387,7 @@
       </figure>
       <figure>
         <a href="retratos/perfil-post-no-painel.png"><img src="retratos/perfil-post-no-painel.png" alt="Post aberto no painel" loading="lazy" /></a>
+        <a class="escuro" href="retratos/perfil-post-no-painel-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Post aberto no painel</b>
           <code>/perfil?post=&lt;post&gt;</code>
@@ -360,6 +398,7 @@
       </figure>
       <figure>
         <a href="retratos/perfil-visitante.png"><img src="retratos/perfil-visitante.png" alt="Perfil de outra pessoa" loading="lazy" /></a>
+        <a class="escuro" href="retratos/perfil-visitante-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Perfil de outra pessoa</b>
           <code>/&lt;handle&gt;</code>
@@ -370,6 +409,7 @@
       </figure>
       <figure>
         <a href="retratos/perfil-editar.png"><img src="retratos/perfil-editar.png" alt="Editar perfil" loading="lazy" /></a>
+        <a class="escuro" href="retratos/perfil-editar-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Editar perfil</b>
           <code>/perfil/editar</code>
@@ -380,6 +420,7 @@
       </figure>
       <figure>
         <a href="retratos/perfil-seguindo.png"><img src="retratos/perfil-seguindo.png" alt="Seguindo e seguidores" loading="lazy" /></a>
+        <a class="escuro" href="retratos/perfil-seguindo-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Seguindo e seguidores</b>
           <code>/perfil/seguindo</code>
@@ -394,6 +435,7 @@
     <div class="grade">
       <figure>
         <a href="retratos/cabines-vazia.png"><img src="retratos/cabines-vazia.png" alt="Cabines sem nenhuma conversa" loading="lazy" /></a>
+        <a class="escuro" href="retratos/cabines-vazia-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Cabines sem nenhuma conversa</b>
           <code>/cabines</code>
@@ -404,6 +446,7 @@
       </figure>
       <figure>
         <a href="retratos/cabine-conversa.png"><img src="retratos/cabine-conversa.png" alt="Cabine em conversa" loading="lazy" /></a>
+        <a class="escuro" href="retratos/cabine-conversa-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Cabine em conversa</b>
           <code>/cabines/&lt;id&gt;</code>
@@ -414,6 +457,7 @@
       </figure>
       <figure>
         <a href="retratos/cabine-nova.png"><img src="retratos/cabine-nova.png" alt="Convidar para a Cabine" loading="lazy" /></a>
+        <a class="escuro" href="retratos/cabine-nova-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Convidar para a Cabine</b>
           <code>/cabines/nova</code>
@@ -428,6 +472,7 @@
     <div class="grade">
       <figure>
         <a href="retratos/denuncia.png"><img src="retratos/denuncia.png" alt="Denunciar" loading="lazy" /></a>
+        <a class="escuro" href="retratos/denuncia-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Denunciar</b>
           <code>/denuncia?resposta=&lt;id&gt;</code>
@@ -438,6 +483,7 @@
       </figure>
       <figure>
         <a href="retratos/moderar-denuncias.png"><img src="retratos/moderar-denuncias.png" alt="Moderar: fila de denúncias" loading="lazy" /></a>
+        <a class="escuro" href="retratos/moderar-denuncias-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Moderar: fila de denúncias</b>
           <code>/c/&lt;slug&gt;/moderar</code>
@@ -448,6 +494,7 @@
       </figure>
       <figure>
         <a href="retratos/moderar-membros.png"><img src="retratos/moderar-membros.png" alt="Moderar: membros" loading="lazy" /></a>
+        <a class="escuro" href="retratos/moderar-membros-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Moderar: membros</b>
           <code>/c/&lt;slug&gt;/moderar?aba=membros</code>
@@ -462,6 +509,7 @@
     <div class="grade">
       <figure>
         <a href="retratos/notificacoes-vazia.png"><img src="retratos/notificacoes-vazia.png" alt="Notificações sem nada" loading="lazy" /></a>
+        <a class="escuro" href="retratos/notificacoes-vazia-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Notificações sem nada</b>
           <code>/notificacoes</code>
@@ -472,6 +520,7 @@
       </figure>
       <figure>
         <a href="retratos/notificacoes-cheia.png"><img src="retratos/notificacoes-cheia.png" alt="Notificações com avisos" loading="lazy" /></a>
+        <a class="escuro" href="retratos/notificacoes-cheia-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Notificações com avisos</b>
           <code>/notificacoes</code>
@@ -482,6 +531,7 @@
       </figure>
       <figure>
         <a href="retratos/configuracoes.png"><img src="retratos/configuracoes.png" alt="Configurações" loading="lazy" /></a>
+        <a class="escuro" href="retratos/configuracoes-escuro.png">ver no escuro</a>
         <figcaption>
           <b>Configurações</b>
           <code>/configuracoes</code>
@@ -492,6 +542,7 @@
       </figure>
       <figure>
         <a href="retratos/design-galeria.png"><img src="retratos/design-galeria.png" alt="A galeria do design system" loading="lazy" /></a>
+        <a class="escuro" href="retratos/design-galeria-escuro.png">ver no escuro</a>
         <figcaption>
           <b>A galeria do design system</b>
           <code>/design</code>
@@ -547,6 +598,24 @@
         <td><a href="#inicio-vazio">inicio-vazio</a>, <a href="#inicio-cheio">inicio-cheio</a>, <a href="#comunidade-vazia">comunidade-vazia</a>, <a href="#comunidade-cheia">comunidade-cheia</a>, <a href="#comunidade-enquetes">comunidade-enquetes</a>, <a href="#comunidade-eventos">comunidade-eventos</a>, <a href="#comunidade-evento-aberto">comunidade-evento-aberto</a>, <a href="#comunidade-membros">comunidade-membros</a>, <a href="#comunidade-janela-novo-topico">comunidade-janela-novo-topico</a>, <a href="#topico-no-painel">topico-no-painel</a>, <a href="#convite-comunidade">convite-comunidade</a>, <a href="#perfil-dono-blog">perfil-dono-blog</a>, <a href="#perfil-post-no-painel">perfil-post-no-painel</a>, <a href="#perfil-visitante">perfil-visitante</a>, <a href="#perfil-editar">perfil-editar</a>, <a href="#perfil-seguindo">perfil-seguindo</a>, <a href="#cabines-vazia">cabines-vazia</a>, <a href="#cabine-conversa">cabine-conversa</a>, <a href="#notificacoes-vazia">notificacoes-vazia</a>, <a href="#notificacoes-cheia">notificacoes-cheia</a>, <a href="#design-galeria">design-galeria</a></td>
       </tr>
       <tr>
+        <td><code>BotaoDeDica</code></td>
+        <td><code>design/components/dica.tsx</code></td>
+        <td>41</td>
+        <td><a href="#abertura">abertura</a>, <a href="#entrar">entrar</a>, <a href="#criar-conta">criar-conta</a>, <a href="#criar-conta-preenchida">criar-conta-preenchida</a>, <a href="#senha">senha</a>, <a href="#senha-codigo">senha-codigo</a>, <a href="#termos">termos</a>, <a href="#boas-vindas-primeiro-card">boas-vindas-primeiro-card</a>, <a href="#boas-vindas-comunidades">boas-vindas-comunidades</a>, <a href="#boas-vindas-notificacoes">boas-vindas-notificacoes</a>, <a href="#inicio-vazio">inicio-vazio</a>, <a href="#inicio-cheio">inicio-cheio</a>, <a href="#explorar">explorar</a>, <a href="#busca">busca</a>, <a href="#minhas-comunidades">minhas-comunidades</a>, <a href="#comunidade-nova">comunidade-nova</a>, <a href="#comunidade-vazia">comunidade-vazia</a>, <a href="#comunidade-cheia">comunidade-cheia</a>, <a href="#comunidade-enquetes">comunidade-enquetes</a>, <a href="#comunidade-eventos">comunidade-eventos</a>, <a href="#comunidade-evento-aberto">comunidade-evento-aberto</a>, <a href="#comunidade-membros">comunidade-membros</a>, <a href="#comunidade-janela-novo-topico">comunidade-janela-novo-topico</a>, <a href="#topico-no-painel">topico-no-painel</a>, <a href="#convite-comunidade">convite-comunidade</a>, <a href="#convite-topico">convite-topico</a>, <a href="#perfil-dono-blog">perfil-dono-blog</a>, <a href="#perfil-post-no-painel">perfil-post-no-painel</a>, <a href="#perfil-visitante">perfil-visitante</a>, <a href="#perfil-editar">perfil-editar</a>, <a href="#perfil-seguindo">perfil-seguindo</a>, <a href="#cabines-vazia">cabines-vazia</a>, <a href="#cabine-conversa">cabine-conversa</a>, <a href="#cabine-nova">cabine-nova</a>, <a href="#denuncia">denuncia</a>, <a href="#moderar-denuncias">moderar-denuncias</a>, <a href="#moderar-membros">moderar-membros</a>, <a href="#notificacoes-vazia">notificacoes-vazia</a>, <a href="#notificacoes-cheia">notificacoes-cheia</a>, <a href="#configuracoes">configuracoes</a>, <a href="#design-galeria">design-galeria</a></td>
+      </tr>
+      <tr>
+        <td><code>BotaoDeEntrar</code></td>
+        <td><code>design/components/botao-de-entrar.tsx</code></td>
+        <td>4</td>
+        <td><a href="#inicio-vazio">inicio-vazio</a>, <a href="#inicio-cheio">inicio-cheio</a>, <a href="#explorar">explorar</a>, <a href="#busca">busca</a></td>
+      </tr>
+      <tr>
+        <td><code>BotaoDeTema</code></td>
+        <td><code>design/components/nav-rail.tsx</code></td>
+        <td>31</td>
+        <td><a href="#inicio-vazio">inicio-vazio</a>, <a href="#inicio-cheio">inicio-cheio</a>, <a href="#explorar">explorar</a>, <a href="#busca">busca</a>, <a href="#minhas-comunidades">minhas-comunidades</a>, <a href="#comunidade-nova">comunidade-nova</a>, <a href="#comunidade-vazia">comunidade-vazia</a>, <a href="#comunidade-cheia">comunidade-cheia</a>, <a href="#comunidade-enquetes">comunidade-enquetes</a>, <a href="#comunidade-eventos">comunidade-eventos</a>, <a href="#comunidade-evento-aberto">comunidade-evento-aberto</a>, <a href="#comunidade-membros">comunidade-membros</a>, <a href="#comunidade-janela-novo-topico">comunidade-janela-novo-topico</a>, <a href="#topico-no-painel">topico-no-painel</a>, <a href="#convite-comunidade">convite-comunidade</a>, <a href="#convite-topico">convite-topico</a>, <a href="#perfil-dono-blog">perfil-dono-blog</a>, <a href="#perfil-post-no-painel">perfil-post-no-painel</a>, <a href="#perfil-visitante">perfil-visitante</a>, <a href="#perfil-editar">perfil-editar</a>, <a href="#perfil-seguindo">perfil-seguindo</a>, <a href="#cabines-vazia">cabines-vazia</a>, <a href="#cabine-conversa">cabine-conversa</a>, <a href="#cabine-nova">cabine-nova</a>, <a href="#denuncia">denuncia</a>, <a href="#moderar-denuncias">moderar-denuncias</a>, <a href="#moderar-membros">moderar-membros</a>, <a href="#notificacoes-vazia">notificacoes-vazia</a>, <a href="#notificacoes-cheia">notificacoes-cheia</a>, <a href="#configuracoes">configuracoes</a>, <a href="#design-galeria">design-galeria</a></td>
+      </tr>
+      <tr>
         <td><code>BottomSheet</code></td>
         <td><code>design/components/bottom-sheet.tsx</code></td>
         <td>31</td>
@@ -597,8 +666,8 @@
       <tr>
         <td><code>CommunityDoor</code></td>
         <td><code>design/components/community-door.tsx</code></td>
-        <td>14</td>
-        <td><a href="#inicio-vazio">inicio-vazio</a>, <a href="#inicio-cheio">inicio-cheio</a>, <a href="#explorar">explorar</a>, <a href="#busca">busca</a>, <a href="#comunidade-vazia">comunidade-vazia</a>, <a href="#comunidade-cheia">comunidade-cheia</a>, <a href="#comunidade-enquetes">comunidade-enquetes</a>, <a href="#comunidade-eventos">comunidade-eventos</a>, <a href="#comunidade-evento-aberto">comunidade-evento-aberto</a>, <a href="#comunidade-membros">comunidade-membros</a>, <a href="#comunidade-janela-novo-topico">comunidade-janela-novo-topico</a>, <a href="#topico-no-painel">topico-no-painel</a>, <a href="#convite-comunidade">convite-comunidade</a>, <a href="#design-galeria">design-galeria</a></td>
+        <td>10</td>
+        <td><a href="#comunidade-vazia">comunidade-vazia</a>, <a href="#comunidade-cheia">comunidade-cheia</a>, <a href="#comunidade-enquetes">comunidade-enquetes</a>, <a href="#comunidade-eventos">comunidade-eventos</a>, <a href="#comunidade-evento-aberto">comunidade-evento-aberto</a>, <a href="#comunidade-membros">comunidade-membros</a>, <a href="#comunidade-janela-novo-topico">comunidade-janela-novo-topico</a>, <a href="#topico-no-painel">topico-no-painel</a>, <a href="#convite-comunidade">convite-comunidade</a>, <a href="#design-galeria">design-galeria</a></td>
       </tr>
       <tr>
         <td><code>CommunityRow</code></td>
@@ -625,10 +694,16 @@
         <td><a href="#inicio-vazio">inicio-vazio</a>, <a href="#inicio-cheio">inicio-cheio</a>, <a href="#explorar">explorar</a>, <a href="#busca">busca</a>, <a href="#minhas-comunidades">minhas-comunidades</a>, <a href="#comunidade-nova">comunidade-nova</a>, <a href="#comunidade-vazia">comunidade-vazia</a>, <a href="#comunidade-cheia">comunidade-cheia</a>, <a href="#comunidade-enquetes">comunidade-enquetes</a>, <a href="#comunidade-eventos">comunidade-eventos</a>, <a href="#comunidade-evento-aberto">comunidade-evento-aberto</a>, <a href="#comunidade-membros">comunidade-membros</a>, <a href="#comunidade-janela-novo-topico">comunidade-janela-novo-topico</a>, <a href="#topico-no-painel">topico-no-painel</a>, <a href="#convite-comunidade">convite-comunidade</a>, <a href="#convite-topico">convite-topico</a>, <a href="#perfil-dono-blog">perfil-dono-blog</a>, <a href="#perfil-post-no-painel">perfil-post-no-painel</a>, <a href="#perfil-visitante">perfil-visitante</a>, <a href="#perfil-editar">perfil-editar</a>, <a href="#perfil-seguindo">perfil-seguindo</a>, <a href="#cabines-vazia">cabines-vazia</a>, <a href="#cabine-conversa">cabine-conversa</a>, <a href="#cabine-nova">cabine-nova</a>, <a href="#denuncia">denuncia</a>, <a href="#moderar-denuncias">moderar-denuncias</a>, <a href="#moderar-membros">moderar-membros</a>, <a href="#notificacoes-vazia">notificacoes-vazia</a>, <a href="#notificacoes-cheia">notificacoes-cheia</a>, <a href="#configuracoes">configuracoes</a>, <a href="#design-galeria">design-galeria</a></td>
       </tr>
       <tr>
+        <td><code>DicaProvider</code></td>
+        <td><code>design/components/dica.tsx</code></td>
+        <td>41</td>
+        <td><a href="#abertura">abertura</a>, <a href="#entrar">entrar</a>, <a href="#criar-conta">criar-conta</a>, <a href="#criar-conta-preenchida">criar-conta-preenchida</a>, <a href="#senha">senha</a>, <a href="#senha-codigo">senha-codigo</a>, <a href="#termos">termos</a>, <a href="#boas-vindas-primeiro-card">boas-vindas-primeiro-card</a>, <a href="#boas-vindas-comunidades">boas-vindas-comunidades</a>, <a href="#boas-vindas-notificacoes">boas-vindas-notificacoes</a>, <a href="#inicio-vazio">inicio-vazio</a>, <a href="#inicio-cheio">inicio-cheio</a>, <a href="#explorar">explorar</a>, <a href="#busca">busca</a>, <a href="#minhas-comunidades">minhas-comunidades</a>, <a href="#comunidade-nova">comunidade-nova</a>, <a href="#comunidade-vazia">comunidade-vazia</a>, <a href="#comunidade-cheia">comunidade-cheia</a>, <a href="#comunidade-enquetes">comunidade-enquetes</a>, <a href="#comunidade-eventos">comunidade-eventos</a>, <a href="#comunidade-evento-aberto">comunidade-evento-aberto</a>, <a href="#comunidade-membros">comunidade-membros</a>, <a href="#comunidade-janela-novo-topico">comunidade-janela-novo-topico</a>, <a href="#topico-no-painel">topico-no-painel</a>, <a href="#convite-comunidade">convite-comunidade</a>, <a href="#convite-topico">convite-topico</a>, <a href="#perfil-dono-blog">perfil-dono-blog</a>, <a href="#perfil-post-no-painel">perfil-post-no-painel</a>, <a href="#perfil-visitante">perfil-visitante</a>, <a href="#perfil-editar">perfil-editar</a>, <a href="#perfil-seguindo">perfil-seguindo</a>, <a href="#cabines-vazia">cabines-vazia</a>, <a href="#cabine-conversa">cabine-conversa</a>, <a href="#cabine-nova">cabine-nova</a>, <a href="#denuncia">denuncia</a>, <a href="#moderar-denuncias">moderar-denuncias</a>, <a href="#moderar-membros">moderar-membros</a>, <a href="#notificacoes-vazia">notificacoes-vazia</a>, <a href="#notificacoes-cheia">notificacoes-cheia</a>, <a href="#configuracoes">configuracoes</a>, <a href="#design-galeria">design-galeria</a></td>
+      </tr>
+      <tr>
         <td><code>Eixo</code></td>
         <td><code>design/components/nav-rail.tsx</code></td>
-        <td>30</td>
-        <td><a href="#inicio-vazio">inicio-vazio</a>, <a href="#inicio-cheio">inicio-cheio</a>, <a href="#explorar">explorar</a>, <a href="#busca">busca</a>, <a href="#minhas-comunidades">minhas-comunidades</a>, <a href="#comunidade-nova">comunidade-nova</a>, <a href="#comunidade-vazia">comunidade-vazia</a>, <a href="#comunidade-cheia">comunidade-cheia</a>, <a href="#comunidade-enquetes">comunidade-enquetes</a>, <a href="#comunidade-eventos">comunidade-eventos</a>, <a href="#comunidade-evento-aberto">comunidade-evento-aberto</a>, <a href="#comunidade-membros">comunidade-membros</a>, <a href="#comunidade-janela-novo-topico">comunidade-janela-novo-topico</a>, <a href="#topico-no-painel">topico-no-painel</a>, <a href="#convite-comunidade">convite-comunidade</a>, <a href="#convite-topico">convite-topico</a>, <a href="#perfil-dono-blog">perfil-dono-blog</a>, <a href="#perfil-post-no-painel">perfil-post-no-painel</a>, <a href="#perfil-visitante">perfil-visitante</a>, <a href="#perfil-editar">perfil-editar</a>, <a href="#perfil-seguindo">perfil-seguindo</a>, <a href="#cabines-vazia">cabines-vazia</a>, <a href="#cabine-conversa">cabine-conversa</a>, <a href="#cabine-nova">cabine-nova</a>, <a href="#denuncia">denuncia</a>, <a href="#moderar-denuncias">moderar-denuncias</a>, <a href="#moderar-membros">moderar-membros</a>, <a href="#notificacoes-vazia">notificacoes-vazia</a>, <a href="#notificacoes-cheia">notificacoes-cheia</a>, <a href="#configuracoes">configuracoes</a></td>
+        <td>31</td>
+        <td><a href="#inicio-vazio">inicio-vazio</a>, <a href="#inicio-cheio">inicio-cheio</a>, <a href="#explorar">explorar</a>, <a href="#busca">busca</a>, <a href="#minhas-comunidades">minhas-comunidades</a>, <a href="#comunidade-nova">comunidade-nova</a>, <a href="#comunidade-vazia">comunidade-vazia</a>, <a href="#comunidade-cheia">comunidade-cheia</a>, <a href="#comunidade-enquetes">comunidade-enquetes</a>, <a href="#comunidade-eventos">comunidade-eventos</a>, <a href="#comunidade-evento-aberto">comunidade-evento-aberto</a>, <a href="#comunidade-membros">comunidade-membros</a>, <a href="#comunidade-janela-novo-topico">comunidade-janela-novo-topico</a>, <a href="#topico-no-painel">topico-no-painel</a>, <a href="#convite-comunidade">convite-comunidade</a>, <a href="#convite-topico">convite-topico</a>, <a href="#perfil-dono-blog">perfil-dono-blog</a>, <a href="#perfil-post-no-painel">perfil-post-no-painel</a>, <a href="#perfil-visitante">perfil-visitante</a>, <a href="#perfil-editar">perfil-editar</a>, <a href="#perfil-seguindo">perfil-seguindo</a>, <a href="#cabines-vazia">cabines-vazia</a>, <a href="#cabine-conversa">cabine-conversa</a>, <a href="#cabine-nova">cabine-nova</a>, <a href="#denuncia">denuncia</a>, <a href="#moderar-denuncias">moderar-denuncias</a>, <a href="#moderar-membros">moderar-membros</a>, <a href="#notificacoes-vazia">notificacoes-vazia</a>, <a href="#notificacoes-cheia">notificacoes-cheia</a>, <a href="#configuracoes">configuracoes</a>, <a href="#design-galeria">design-galeria</a></td>
       </tr>
       <tr>
         <td><code>EmptyState</code></td>
@@ -697,6 +772,18 @@
         <td><a href="#abertura">abertura</a>, <a href="#boas-vindas-primeiro-card">boas-vindas-primeiro-card</a>, <a href="#boas-vindas-comunidades">boas-vindas-comunidades</a>, <a href="#inicio-vazio">inicio-vazio</a>, <a href="#inicio-cheio">inicio-cheio</a>, <a href="#explorar">explorar</a>, <a href="#busca">busca</a>, <a href="#minhas-comunidades">minhas-comunidades</a>, <a href="#comunidade-nova">comunidade-nova</a>, <a href="#comunidade-vazia">comunidade-vazia</a>, <a href="#comunidade-cheia">comunidade-cheia</a>, <a href="#comunidade-enquetes">comunidade-enquetes</a>, <a href="#comunidade-eventos">comunidade-eventos</a>, <a href="#comunidade-evento-aberto">comunidade-evento-aberto</a>, <a href="#comunidade-membros">comunidade-membros</a>, <a href="#comunidade-janela-novo-topico">comunidade-janela-novo-topico</a>, <a href="#topico-no-painel">topico-no-painel</a>, <a href="#convite-comunidade">convite-comunidade</a>, <a href="#convite-topico">convite-topico</a>, <a href="#perfil-dono-blog">perfil-dono-blog</a>, <a href="#perfil-post-no-painel">perfil-post-no-painel</a>, <a href="#perfil-visitante">perfil-visitante</a>, <a href="#perfil-editar">perfil-editar</a>, <a href="#perfil-seguindo">perfil-seguindo</a>, <a href="#cabines-vazia">cabines-vazia</a>, <a href="#cabine-conversa">cabine-conversa</a>, <a href="#cabine-nova">cabine-nova</a>, <a href="#denuncia">denuncia</a>, <a href="#moderar-denuncias">moderar-denuncias</a>, <a href="#moderar-membros">moderar-membros</a>, <a href="#notificacoes-vazia">notificacoes-vazia</a>, <a href="#notificacoes-cheia">notificacoes-cheia</a>, <a href="#configuracoes">configuracoes</a>, <a href="#design-galeria">design-galeria</a></td>
       </tr>
       <tr>
+        <td><code>LinhaDoGrupo</code></td>
+        <td><code>design/components/lista-agrupada.tsx</code></td>
+        <td>2</td>
+        <td><a href="#inicio-vazio">inicio-vazio</a>, <a href="#inicio-cheio">inicio-cheio</a></td>
+      </tr>
+      <tr>
+        <td><code>ListaAgrupada</code></td>
+        <td><code>design/components/lista-agrupada.tsx</code></td>
+        <td>2</td>
+        <td><a href="#inicio-vazio">inicio-vazio</a>, <a href="#inicio-cheio">inicio-cheio</a></td>
+      </tr>
+      <tr>
         <td><code>LoadingBlock</code></td>
         <td><code>design/components/states.tsx</code></td>
         <td>33</td>
@@ -717,8 +804,8 @@
       <tr>
         <td><code>NavRail</code></td>
         <td><code>design/components/nav-rail.tsx</code></td>
-        <td>30</td>
-        <td><a href="#inicio-vazio">inicio-vazio</a>, <a href="#inicio-cheio">inicio-cheio</a>, <a href="#explorar">explorar</a>, <a href="#busca">busca</a>, <a href="#minhas-comunidades">minhas-comunidades</a>, <a href="#comunidade-nova">comunidade-nova</a>, <a href="#comunidade-vazia">comunidade-vazia</a>, <a href="#comunidade-cheia">comunidade-cheia</a>, <a href="#comunidade-enquetes">comunidade-enquetes</a>, <a href="#comunidade-eventos">comunidade-eventos</a>, <a href="#comunidade-evento-aberto">comunidade-evento-aberto</a>, <a href="#comunidade-membros">comunidade-membros</a>, <a href="#comunidade-janela-novo-topico">comunidade-janela-novo-topico</a>, <a href="#topico-no-painel">topico-no-painel</a>, <a href="#convite-comunidade">convite-comunidade</a>, <a href="#convite-topico">convite-topico</a>, <a href="#perfil-dono-blog">perfil-dono-blog</a>, <a href="#perfil-post-no-painel">perfil-post-no-painel</a>, <a href="#perfil-visitante">perfil-visitante</a>, <a href="#perfil-editar">perfil-editar</a>, <a href="#perfil-seguindo">perfil-seguindo</a>, <a href="#cabines-vazia">cabines-vazia</a>, <a href="#cabine-conversa">cabine-conversa</a>, <a href="#cabine-nova">cabine-nova</a>, <a href="#denuncia">denuncia</a>, <a href="#moderar-denuncias">moderar-denuncias</a>, <a href="#moderar-membros">moderar-membros</a>, <a href="#notificacoes-vazia">notificacoes-vazia</a>, <a href="#notificacoes-cheia">notificacoes-cheia</a>, <a href="#configuracoes">configuracoes</a></td>
+        <td>31</td>
+        <td><a href="#inicio-vazio">inicio-vazio</a>, <a href="#inicio-cheio">inicio-cheio</a>, <a href="#explorar">explorar</a>, <a href="#busca">busca</a>, <a href="#minhas-comunidades">minhas-comunidades</a>, <a href="#comunidade-nova">comunidade-nova</a>, <a href="#comunidade-vazia">comunidade-vazia</a>, <a href="#comunidade-cheia">comunidade-cheia</a>, <a href="#comunidade-enquetes">comunidade-enquetes</a>, <a href="#comunidade-eventos">comunidade-eventos</a>, <a href="#comunidade-evento-aberto">comunidade-evento-aberto</a>, <a href="#comunidade-membros">comunidade-membros</a>, <a href="#comunidade-janela-novo-topico">comunidade-janela-novo-topico</a>, <a href="#topico-no-painel">topico-no-painel</a>, <a href="#convite-comunidade">convite-comunidade</a>, <a href="#convite-topico">convite-topico</a>, <a href="#perfil-dono-blog">perfil-dono-blog</a>, <a href="#perfil-post-no-painel">perfil-post-no-painel</a>, <a href="#perfil-visitante">perfil-visitante</a>, <a href="#perfil-editar">perfil-editar</a>, <a href="#perfil-seguindo">perfil-seguindo</a>, <a href="#cabines-vazia">cabines-vazia</a>, <a href="#cabine-conversa">cabine-conversa</a>, <a href="#cabine-nova">cabine-nova</a>, <a href="#denuncia">denuncia</a>, <a href="#moderar-denuncias">moderar-denuncias</a>, <a href="#moderar-membros">moderar-membros</a>, <a href="#notificacoes-vazia">notificacoes-vazia</a>, <a href="#notificacoes-cheia">notificacoes-cheia</a>, <a href="#configuracoes">configuracoes</a>, <a href="#design-galeria">design-galeria</a></td>
       </tr>
       <tr>
         <td><code>PageTitle</code></td>
@@ -771,14 +858,14 @@
       <tr>
         <td><code>RadioGroup</code></td>
         <td><code>design/components/radio-group.tsx</code></td>
-        <td>2</td>
-        <td><a href="#denuncia">denuncia</a>, <a href="#design-galeria">design-galeria</a></td>
+        <td>41</td>
+        <td><a href="#abertura">abertura</a>, <a href="#entrar">entrar</a>, <a href="#criar-conta">criar-conta</a>, <a href="#criar-conta-preenchida">criar-conta-preenchida</a>, <a href="#senha">senha</a>, <a href="#senha-codigo">senha-codigo</a>, <a href="#termos">termos</a>, <a href="#boas-vindas-primeiro-card">boas-vindas-primeiro-card</a>, <a href="#boas-vindas-comunidades">boas-vindas-comunidades</a>, <a href="#boas-vindas-notificacoes">boas-vindas-notificacoes</a>, <a href="#inicio-vazio">inicio-vazio</a>, <a href="#inicio-cheio">inicio-cheio</a>, <a href="#explorar">explorar</a>, <a href="#busca">busca</a>, <a href="#minhas-comunidades">minhas-comunidades</a>, <a href="#comunidade-nova">comunidade-nova</a>, <a href="#comunidade-vazia">comunidade-vazia</a>, <a href="#comunidade-cheia">comunidade-cheia</a>, <a href="#comunidade-enquetes">comunidade-enquetes</a>, <a href="#comunidade-eventos">comunidade-eventos</a>, <a href="#comunidade-evento-aberto">comunidade-evento-aberto</a>, <a href="#comunidade-membros">comunidade-membros</a>, <a href="#comunidade-janela-novo-topico">comunidade-janela-novo-topico</a>, <a href="#topico-no-painel">topico-no-painel</a>, <a href="#convite-comunidade">convite-comunidade</a>, <a href="#convite-topico">convite-topico</a>, <a href="#perfil-dono-blog">perfil-dono-blog</a>, <a href="#perfil-post-no-painel">perfil-post-no-painel</a>, <a href="#perfil-visitante">perfil-visitante</a>, <a href="#perfil-editar">perfil-editar</a>, <a href="#perfil-seguindo">perfil-seguindo</a>, <a href="#cabines-vazia">cabines-vazia</a>, <a href="#cabine-conversa">cabine-conversa</a>, <a href="#cabine-nova">cabine-nova</a>, <a href="#denuncia">denuncia</a>, <a href="#moderar-denuncias">moderar-denuncias</a>, <a href="#moderar-membros">moderar-membros</a>, <a href="#notificacoes-vazia">notificacoes-vazia</a>, <a href="#notificacoes-cheia">notificacoes-cheia</a>, <a href="#configuracoes">configuracoes</a>, <a href="#design-galeria">design-galeria</a></td>
       </tr>
       <tr>
         <td><code>Rotulo</code></td>
         <td><code>design/components/nav-rail.tsx</code></td>
-        <td>30</td>
-        <td><a href="#inicio-vazio">inicio-vazio</a>, <a href="#inicio-cheio">inicio-cheio</a>, <a href="#explorar">explorar</a>, <a href="#busca">busca</a>, <a href="#minhas-comunidades">minhas-comunidades</a>, <a href="#comunidade-nova">comunidade-nova</a>, <a href="#comunidade-vazia">comunidade-vazia</a>, <a href="#comunidade-cheia">comunidade-cheia</a>, <a href="#comunidade-enquetes">comunidade-enquetes</a>, <a href="#comunidade-eventos">comunidade-eventos</a>, <a href="#comunidade-evento-aberto">comunidade-evento-aberto</a>, <a href="#comunidade-membros">comunidade-membros</a>, <a href="#comunidade-janela-novo-topico">comunidade-janela-novo-topico</a>, <a href="#topico-no-painel">topico-no-painel</a>, <a href="#convite-comunidade">convite-comunidade</a>, <a href="#convite-topico">convite-topico</a>, <a href="#perfil-dono-blog">perfil-dono-blog</a>, <a href="#perfil-post-no-painel">perfil-post-no-painel</a>, <a href="#perfil-visitante">perfil-visitante</a>, <a href="#perfil-editar">perfil-editar</a>, <a href="#perfil-seguindo">perfil-seguindo</a>, <a href="#cabines-vazia">cabines-vazia</a>, <a href="#cabine-conversa">cabine-conversa</a>, <a href="#cabine-nova">cabine-nova</a>, <a href="#denuncia">denuncia</a>, <a href="#moderar-denuncias">moderar-denuncias</a>, <a href="#moderar-membros">moderar-membros</a>, <a href="#notificacoes-vazia">notificacoes-vazia</a>, <a href="#notificacoes-cheia">notificacoes-cheia</a>, <a href="#configuracoes">configuracoes</a></td>
+        <td>31</td>
+        <td><a href="#inicio-vazio">inicio-vazio</a>, <a href="#inicio-cheio">inicio-cheio</a>, <a href="#explorar">explorar</a>, <a href="#busca">busca</a>, <a href="#minhas-comunidades">minhas-comunidades</a>, <a href="#comunidade-nova">comunidade-nova</a>, <a href="#comunidade-vazia">comunidade-vazia</a>, <a href="#comunidade-cheia">comunidade-cheia</a>, <a href="#comunidade-enquetes">comunidade-enquetes</a>, <a href="#comunidade-eventos">comunidade-eventos</a>, <a href="#comunidade-evento-aberto">comunidade-evento-aberto</a>, <a href="#comunidade-membros">comunidade-membros</a>, <a href="#comunidade-janela-novo-topico">comunidade-janela-novo-topico</a>, <a href="#topico-no-painel">topico-no-painel</a>, <a href="#convite-comunidade">convite-comunidade</a>, <a href="#convite-topico">convite-topico</a>, <a href="#perfil-dono-blog">perfil-dono-blog</a>, <a href="#perfil-post-no-painel">perfil-post-no-painel</a>, <a href="#perfil-visitante">perfil-visitante</a>, <a href="#perfil-editar">perfil-editar</a>, <a href="#perfil-seguindo">perfil-seguindo</a>, <a href="#cabines-vazia">cabines-vazia</a>, <a href="#cabine-conversa">cabine-conversa</a>, <a href="#cabine-nova">cabine-nova</a>, <a href="#denuncia">denuncia</a>, <a href="#moderar-denuncias">moderar-denuncias</a>, <a href="#moderar-membros">moderar-membros</a>, <a href="#notificacoes-vazia">notificacoes-vazia</a>, <a href="#notificacoes-cheia">notificacoes-cheia</a>, <a href="#configuracoes">configuracoes</a>, <a href="#design-galeria">design-galeria</a></td>
       </tr>
       <tr>
         <td><code>RoundIconButton</code></td>
@@ -894,7 +981,7 @@
 </p>
 <ul class="lacuna">
   <li>&lt;meta name=&quot;theme-color&quot;&gt; sai com o hex literal (#F1EEFF), de app/layout.tsx. Ele pinta a barra do navegador na PWA, e não acompanha o token.</li>
-  <li>13 atributo(s) style com cor escrita no HTML em design-galeria.html. Cor em atributo não vem de token e não muda com o tema.</li>
+  <li>58 atributo(s) style com cor escrita no HTML em design-galeria.html. Cor em atributo não vem de token e não muda com o tema.</li>
   <li>design/gallery.tsx desenha as amostras com style={{ backgroundColor: value }} e imprime os hex como texto. É documentação da paleta, e por isso não escurece junto.</li>
 </ul>
 

@@ -192,7 +192,26 @@ async function capturar(page: Page, id: string, ancora: () => Promise<void>) {
   await salvarCss(page);
   await baixarImagens(page, urls);
 
+  /*
+   * **Dois retratos por cena, na mesma visita.**
+   *
+   * O escuro não é outra execução: as cenas dependem umas das outras — uma
+   * cria a comunidade que a seguinte abre — e rodam em série, com `workers:
+   * 1`. Duas execuções custariam o dobro do tempo e do banco para produzir o
+   * mesmo estado duas vezes.
+   *
+   * O tema é posto **depois** do carregamento, e não num `addInitScript`: o
+   * Next reescreve o `class` do `<html>` na hidratação, e uma classe posta
+   * antes dela desaparece sem aviso. Isso já aconteceu e está no Faustão.
+   *
+   * E volta ao claro no fim, porque a próxima cena começa de onde esta
+   * parou — a mesma página, a mesma aba.
+   */
   await page.screenshot({ path: join(RETRATOS, `${id}.png`), fullPage: true });
+
+  await page.evaluate(() => document.documentElement.classList.add("escuro"));
+  await page.screenshot({ path: join(RETRATOS, `${id}-escuro.png`), fullPage: true });
+  await page.evaluate(() => document.documentElement.classList.remove("escuro"));
 
   if (CONGELAR.has(id)) {
     const tela = telaPorId.get(id)!;

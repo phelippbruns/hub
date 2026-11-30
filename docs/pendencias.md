@@ -482,29 +482,7 @@ em quinze arquivos na F12.1.
 
 *Custo de pagar:* uma passada, com a suíte inteira para confirmar.
 
-### 4.14 O rótulo da aproximação, no alto da faixa de controles da capa
-
-Achado em 30 de novembro de 2026 pela varredura de contraste que entrou com o
-tema escuro, e **não é regressão dela**: o rótulo "Aproximação" já era branco
-antes, com o mesmo valor.
-
-A faixa de controles do ajuste de imagem (`controles="dentro"`, na capa da
-comunidade e na foto de perfil) tem um degradê do véu que vai de 80% embaixo a
-transparente em cima. O rótulo e o botão ficam no **alto** da faixa, onde o
-degradê já é quase nada — então sobre uma foto clara o branco fica marginal, e
-no quadro vazio, sem foto nenhuma, dá 1,14:1 contra o fundo da página. Na tela
-`/design` isso se vê hoje.
-
-*Por que não entrou agora:* a camada de tokens por papel é troca de nome, e
-isto é mudança de desenho. O lugar certo é a rodada dos controles de capa, em
-que eles passam a `vidro` com desfoque — um fundo próprio resolve o rótulo de
-graça, e sem inventar um degradê novo.
-
-*Enquanto isso*, a jornada de contraste tem uma exceção escrita em
-`[data-controles]`, com o motivo ao lado. A exceção é da **medida**, não da
-regra: tirar o `data-controles` dali é o que vai cobrar o conserto.
-
-### 4.15 O filete lavanda na borda da capa, que eu não consegui reproduzir
+### 4.14 O filete lavanda na borda da capa, que eu não consegui reproduzir
 
 A revisão do design system afirma que a camada separada do véu — o `<span>`
 com `overflow-hidden` dentro da capa — deixa um filete lavanda na borda
@@ -520,6 +498,17 @@ foto, e o véu deixaria de existir onde ele importa. O que entrou foi só a cor
 arredondada. Se o filete estiver lá, o conserto é no recorte, não no degradê —
 e o `overflow-hidden` do elemento de fora não volta, porque foi ele que
 decepava o menu de três pontos na borda de baixo.
+
+*E o véu mudou desde então*, em 30 de novembro de 2026: ele ia a `veu/20` no
+topo e hoje vai a transparente, porque os 20% cobriam a foto inteira sem
+proteger nada — o nome fica embaixo. Se o filete era o véu encostando na borda
+de cima, ele saiu junto. Vale olhar antes de investigar.
+
+**A 4.14 saiu desta lista em 30 de novembro de 2026.** Era o rótulo
+"Aproximação" no alto da faixa de controles da capa, e o PO conferiu na tela:
+está certo. Pendência que a pessoa olhou e aprovou não é pendência — deixá-la
+aqui faria a lista crescer com coisas resolvidas, que é como uma lista de
+pendências para de ser lida.
 
 ---
 
