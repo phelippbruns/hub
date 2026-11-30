@@ -19,17 +19,32 @@
       :root {
         --ink: #1e1a33;
         --inkMuted: #565170;
-        --inkLine: #3a3456;
-        --inkMutedOnDark: #cfc9ee;
         --paper: #ffffff;
         --surfacePage: #f1eeff;
         --surfaceNeutral: #f3f3f5;
+        --surfaceOwn: #f1eeff;
+        --fillPrimary: #1e1a33;
+        --onPrimary: #ffffff;
+        --fillGray: #e9e5fa;
+        --destaque: #1e1a33;
+        --onDestaque: #ffffff;
+        --onDestaqueMuted: #cfc9ee;
+        --destaqueLine: #3a3456;
+        --avatar: #1e1a33;
+        --onAvatar: #ffffff;
         --lavender: #a69cfb;
         --lavenderSoft: #e4dfff;
         --sun: #ffd95e;
+        --onAccent: #1e1a33;
+        --veu: #1e1a33;
+        --vidro: rgb(255 255 255 / 0.72);
+        --vidroPage: rgb(241 238 255 / 0.78);
         --line: #d4cef2;
         --error: #b42318;
         --success: #146c43;
+        --dica: #1e1a33;
+        --onDica: #ffffff;
+        --onDicaMuted: #cfc9ee;
         --fundoLavanda: #f1eeff;
         --fundoBranco: #ffffff;
         --fundoVerde: #e6f4ea;
@@ -141,6 +156,10 @@
         background: var(--paper);
         border-radius: var(--radiusSm);
         overflow: hidden;
+      }
+      .par-de-tema {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
       }
       .amostra {
         height: 72px;
@@ -286,7 +305,7 @@
       <header>
         <h1>Hub</h1>
         <p class="intro">
-          O design system do Hub: 21 cores, 10 estilos de texto, 6 espaçamentos, 5 raios e 45
+          O design system do Hub: 36 cores, 10 estilos de texto, 6 espaçamentos, 5 raios e 45
           medidas de controle e de layout. Tudo o que está aqui é o que o app usa — não há valor de
           exemplo.
         </p>
@@ -311,138 +330,395 @@
       <section id="cores">
         <h2>Cores</h2>
         <p class="sub">
-          13 cores, e cada nível da hierarquia tem a sua, fixa em toda a rede: comunidade é
+          28 cores, e cada nível da hierarquia tem a sua, fixa em toda a rede: comunidade é
           <code>lavender</code>, tópico é <code>ink</code>, e a marca do Hub é <code>sun</code>.
           Nenhum hex é escrito à mão no código.
         </p>
         <div class="cores">
           <article class="cor">
-            <div class="amostra" style="background: var(--ink)"></div>
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #1e1a33" title="Claro"></div>
+              <div class="amostra" style="background: #f3f1ff" title="Escuro"></div>
+            </div>
             <div class="texto">
-              <p class="nome"><span>ink</span><span class="hex">#1E1A33</span></p>
+              <p class="nome"><span>ink</span><span class="hex">#1E1A33 · #F3F1FF</span></p>
               <p class="uso">
-                Texto principal, botão primário, cartão da pergunta, barra de navegação ativa.
-                14,7:1 sobre surfacePage; 16,8:1 sobre paper; 7,0:1 sobre lavender; 12,3:1 sobre
-                sun.
+                Texto principal. 14,7:1 sobre surfacePage no claro e 17,4:1 no escuro; 16,8:1 e
+                15,7:1 sobre paper. Só texto e glifo: botão primário é fillPrimary, avatar sem foto
+                é avatar, cartão de destaque é destaque.
               </p>
             </div>
           </article>
           <article class="cor">
-            <div class="amostra" style="background: var(--inkMuted)"></div>
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #565170" title="Claro"></div>
+              <div class="amostra" style="background: #a9a3c9" title="Escuro"></div>
+            </div>
             <div class="texto">
-              <p class="nome"><span>inkMuted</span><span class="hex">#565170</span></p>
+              <p class="nome"><span>inkMuted</span><span class="hex">#565170 · #A9A3C9</span></p>
               <p class="uso">
-                Texto secundário, metadados, glifos de canal (#) e tópico (*), contorno de chip não
-                selecionado. 6,6:1 sobre surfacePage; 7,5:1 sobre paper. Sobre lavender só 3,1:1:
-                use apenas em texto de 24px ou mais.
+                Texto secundário, metadados, glifos de canal (#) e tópico (*). 6,6:1 sobre
+                surfacePage no claro e 8,1:1 no escuro; 7,5:1 e 7,3:1 sobre paper. Nunca sobre
+                lavender nem sun — ali o texto é onAccent.
               </p>
             </div>
           </article>
           <article class="cor">
-            <div class="amostra" style="background: var(--inkLine)"></div>
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #ffffff" title="Claro"></div>
+              <div class="amostra" style="background: #1a1729" title="Escuro"></div>
+            </div>
             <div class="texto">
-              <p class="nome"><span>inkLine</span><span class="hex">#3A3456</span></p>
+              <p class="nome"><span>paper</span><span class="hex">#FFFFFF · #1A1729</span></p>
               <p class="uso">
-                Filete dentro do cartão escuro do tópico, separando o rodapé. 1,4:1 com ink: é
-                divisor decorativo, nunca borda de controle nem texto.
+                Superfície elevada: cartão, campo de formulário, painel do tópico, menu. No escuro
+                recua para #1A1729 e continua 1,1:1 contra surfacePage — separação sutil nos dois
+                temas.
               </p>
             </div>
           </article>
           <article class="cor">
-            <div class="amostra" style="background: var(--inkMutedOnDark)"></div>
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #f1eeff" title="Claro"></div>
+              <div class="amostra" style="background: #0e0c18" title="Escuro"></div>
+            </div>
             <div class="texto">
-              <p class="nome"><span>inkMutedOnDark</span><span class="hex">#CFC9EE</span></p>
+              <p class="nome"><span>surfacePage</span><span class="hex">#F1EEFF · #0E0C18</span></p>
               <p class="uso">
-                Texto secundário SOBRE ink: &quot;abriu este tópico&quot; e a contagem no cartão do
-                tópico. 10,6:1 com ink. Nunca sobre fundo claro — contra paper dá 1,6:1.
+                Fundo de página em todas as telas. No escuro é a base mais funda: tudo que importa
+                fica acima dela.
               </p>
             </div>
           </article>
           <article class="cor">
-            <div class="amostra" style="background: var(--paper)"></div>
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #f3f3f5" title="Claro"></div>
+              <div class="amostra" style="background: #221f33" title="Escuro"></div>
+            </div>
             <div class="texto">
-              <p class="nome"><span>paper</span><span class="hex">#FFFFFF</span></p>
+              <p class="nome">
+                <span>surfaceNeutral</span><span class="hex">#F3F3F5 · #221F33</span>
+              </p>
               <p class="uso">
-                Cartões de post, campos, chips não selecionados, fundo da barra de navegação. Nunca
-                como texto sobre lavender (2,4:1, reprova).
+                Cartão da contribuição de OUTRA pessoa. 1,1:1 contra paper nos dois temas, de
+                propósito: é separação sutil, e só funciona sobre paper — a tela do tópico é branca
+                por isso.
               </p>
             </div>
           </article>
           <article class="cor">
-            <div class="amostra" style="background: var(--surfacePage)"></div>
-            <div class="texto">
-              <p class="nome"><span>surfacePage</span><span class="hex">#F1EEFF</span></p>
-              <p class="uso">Fundo de página em todas as telas.</p>
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #f1eeff" title="Claro"></div>
+              <div class="amostra" style="background: #332d55" title="Escuro"></div>
             </div>
-          </article>
-          <article class="cor">
-            <div class="amostra" style="background: var(--surfaceNeutral)"></div>
             <div class="texto">
-              <p class="nome"><span>surfaceNeutral</span><span class="hex">#F3F3F5</span></p>
+              <p class="nome"><span>surfaceOwn</span><span class="hex">#F1EEFF · #332D55</span></p>
               <p class="uso">
-                Cartão da contribuição de OUTRA pessoa, sobre o fundo paper da tela do tópico.
-                15,2:1 com ink; 6,8:1 com inkMuted. Contra paper tem só 1,1:1 — é separação sutil de
-                propósito, e só funciona sobre paper: sobre surfacePage dá 1,0:1 e some.
+                Cartão da SUA contribuição. No claro é igual a surfacePage, como sempre foi; no
+                escuro ganha matiz lavanda para se diferenciar de surfaceNeutral, mais o anel de
+                shadow.anelProprio como segundo sinal além da cor.
               </p>
             </div>
           </article>
           <article class="cor">
-            <div class="amostra" style="background: var(--lavender)"></div>
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #1e1a33" title="Claro"></div>
+              <div class="amostra" style="background: #f3f1ff" title="Escuro"></div>
+            </div>
+            <div class="texto">
+              <p class="nome"><span>fillPrimary</span><span class="hex">#1E1A33 · #F3F1FF</span></p>
+              <p class="uso">
+                Preenchimento de ação: botão primário, aba e filtro selecionados, trilha de
+                interruptor ligado, etapa concluída. No escuro inverte para claro — é o papel que
+                `ink` cumpria e não podia continuar cumprindo.
+              </p>
+            </div>
+          </article>
+          <article class="cor">
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #ffffff" title="Claro"></div>
+              <div class="amostra" style="background: #1e1a33" title="Escuro"></div>
+            </div>
+            <div class="texto">
+              <p class="nome"><span>onPrimary</span><span class="hex">#FFFFFF · #1E1A33</span></p>
+              <p class="uso">
+                Texto e ícone sobre fillPrimary. 16,8:1 no claro e 15,1:1 no escuro.
+              </p>
+            </div>
+          </article>
+          <article class="cor">
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #e9e5fa" title="Claro"></div>
+              <div class="amostra" style="background: #2a2545" title="Escuro"></div>
+            </div>
+            <div class="texto">
+              <p class="nome"><span>fillGray</span><span class="hex">#E9E5FA · #2A2545</span></p>
+              <p class="uso">
+                Preenchimento neutro sem contorno: campo de busca, botão secundário tingido, filtro
+                NÃO selecionado. ink sobre ele dá 13,6:1 no claro e 13,0:1 no escuro.
+              </p>
+            </div>
+          </article>
+          <article class="cor">
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #1e1a33" title="Claro"></div>
+              <div class="amostra" style="background: #2b2550" title="Escuro"></div>
+            </div>
+            <div class="texto">
+              <p class="nome"><span>destaque</span><span class="hex">#1E1A33 · #2B2550</span></p>
+              <p class="uso">
+                Cartão do Hot Topic e abertura do tópico. No escuro não vira preto: fica numa
+                lavanda funda e ganha o filete de shadow.fileteDestaque no topo, senão se
+                dissolveria em surfacePage.
+              </p>
+            </div>
+          </article>
+          <article class="cor">
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #ffffff" title="Claro"></div>
+              <div class="amostra" style="background: #f3f1ff" title="Escuro"></div>
+            </div>
+            <div class="texto">
+              <p class="nome"><span>onDestaque</span><span class="hex">#FFFFFF · #F3F1FF</span></p>
+              <p class="uso">Texto sobre destaque. 16,8:1 no claro e 12,7:1 no escuro.</p>
+            </div>
+          </article>
+          <article class="cor">
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #cfc9ee" title="Claro"></div>
+              <div class="amostra" style="background: #cfc9ee" title="Escuro"></div>
+            </div>
+            <div class="texto">
+              <p class="nome"><span>onDestaqueMuted</span><span class="hex">#CFC9EE</span></p>
+              <p class="uso">
+                Texto secundário sobre destaque: &quot;abriu este tópico&quot; e a contagem. 10,6:1
+                no claro e 8,9:1 no escuro. Era inkMutedOnDark, cujo nome dizia o meio e não o
+                papel.
+              </p>
+            </div>
+          </article>
+          <article class="cor">
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #3a3456" title="Claro"></div>
+              <div class="amostra" style="background: #463f70" title="Escuro"></div>
+            </div>
+            <div class="texto">
+              <p class="nome">
+                <span>destaqueLine</span><span class="hex">#3A3456 · #463F70</span>
+              </p>
+              <p class="uso">
+                Filete dentro do cartão de destaque, separando o rodapé. 1,4:1 contra destaque: é
+                divisor decorativo, nunca borda de controle nem texto. Era inkLine.
+              </p>
+            </div>
+          </article>
+          <article class="cor">
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #1e1a33" title="Claro"></div>
+              <div class="amostra" style="background: #3a3456" title="Escuro"></div>
+            </div>
+            <div class="texto">
+              <p class="nome"><span>avatar</span><span class="hex">#1E1A33 · #3A3456</span></p>
+              <p class="uso">
+                Fundo do avatar de iniciais, quando a pessoa não tem foto. Separado de fillPrimary
+                porque no escuro um avatar claro viraria mancha: ele recua, enquanto o botão avança.
+              </p>
+            </div>
+          </article>
+          <article class="cor">
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #ffffff" title="Claro"></div>
+              <div class="amostra" style="background: #f3f1ff" title="Escuro"></div>
+            </div>
+            <div class="texto">
+              <p class="nome"><span>onAvatar</span><span class="hex">#FFFFFF · #F3F1FF</span></p>
+              <p class="uso">
+                Iniciais sobre avatar. 16,8:1 no claro e 10,4:1 no escuro. Dentro do cartão de
+                destaque o avatar vira sun com onAccent, senão as iniciais somem no cartão escuro.
+              </p>
+            </div>
+          </article>
+          <article class="cor">
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #a69cfb" title="Claro"></div>
+              <div class="amostra" style="background: #a69cfb" title="Escuro"></div>
+            </div>
             <div class="texto">
               <p class="nome"><span>lavender</span><span class="hex">#A69CFB</span></p>
               <p class="uso">
-                Chip selecionado, botão de ícone, selo de posição no ciclo, marca de comunidade.
-                Texto sobre ela sempre em ink. Contra surfacePage tem só 2,1:1, então estado
-                selecionado precisa de um segundo sinal além da cor (o ✓ do chip).
+                Igual nos dois temas. Chip selecionado, botão de ícone, marca de comunidade,
+                miniatura. Texto sobre ela é sempre onAccent. Contra surfacePage dá 2,1:1 no claro,
+                então estado selecionado precisa de um segundo sinal além da cor (o ✓ do chip).
               </p>
             </div>
           </article>
           <article class="cor">
-            <div class="amostra" style="background: var(--lavenderSoft)"></div>
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #e4dfff" title="Claro"></div>
+              <div class="amostra" style="background: #2a2545" title="Escuro"></div>
+            </div>
             <div class="texto">
-              <p class="nome"><span>lavenderSoft</span><span class="hex">#E4DFFF</span></p>
+              <p class="nome">
+                <span>lavenderSoft</span><span class="hex">#E4DFFF · #2A2545</span>
+              </p>
               <p class="uso">
-                Hover do botão de estrela e espaço reservado da mídia enquanto carrega. 13,0:1 com
-                ink; 5,8:1 com inkMuted. Fundo de estado, nunca de texto longo.
+                Hover e espaço reservado de mídia. ink sobre ele dá 13,0:1 nos dois temas. É também
+                o fundo do bloco de carregando, que no escuro não pode ser lavanda a 40% — acenderia
+                a tela.
               </p>
             </div>
           </article>
           <article class="cor">
-            <div class="amostra" style="background: var(--sun)"></div>
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #ffd95e" title="Claro"></div>
+              <div class="amostra" style="background: #ffd95e" title="Escuro"></div>
+            </div>
             <div class="texto">
               <p class="nome"><span>sun</span><span class="hex">#FFD95E</span></p>
               <p class="uso">
-                Destaque do ciclo: selo Em destaque, botão Responder dentro do cartão de destaque,
-                aviso de ação pendente. Texto sobre ela em ink. Nunca como cor de texto.
+                Igual nos dois temas. Destaque do ciclo: selo Em destaque, botão Responder dentro do
+                cartão de destaque, avatar dentro do destaque, aviso pendente. Um por tela. Texto
+                sobre ela é onAccent.
               </p>
             </div>
           </article>
           <article class="cor">
-            <div class="amostra" style="background: var(--line)"></div>
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #1e1a33" title="Claro"></div>
+              <div class="amostra" style="background: #1e1a33" title="Escuro"></div>
+            </div>
             <div class="texto">
-              <p class="nome"><span>line</span><span class="hex">#D4CEF2</span></p>
+              <p class="nome"><span>onAccent</span><span class="hex">#1E1A33</span></p>
               <p class="uso">
-                Divisores decorativos entre linhas de lista. Contraste 1,3:1 com surfacePage: não
-                serve como borda de controle.
+                FIXO nos dois temas. Texto e glifo sobre lavender e sobre sun: 7,0:1 e 12,3:1,
+                iguais no claro e no escuro, porque as duas cores de acento não mudam. É o princípio
+                5 do design system depois do tema escuro.
               </p>
             </div>
           </article>
           <article class="cor">
-            <div class="amostra" style="background: var(--error)"></div>
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #1e1a33" title="Claro"></div>
+              <div class="amostra" style="background: #1e1a33" title="Escuro"></div>
+            </div>
             <div class="texto">
-              <p class="nome"><span>error</span><span class="hex">#B42318</span></p>
+              <p class="nome"><span>veu</span><span class="hex">#1E1A33</span></p>
               <p class="uso">
-                Mensagens de erro, ação destrutiva (excluir conta, remover, sair). 6,6:1 sobre
-                paper. Sempre acompanhado de ícone ou texto, nunca só a cor.
+                FIXO nos dois temas. Degradê da capa da comunidade e véu atrás de janela e de mídia
+                ampliada. Não acompanha o tema porque o que ele escurece é uma foto, e foto não tem
+                tema.
               </p>
             </div>
           </article>
           <article class="cor">
-            <div class="amostra" style="background: var(--success)"></div>
+            <div class="par-de-tema">
+              <div class="amostra" style="background: rgb(255 255 255 / 0.72)" title="Claro"></div>
+              <div class="amostra" style="background: rgb(26 23 41 / 0.72)" title="Escuro"></div>
+            </div>
             <div class="texto">
-              <p class="nome"><span>success</span><span class="hex">#146C43</span></p>
+              <p class="nome">
+                <span>vidro</span
+                ><span class="hex">rgb(255 255 255 / 0.72) · rgb(26 23 41 / 0.72)</span>
+              </p>
               <p class="uso">
-                Confirmação de ação concluída (tópico criado, resposta enviada). 6,4:1 sobre paper.
+                Material translúcido com desfoque: barra lateral e botões sobre a capa. Com
+                prefers-reduced-transparency vira sólido (campo solido). Fora da tabela de contraste
+                de propósito: translúcido não tem razão medível.
+              </p>
+            </div>
+          </article>
+          <article class="cor">
+            <div class="par-de-tema">
+              <div class="amostra" style="background: rgb(241 238 255 / 0.78)" title="Claro"></div>
+              <div class="amostra" style="background: rgb(14 12 24 / 0.78)" title="Escuro"></div>
+            </div>
+            <div class="texto">
+              <p class="nome">
+                <span>vidroPage</span
+                ><span class="hex">rgb(241 238 255 / 0.78) · rgb(14 12 24 / 0.78)</span>
+              </p>
+              <p class="uso">
+                O mesmo material na cor da página: barra de abas fixa da comunidade e barra do campo
+                da Cabine. Com prefers-reduced-transparency vira sólido.
+              </p>
+            </div>
+          </article>
+          <article class="cor">
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #d4cef2" title="Claro"></div>
+              <div class="amostra" style="background: #2f2a47" title="Escuro"></div>
+            </div>
+            <div class="texto">
+              <p class="nome"><span>line</span><span class="hex">#D4CEF2 · #2F2A47</span></p>
+              <p class="uso">
+                Divisores decorativos entre linhas de lista e contorno do campo da Cabine. 1,3:1
+                contra surfacePage no claro e 1,4:1 no escuro: não serve como borda de controle
+                sozinho.
+              </p>
+            </div>
+          </article>
+          <article class="cor">
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #b42318" title="Claro"></div>
+              <div class="amostra" style="background: #f97066" title="Escuro"></div>
+            </div>
+            <div class="texto">
+              <p class="nome"><span>error</span><span class="hex">#B42318 · #F97066</span></p>
+              <p class="uso">
+                Mensagem de erro e ação destrutiva. 6,6:1 sobre paper no claro e 6,3:1 no escuro.
+                Sempre com ícone ou texto, nunca só a cor. Texto SOBRE error é paper, e isso
+                funciona nos dois temas por inversão: 6,6:1 e 6,3:1.
+              </p>
+            </div>
+          </article>
+          <article class="cor">
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #146c43" title="Claro"></div>
+              <div class="amostra" style="background: #47cd89" title="Escuro"></div>
+            </div>
+            <div class="texto">
+              <p class="nome"><span>success</span><span class="hex">#146C43 · #47CD89</span></p>
+              <p class="uso">
+                Confirmação de ação concluída. 6,5:1 sobre paper no claro e 8,7:1 no escuro.
+              </p>
+            </div>
+          </article>
+          <article class="cor">
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #1e1a33" title="Claro"></div>
+              <div class="amostra" style="background: #3a3456" title="Escuro"></div>
+            </div>
+            <div class="texto">
+              <p class="nome"><span>dica</span><span class="hex">#1E1A33 · #3A3456</span></p>
+              <p class="uso">
+                Fundo do balão da Dica. No escuro não é paper: a dica flutua sobre qualquer
+                superfície, então precisa de um fundo próprio que não se confunda com nenhuma delas,
+                mais o filete interno de 8% de branco.
+              </p>
+            </div>
+          </article>
+          <article class="cor">
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #ffffff" title="Claro"></div>
+              <div class="amostra" style="background: #f3f1ff" title="Escuro"></div>
+            </div>
+            <div class="texto">
+              <p class="nome"><span>onDica</span><span class="hex">#FFFFFF · #F3F1FF</span></p>
+              <p class="uso">
+                Texto da Dica, e o título dela quando tem. 16,8:1 no claro e 10,4:1 no escuro.
+              </p>
+            </div>
+          </article>
+          <article class="cor">
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #cfc9ee" title="Claro"></div>
+              <div class="amostra" style="background: #cfc9ee" title="Escuro"></div>
+            </div>
+            <div class="texto">
+              <p class="nome"><span>onDicaMuted</span><span class="hex">#CFC9EE</span></p>
+              <p class="uso">
+                Texto da Dica quando ela tem título: o título fica em onDica e o corpo recua para
+                cá. 10,6:1 no claro e 7,3:1 no escuro.
               </p>
             </div>
           </article>
@@ -453,22 +729,33 @@
         <h2>Fundos de perfil</h2>
         <p class="sub">
           Cor de fundo da página de perfil, escolhida por quem é dono (RN27). Fica fora da paleta
-          principal de propósito: são variações claras de superfície, não cores do sistema. Todas
-          passam 4,5:1 com ink e com inkMuted. Texto de erro e de sucesso NÃO passam sobre
-          fundoPreto — eles vivem sempre dentro de um cartão paper.
+          principal de propósito: são variações de superfície, não cores do sistema. O perfil guarda
+          a CHAVE, nunca o hex, então a paleta muda sem migration. Todas passam 4,5:1 com ink e com
+          inkMuted nos dois temas. Erro e sucesso NÃO passam sobre fundoPreto no claro — eles vivem
+          sempre dentro de um cartão. E a exceção do cartão vale só no claro: com fundoBranco o
+          cartão paper seria invisível (1,00) e a tela troca para surfacePage; no escuro essa troca
+          daria 1,02 e o cartão desapareceria, então ali o cartão é paper nos oito fundos.
         </p>
         <div class="cores">
           <article class="cor">
-            <div class="amostra" style="background: var(--fundoLavanda)"></div>
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #f1eeff" title="Claro"></div>
+              <div class="amostra" style="background: #0e0c18" title="Escuro"></div>
+            </div>
             <div class="texto">
-              <p class="nome"><span>fundoLavanda</span><span class="hex">#F1EEFF</span></p>
+              <p class="nome">
+                <span>fundoLavanda</span><span class="hex">#F1EEFF · #0E0C18</span>
+              </p>
               <p class="uso">Padrão. O mesmo surfacePage do resto do Hub.</p>
             </div>
           </article>
           <article class="cor">
-            <div class="amostra" style="background: var(--fundoBranco)"></div>
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #ffffff" title="Claro"></div>
+              <div class="amostra" style="background: #101012" title="Escuro"></div>
+            </div>
             <div class="texto">
-              <p class="nome"><span>fundoBranco</span><span class="hex">#FFFFFF</span></p>
+              <p class="nome"><span>fundoBranco</span><span class="hex">#FFFFFF · #101012</span></p>
               <p class="uso">
                 Com ele os cartões passam a usar surfacePage: cartão paper sobre fundo paper seria
                 invisível.
@@ -476,37 +763,56 @@
             </div>
           </article>
           <article class="cor">
-            <div class="amostra" style="background: var(--fundoVerde)"></div>
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #e6f4ea" title="Claro"></div>
+              <div class="amostra" style="background: #0a1510" title="Escuro"></div>
+            </div>
             <div class="texto">
-              <p class="nome"><span>fundoVerde</span><span class="hex">#E6F4EA</span></p>
+              <p class="nome"><span>fundoVerde</span><span class="hex">#E6F4EA · #0A1510</span></p>
               <p class="uso">Fundo de perfil.</p>
             </div>
           </article>
           <article class="cor">
-            <div class="amostra" style="background: var(--fundoAzul)"></div>
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #e6effc" title="Claro"></div>
+              <div class="amostra" style="background: #0a1120" title="Escuro"></div>
+            </div>
             <div class="texto">
-              <p class="nome"><span>fundoAzul</span><span class="hex">#E6EFFC</span></p>
+              <p class="nome"><span>fundoAzul</span><span class="hex">#E6EFFC · #0A1120</span></p>
               <p class="uso">Fundo de perfil.</p>
             </div>
           </article>
           <article class="cor">
-            <div class="amostra" style="background: var(--fundoVermelho)"></div>
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #fce8e8" title="Claro"></div>
+              <div class="amostra" style="background: #1a0b0e" title="Escuro"></div>
+            </div>
             <div class="texto">
-              <p class="nome"><span>fundoVermelho</span><span class="hex">#FCE8E8</span></p>
+              <p class="nome">
+                <span>fundoVermelho</span><span class="hex">#FCE8E8 · #1A0B0E</span>
+              </p>
               <p class="uso">Fundo de perfil.</p>
             </div>
           </article>
           <article class="cor">
-            <div class="amostra" style="background: var(--fundoRoxo)"></div>
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #f3e6fa" title="Claro"></div>
+              <div class="amostra" style="background: #140b1c" title="Escuro"></div>
+            </div>
             <div class="texto">
-              <p class="nome"><span>fundoRoxo</span><span class="hex">#F3E6FA</span></p>
+              <p class="nome"><span>fundoRoxo</span><span class="hex">#F3E6FA · #140B1C</span></p>
               <p class="uso">Fundo de perfil.</p>
             </div>
           </article>
           <article class="cor">
-            <div class="amostra" style="background: var(--fundoAmarelo)"></div>
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #fff6d6" title="Claro"></div>
+              <div class="amostra" style="background: #161208" title="Escuro"></div>
+            </div>
             <div class="texto">
-              <p class="nome"><span>fundoAmarelo</span><span class="hex">#FFF6D6</span></p>
+              <p class="nome">
+                <span>fundoAmarelo</span><span class="hex">#FFF6D6 · #161208</span>
+              </p>
               <p class="uso">
                 Fundo de perfil. O cartão paper quase não se destaca sobre ele (1,08): quem separa
                 os cartões é o espaço, não a borda.
@@ -514,9 +820,12 @@
             </div>
           </article>
           <article class="cor">
-            <div class="amostra" style="background: var(--fundoPreto)"></div>
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #cdcdd3" title="Claro"></div>
+              <div class="amostra" style="background: #000000" title="Escuro"></div>
+            </div>
             <div class="texto">
-              <p class="nome"><span>fundoPreto</span><span class="hex">#CDCDD3</span></p>
+              <p class="nome"><span>fundoPreto</span><span class="hex">#CDCDD3 · #000000</span></p>
               <p class="uso">
                 O mais escuro que a paleta aceita: inkMuted ainda passa 4,5:1 (4,73), mas erro e
                 sucesso não passariam.
@@ -529,7 +838,7 @@
       <section id="contraste">
         <h2>Contraste</h2>
         <p class="sub">
-          Os 16 pares permitidos, pela fórmula de luminância relativa do WCAG 2. A amostra ao lado é
+          Os 28 pares permitidos, pela fórmula de luminância relativa do WCAG 2. A amostra ao lado é
           o par de verdade: o texto está na cor da frente, sobre a cor de fundo.
           <code>design/contrast.test.ts</code> mede cada um e reprova se o valor publicado divergir.
         </p>
@@ -562,32 +871,6 @@
               <td>Qualquer texto</td>
             </tr>
             <tr>
-              <td><code>ink</code> sobre <code>lavender</code></td>
-              <td>
-                <span class="par" style="background: var(--lavender); color: var(--ink)">Hub</span>
-              </td>
-              <td class="valor">7,0:1</td>
-              <td>Qualquer texto</td>
-            </tr>
-            <tr>
-              <td><code>ink</code> sobre <code>sun</code></td>
-              <td>
-                <span class="par" style="background: var(--sun); color: var(--ink)">Hub</span>
-              </td>
-              <td class="valor">12,3:1</td>
-              <td>Qualquer texto</td>
-            </tr>
-            <tr>
-              <td><code>inkMuted</code> sobre <code>surfacePage</code></td>
-              <td>
-                <span class="par" style="background: var(--surfacePage); color: var(--inkMuted)"
-                  >Hub</span
-                >
-              </td>
-              <td class="valor">6,6:1</td>
-              <td>Qualquer texto</td>
-            </tr>
-            <tr>
               <td><code>ink</code> sobre <code>surfaceNeutral</code></td>
               <td>
                 <span class="par" style="background: var(--surfaceNeutral); color: var(--ink)"
@@ -598,13 +881,13 @@
               <td>Qualquer texto</td>
             </tr>
             <tr>
-              <td><code>inkMuted</code> sobre <code>surfaceNeutral</code></td>
+              <td><code>ink</code> sobre <code>surfaceOwn</code></td>
               <td>
-                <span class="par" style="background: var(--surfaceNeutral); color: var(--inkMuted)"
+                <span class="par" style="background: var(--surfaceOwn); color: var(--ink)"
                   >Hub</span
                 >
               </td>
-              <td class="valor">6,8:1</td>
+              <td class="valor">14,7:1</td>
               <td>Qualquer texto</td>
             </tr>
             <tr>
@@ -618,13 +901,145 @@
               <td>Qualquer texto</td>
             </tr>
             <tr>
-              <td><code>inkMutedOnDark</code> sobre <code>ink</code></td>
+              <td><code>ink</code> sobre <code>fillGray</code></td>
               <td>
-                <span class="par" style="background: var(--ink); color: var(--inkMutedOnDark)"
+                <span class="par" style="background: var(--fillGray); color: var(--ink)">Hub</span>
+              </td>
+              <td class="valor">13,6:1</td>
+              <td>Qualquer texto</td>
+            </tr>
+            <tr>
+              <td><code>inkMuted</code> sobre <code>surfacePage</code></td>
+              <td>
+                <span class="par" style="background: var(--surfacePage); color: var(--inkMuted)"
+                  >Hub</span
+                >
+              </td>
+              <td class="valor">6,6:1</td>
+              <td>Qualquer texto</td>
+            </tr>
+            <tr>
+              <td><code>inkMuted</code> sobre <code>paper</code></td>
+              <td>
+                <span class="par" style="background: var(--paper); color: var(--inkMuted)"
+                  >Hub</span
+                >
+              </td>
+              <td class="valor">7,5:1</td>
+              <td>Qualquer texto</td>
+            </tr>
+            <tr>
+              <td><code>inkMuted</code> sobre <code>surfaceNeutral</code></td>
+              <td>
+                <span class="par" style="background: var(--surfaceNeutral); color: var(--inkMuted)"
+                  >Hub</span
+                >
+              </td>
+              <td class="valor">6,8:1</td>
+              <td>Qualquer texto</td>
+            </tr>
+            <tr>
+              <td><code>inkMuted</code> sobre <code>surfaceOwn</code></td>
+              <td>
+                <span class="par" style="background: var(--surfaceOwn); color: var(--inkMuted)"
+                  >Hub</span
+                >
+              </td>
+              <td class="valor">6,6:1</td>
+              <td>Qualquer texto</td>
+            </tr>
+            <tr>
+              <td><code>inkMuted</code> sobre <code>fillGray</code></td>
+              <td>
+                <span class="par" style="background: var(--fillGray); color: var(--inkMuted)"
+                  >Hub</span
+                >
+              </td>
+              <td class="valor">6,1:1</td>
+              <td>Qualquer texto</td>
+            </tr>
+            <tr>
+              <td><code>onAccent</code> sobre <code>lavender</code></td>
+              <td>
+                <span class="par" style="background: var(--lavender); color: var(--onAccent)"
+                  >Hub</span
+                >
+              </td>
+              <td class="valor">7,0:1</td>
+              <td>Qualquer texto</td>
+            </tr>
+            <tr>
+              <td><code>onAccent</code> sobre <code>sun</code></td>
+              <td>
+                <span class="par" style="background: var(--sun); color: var(--onAccent)">Hub</span>
+              </td>
+              <td class="valor">12,3:1</td>
+              <td>Qualquer texto</td>
+            </tr>
+            <tr>
+              <td><code>onPrimary</code> sobre <code>fillPrimary</code></td>
+              <td>
+                <span class="par" style="background: var(--fillPrimary); color: var(--onPrimary)"
+                  >Hub</span
+                >
+              </td>
+              <td class="valor">16,8:1</td>
+              <td>Qualquer texto</td>
+            </tr>
+            <tr>
+              <td><code>onDestaque</code> sobre <code>destaque</code></td>
+              <td>
+                <span class="par" style="background: var(--destaque); color: var(--onDestaque)"
+                  >Hub</span
+                >
+              </td>
+              <td class="valor">16,8:1</td>
+              <td>Qualquer texto</td>
+            </tr>
+            <tr>
+              <td><code>onDestaqueMuted</code> sobre <code>destaque</code></td>
+              <td>
+                <span class="par" style="background: var(--destaque); color: var(--onDestaqueMuted)"
                   >Hub</span
                 >
               </td>
               <td class="valor">10,6:1</td>
+              <td>Qualquer texto</td>
+            </tr>
+            <tr>
+              <td><code>onAvatar</code> sobre <code>avatar</code></td>
+              <td>
+                <span class="par" style="background: var(--avatar); color: var(--onAvatar)"
+                  >Hub</span
+                >
+              </td>
+              <td class="valor">16,8:1</td>
+              <td>Qualquer texto</td>
+            </tr>
+            <tr>
+              <td><code>onDica</code> sobre <code>dica</code></td>
+              <td>
+                <span class="par" style="background: var(--dica); color: var(--onDica)">Hub</span>
+              </td>
+              <td class="valor">16,8:1</td>
+              <td>Qualquer texto</td>
+            </tr>
+            <tr>
+              <td><code>onDicaMuted</code> sobre <code>dica</code></td>
+              <td>
+                <span class="par" style="background: var(--dica); color: var(--onDicaMuted)"
+                  >Hub</span
+                >
+              </td>
+              <td class="valor">10,6:1</td>
+              <td>Qualquer texto</td>
+            </tr>
+            <tr>
+              <td><code>paper</code> sobre <code>error</code></td>
+              <td>
+                <span class="par" style="background: var(--error); color: var(--paper)">Hub</span>
+              </td>
+              <td class="valor">6,6:1</td>
               <td>Qualquer texto</td>
             </tr>
             <tr>
@@ -644,24 +1059,54 @@
               <td>Qualquer texto</td>
             </tr>
             <tr>
-              <td><code>inkMuted</code> sobre <code>lavender</code></td>
+              <td><code>surfaceNeutral</code> sobre <code>paper</code></td>
               <td>
-                <span class="par" style="background: var(--lavender); color: var(--inkMuted)"
-                  ><span style="font-size: 24px; line-height: 28px">Hub</span></span
-                >
-              </td>
-              <td class="valor">3,1:1</td>
-              <td>Só texto de 24 px ou mais</td>
-            </tr>
-            <tr>
-              <td><code>paper</code> sobre <code>lavender</code></td>
-              <td>
-                <span class="par" style="background: var(--lavender); color: var(--paper)"
+                <span class="par" style="background: var(--paper); color: var(--surfaceNeutral)"
                   >Hub</span
                 >
               </td>
-              <td class="valor">2,4:1</td>
-              <td>Proibido como texto</td>
+              <td class="valor">1,1:1</td>
+              <td>Superfície sobre superfície, sutil nos dois temas</td>
+            </tr>
+            <tr>
+              <td><code>surfaceOwn</code> sobre <code>paper</code></td>
+              <td>
+                <span class="par" style="background: var(--paper); color: var(--surfaceOwn)"
+                  >Hub</span
+                >
+              </td>
+              <td class="valor">1,1:1</td>
+              <td>Superfície sobre superfície, sutil nos dois temas</td>
+            </tr>
+            <tr>
+              <td><code>paper</code> sobre <code>surfacePage</code></td>
+              <td>
+                <span class="par" style="background: var(--surfacePage); color: var(--paper)"
+                  >Hub</span
+                >
+              </td>
+              <td class="valor">1,1:1</td>
+              <td>Superfície sobre superfície, sutil nos dois temas</td>
+            </tr>
+            <tr>
+              <td><code>destaqueLine</code> sobre <code>destaque</code></td>
+              <td>
+                <span class="par" style="background: var(--destaque); color: var(--destaqueLine)"
+                  >Hub</span
+                >
+              </td>
+              <td class="valor">1,4:1</td>
+              <td>Superfície sobre superfície, sutil nos dois temas</td>
+            </tr>
+            <tr>
+              <td><code>line</code> sobre <code>surfacePage</code></td>
+              <td>
+                <span class="par" style="background: var(--surfacePage); color: var(--line)"
+                  >Hub</span
+                >
+              </td>
+              <td class="valor">1,3:1</td>
+              <td>Superfície sobre superfície, sutil nos dois temas</td>
             </tr>
             <tr>
               <td><code>lavender</code> sobre <code>surfacePage</code></td>
@@ -671,24 +1116,6 @@
                 >
               </td>
               <td class="valor">2,1:1</td>
-              <td>Não pode ser o único sinal de estado</td>
-            </tr>
-            <tr>
-              <td><code>surfaceNeutral</code> sobre <code>paper</code></td>
-              <td>
-                <span class="par" style="background: var(--paper); color: var(--surfaceNeutral)"
-                  >Hub</span
-                >
-              </td>
-              <td class="valor">1,1:1</td>
-              <td>Não pode ser o único sinal de estado</td>
-            </tr>
-            <tr>
-              <td><code>inkLine</code> sobre <code>ink</code></td>
-              <td>
-                <span class="par" style="background: var(--ink); color: var(--inkLine)">Hub</span>
-              </td>
-              <td class="valor">1,4:1</td>
               <td>Não pode ser o único sinal de estado</td>
             </tr>
           </tbody>
@@ -1325,8 +1752,8 @@
 
       <footer>
         <p>
-          Hub · design system versão 14 · 21 cores, 10 estilos, 6 espaçamentos, 5 raios, 45 medidas,
-          16 pares de contraste.
+          Hub · design system versão 15 · 36 cores, 10 estilos, 6 espaçamentos, 5 raios, 45 medidas,
+          28 pares de contraste.
         </p>
         <p>
           Os componentes não estão aqui: um HTML estático não roda React, e desenhá-los à mão

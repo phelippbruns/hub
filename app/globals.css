@@ -6,13 +6,16 @@
  * partir de docs/design-system/tokens.json.
  */
 @layer base {
-  html {
-    color-scheme: light;
-  }
-
+  /*
+   * `color-scheme` não está aqui: ele é emitido por tema em
+   * `design/tokens.css`, junto da paleta. Fixo em `light` neste arquivo, a
+   * tela escura ficaria com barra de rolagem, `<select>` e `<input type=date>`
+   * claros no meio dela — e o bloco do tema não conseguiria vencê-lo sem
+   * repetir a declaração.
+   */
   body {
-    background-color: var(--color-surfacePage);
-    color: var(--color-ink);
+    background-color: var(--c-surfacePage);
+    color: var(--c-ink);
     font-family: var(--font-sans);
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
@@ -20,7 +23,7 @@
 
   /* Foco sempre visível, em ink, que passa em todos os fundos da paleta. */
   :focus-visible {
-    outline: 3px solid var(--color-ink);
+    outline: 3px solid var(--c-ink);
     outline-offset: 2px;
   }
 }
@@ -109,7 +112,7 @@
  * elemento que a pessoa enxerga como campo.
  */
 .hub-campo-cabine:focus-within {
-  outline: 3px solid var(--color-ink);
+  outline: 3px solid var(--c-ink);
   outline-offset: 2px;
 }
 
@@ -297,18 +300,18 @@
 @keyframes hub-c2-aperta {
   0%,
   51% {
-    background-color: var(--color-ink);
-    color: var(--color-paper);
+    background-color: var(--c-ink);
+    color: var(--c-paper);
   }
   53%,
   57% {
-    background-color: var(--color-sun);
-    color: var(--color-ink);
+    background-color: var(--c-sun);
+    color: var(--c-ink);
   }
   60%,
   100% {
-    background-color: var(--color-ink);
-    color: var(--color-paper);
+    background-color: var(--c-ink);
+    color: var(--c-paper);
   }
 }
 
@@ -525,18 +528,18 @@
 @keyframes hub-c4-aperta {
   0%,
   17% {
-    background-color: var(--color-ink);
-    color: var(--color-paper);
+    background-color: var(--c-ink);
+    color: var(--c-paper);
   }
   19%,
   23% {
-    background-color: var(--color-sun);
-    color: var(--color-ink);
+    background-color: var(--c-sun);
+    color: var(--c-ink);
   }
   26%,
   100% {
-    background-color: var(--color-ink);
-    color: var(--color-paper);
+    background-color: var(--c-ink);
+    color: var(--c-paper);
   }
 }
 
@@ -626,12 +629,12 @@
   0%,
   31%,
   100% {
-    color: var(--color-ink);
-    border-bottom-color: var(--color-ink);
+    color: var(--c-ink);
+    border-bottom-color: var(--c-ink);
   }
   34%,
   97% {
-    color: var(--color-inkMuted);
+    color: var(--c-inkMuted);
     border-bottom-color: transparent;
   }
 }
@@ -639,17 +642,17 @@
 @keyframes hub-c5-aba-2 {
   0%,
   31% {
-    color: var(--color-inkMuted);
+    color: var(--c-inkMuted);
     border-bottom-color: transparent;
   }
   34%,
   64% {
-    color: var(--color-ink);
-    border-bottom-color: var(--color-ink);
+    color: var(--c-ink);
+    border-bottom-color: var(--c-ink);
   }
   67%,
   100% {
-    color: var(--color-inkMuted);
+    color: var(--c-inkMuted);
     border-bottom-color: transparent;
   }
 }
@@ -657,16 +660,16 @@
 @keyframes hub-c5-aba-3 {
   0%,
   64% {
-    color: var(--color-inkMuted);
+    color: var(--c-inkMuted);
     border-bottom-color: transparent;
   }
   67%,
   97% {
-    color: var(--color-ink);
-    border-bottom-color: var(--color-ink);
+    color: var(--c-ink);
+    border-bottom-color: var(--c-ink);
   }
   100% {
-    color: var(--color-inkMuted);
+    color: var(--c-inkMuted);
     border-bottom-color: transparent;
   }
 }
@@ -752,13 +755,13 @@
   0%,
   46%,
   100% {
-    color: var(--color-ink);
-    background-color: var(--color-surfacePage);
+    color: var(--c-ink);
+    background-color: var(--c-surfacePage);
     font-weight: 700;
   }
   50%,
   96% {
-    color: var(--color-inkMuted);
+    color: var(--c-inkMuted);
     background-color: transparent;
     font-weight: 500;
   }
@@ -767,18 +770,18 @@
 @keyframes hub-c6-nav-b {
   0%,
   46% {
-    color: var(--color-inkMuted);
+    color: var(--c-inkMuted);
     background-color: transparent;
     font-weight: 500;
   }
   50%,
   96% {
-    color: var(--color-ink);
-    background-color: var(--color-surfacePage);
+    color: var(--c-ink);
+    background-color: var(--c-surfacePage);
     font-weight: 700;
   }
   100% {
-    color: var(--color-inkMuted);
+    color: var(--c-inkMuted);
     background-color: transparent;
     font-weight: 500;
   }
@@ -946,7 +949,7 @@
  * retângulo preto cortando o desenho arredondado.
  */
 .hub-campo-busca:focus-within {
-  outline: 3px solid var(--color-ink);
+  outline: 3px solid var(--c-ink);
   outline-offset: 2px;
 }
 
@@ -1076,13 +1079,13 @@ body[data-painel="aberto"] [data-resumo] {
 .hub-deslizante::-webkit-slider-runnable-track {
   height: var(--spacing-sliderTrack);
   border-radius: var(--radius-pill);
-  background: var(--color-line);
+  background: var(--c-line);
 }
 
 .hub-deslizante::-moz-range-track {
   height: var(--spacing-sliderTrack);
   border-radius: var(--radius-pill);
-  background: var(--color-line);
+  background: var(--c-line);
 }
 
 .hub-deslizante::-webkit-slider-thumb {
@@ -1091,8 +1094,8 @@ body[data-painel="aberto"] [data-resumo] {
   width: var(--spacing-sliderKnob);
   height: var(--spacing-sliderKnob);
   border-radius: var(--radius-pill);
-  background: var(--color-ink);
-  border: 2px solid var(--color-paper);
+  background: var(--c-ink);
+  border: 2px solid var(--c-paper);
   /* Centra o botão na trilha: metade da diferença entre os dois. */
   margin-top: calc((var(--spacing-sliderTrack) - var(--spacing-sliderKnob)) / 2);
 }
@@ -1101,12 +1104,12 @@ body[data-painel="aberto"] [data-resumo] {
   width: var(--spacing-sliderKnob);
   height: var(--spacing-sliderKnob);
   border-radius: var(--radius-pill);
-  background: var(--color-ink);
-  border: 2px solid var(--color-paper);
+  background: var(--c-ink);
+  border: 2px solid var(--c-paper);
 }
 
 .hub-deslizante:focus-visible {
-  outline: 3px solid var(--color-ink);
+  outline: 3px solid var(--c-ink);
   outline-offset: 2px;
 }
 
@@ -1116,23 +1119,23 @@ body[data-painel="aberto"] [data-resumo] {
  * clara.
  */
 .hub-deslizante-escuro::-webkit-slider-runnable-track {
-  background: var(--color-paper);
+  background: var(--c-paper);
 }
 
 .hub-deslizante-escuro::-moz-range-track {
-  background: var(--color-paper);
+  background: var(--c-paper);
 }
 
 .hub-deslizante-escuro::-webkit-slider-thumb {
-  background: var(--color-paper);
-  border-color: var(--color-ink);
+  background: var(--c-paper);
+  border-color: var(--c-ink);
 }
 
 .hub-deslizante-escuro::-moz-range-thumb {
-  background: var(--color-paper);
-  border-color: var(--color-ink);
+  background: var(--c-paper);
+  border-color: var(--c-ink);
 }
 
 .hub-deslizante-escuro:focus-visible {
-  outline-color: var(--color-paper);
+  outline-color: var(--c-paper);
 }
