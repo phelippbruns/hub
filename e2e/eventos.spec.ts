@@ -98,21 +98,28 @@ async function criarEncontroOnline(page: Page, comunidade: string, titulo: strin
 /**
  * O id do encontro, pelo título.
  *
- * **Exige exatamente uma linha**, e isso não é zelo: havia três cópias desta
- * função neste arquivo, e duas pegavam `[0]` sem conferir. Dois testes usaram
- * o mesmo título ("Mutirão de capa"), e o segundo passou a eleger o Hot Topic
- * da conversa do encontro **do outro** — a jornada reprovava dizendo "o
- * destaque não apareceu", que não aponta para nada. Agora o nome repetido
- * reprova aqui, com o número de linhas à vista.
+ * **O mais recente**, e isso não é zelo: havia três cópias desta função neste
+ * arquivo, e duas pegavam `linhas[0]` de uma consulta **sem ordem**. Dois
+ * testes usaram o mesmo título ("Mutirão de capa"), e o segundo passou a
+ * eleger o Hot Topic da conversa do encontro **do outro** — a jornada
+ * reprovava dizendo "o destaque não apareceu", que não aponta para nada.
+ *
+ * A primeira correção exigia **exatamente uma linha**, e estava errada: a CI
+ * repete o teste que falha, a repetição cria o mesmo encontro de novo, e a
+ * segunda tentativa reprovava com "achei 2 — título repetido entre testes?".
+ * A resposta errada para a pergunta certa. Pegar o mais recente resolve os
+ * dois casos: é sempre o que este teste acabou de criar.
+ *
+ * É a mesma correção que `e2e/ciclo.spec.ts` já carrega escrita, por um
+ * motivo idêntico — e eu não a tinha lido.
  */
 async function idDoEvento(titulo: string) {
   const linhas = await consultar<{ id: string }>(
-    `SELECT id FROM events WHERE title = '${titulo.replace(/'/g, "''")}' AND deleted_at IS NULL`,
+    `SELECT id FROM events
+      WHERE title = '${titulo.replace(/'/g, "''")}' AND deleted_at IS NULL
+      ORDER BY created_at DESC LIMIT 1`,
   );
-  expect(
-    linhas,
-    `esperava um encontro chamado "${titulo}" e achei ${linhas.length} — título repetido entre testes?`,
-  ).toHaveLength(1);
+  expect(linhas, `nenhum encontro chamado "${titulo}" chegou ao banco`).toHaveLength(1);
   return linhas[0]!.id;
 }
 
@@ -325,6 +332,24 @@ test.describe("o encontro abre no painel", () => {
     await expect(page.locator("[data-resumo]")).toHaveCount(1);
   }
 
+  /**
+   * Espera o painel **hidratar**, e não só aparecer.
+   *
+   * O painel vem no HTML do servidor, então `toBeVisible` fica verde antes de
+   * o JavaScript existir — e aí Esc não fecha nada, porque o ouvinte do
+   * teclado ainda não foi registrado. Na minha máquina a hidratação chega
+   * antes do dedo; na CI não chegou, e a jornada reprovou dizendo que a URL
+   * ainda tinha `evento=`, que parece defeito do fechar.
+   *
+   * O sinal é a coluna sumir: quem a esconde é um `useEffect` do painel, que
+   * põe a marca no `<body>`. Efeito não roda antes da hidratação, então
+   * coluna escondida **é** painel hidratado. É o mesmo problema que o
+   * `faustao.md` registra no envio de mensagem da Cabine, com outra tecla.
+   */
+  async function painelHidratado(page: Page) {
+    await expect(coluna(page)).toBeHidden();
+  }
+
   /** O painel do encontro, pelo rótulo que o leitor de tela anuncia. */
   function painel(page: Page, titulo: string) {
     return page.getByRole("complementary", { name: `Encontro ${titulo}` });
@@ -466,6 +491,7 @@ test.describe("o encontro abre no painel", () => {
 
     await page.goto(`${comunidade}?aba=eventos&evento=${evento}`);
     await expect(painel(page, "Encontro que fecha")).toBeVisible();
+    await painelHidratado(page);
 
     await page.getByRole("button", { name: "Fechar encontro" }).click();
 
@@ -484,6 +510,7 @@ test.describe("o encontro abre no painel", () => {
     // Esc faz o mesmo.
     await page.goto(`${comunidade}?aba=eventos&evento=${evento}`);
     await expect(painel(page, "Encontro que fecha")).toBeVisible();
+    await painelHidratado(page);
     await page.keyboard.press("Escape");
     await expect.poll(() => new URL(page.url()).search).toContain("aba=eventos");
     await expect.poll(() => new URL(page.url()).search).not.toContain("evento=");
@@ -500,6 +527,9 @@ test.describe("o encontro abre no painel", () => {
     await page.goto(endereco);
     const aside = painel(page, "Encontro largo");
     await expect(aside).toBeVisible();
+    // Arrastar é JavaScript: sem esperar a hidratação, o arrasto acontece no
+    // vazio e a largura não muda. Mesma corrida do Esc, logo acima.
+    await painelHidratado(page);
 
     const largura = async () => Math.round((await aside.boundingBox())!.width);
     const antes = await largura();
