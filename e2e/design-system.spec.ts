@@ -244,3 +244,136 @@ test("campo tem borda fina; botão continua com a grossa", async ({ page }) => {
   const botao = page.getByRole("button", { name: "Entrar" });
   await expect(botao).toHaveCSS("border-top-width", "2px");
 });
+
+/**
+ * **Nenhum texto da cor do fundo, nos dois temas.**
+ *
+ * Esta é a barreira que o tema escuro exige, e ela nasceu de um erro concreto:
+ * a migração de `ink` para os tokens por papel foi feita por `grep`, e o
+ * `grep` é por linha. Três `text-ink` sobre `bg-sun` e `bg-lavender` em que as
+ * duas classes estavam na mesma linha foram trocados; os que estavam em linhas
+ * diferentes passaram — e no escuro `ink` é claro, então viravam texto claro
+ * sobre amarelo, a 1,2:1. Nenhum teste de unidade viu, porque a classe existe
+ * e o snapshot continua igual a si mesmo.
+ *
+ * O que não dá para fazer por leitura, dá por medida: aqui o navegador resolve
+ * a cor computada de **todo** elemento com texto e o fundo efetivo dele, e
+ * cobra o AA. Varredura assim pega o quarto caso, que é o que nasce na feature
+ * seguinte.
+ *
+ * Duas escolhas que valem estar escritas:
+ *
+ * - **o tema é aplicado depois do carregamento.** O Next reescreve o `class`
+ *   do `<html>` na hidratação, e uma classe posta num `addInitScript`
+ *   desaparece sem aviso: a rodada fica verde medindo o claro duas vezes. Foi
+ *   medido — o fundo do corpo continuava `#F1EEFF` com a classe "aplicada";
+ * - **o fundo é o primeiro ancestral opaco**, não o do próprio elemento. Quase
+ *   todo texto do Hub está num elemento sem fundo próprio.
+ *
+ * O limite é o do WCAG: 4,5:1, ou 3:1 quando o texto é grande (24 px, ou
+ * 18,66 px em negrito). A tolerância de 0,05 cobre o arredondamento da cor
+ * computada.
+ */
+const TEMAS = ["claro", "escuro"] as const;
+
+for (const tema of TEMAS) {
+  test(`na galeria, nenhum texto reprova o contraste no tema ${tema}`, async ({ page }) => {
+    await page.goto("/design");
+    await page.evaluate(
+      (t) => document.documentElement.classList.toggle("escuro", t === "escuro"),
+      tema,
+    );
+
+    // O tema aplicou de verdade? Sem esta conferência, a medida abaixo é
+    // satisfeita pelo claro medido duas vezes.
+    const fundo = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(fundo, `o tema ${tema} não chegou ao <body>`).toBe(
+      tema === "escuro" ? "rgb(14, 12, 24)" : "rgb(241, 238, 255)",
+    );
+
+    const reprovados = await page.evaluate(() => {
+      function luminancia(cor: string) {
+        const canais = (cor.match(/[\d.]+/g) ?? []).map(Number).slice(0, 3);
+        const [r, g, b] = canais.map((v) => {
+          const c = v / 255;
+          return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+      }
+
+      /** O primeiro ancestral com fundo opaco: é ele que o olho vê. */
+      function fundoEfetivo(elemento: Element) {
+        let no: Element | null = elemento;
+        while (no && no !== document.documentElement) {
+          const cor = getComputedStyle(no).backgroundColor;
+          const canais = cor.match(/[\d.]+/g);
+          if (canais && (canais.length < 4 || Number(canais[3]) > 0.5)) return cor;
+          no = no.parentElement;
+        }
+        return getComputedStyle(document.body).backgroundColor;
+      }
+
+      const ruins: {
+        classe: string;
+        texto: string;
+        razao: number;
+        frente: string;
+        fundo: string;
+      }[] = [];
+
+      for (const elemento of document.querySelectorAll("body *")) {
+        const temTexto = [...elemento.childNodes].some(
+          (no) => no.nodeType === Node.TEXT_NODE && (no.textContent ?? "").trim().length > 1,
+        );
+        if (!temTexto) continue;
+
+        const estilo = getComputedStyle(elemento);
+        if (estilo.visibility === "hidden" || estilo.display === "none") continue;
+        if (Number(estilo.opacity) < 0.3) continue;
+        if (!elemento.getClientRects().length) continue;
+        // Texto só para leitor de tela não tem contraste a cumprir.
+        if (elemento.closest(".sr-only")) continue;
+        /*
+          A capa é a exceção medida, e é exceção da **medida**, não da regra.
+          O que fica atrás do título é o degradê do véu, que é
+          `background-image` e não `background-color`: a subida de ancestrais
+          não o vê e encontra o `bg-lavender` da capa. Medido com um pixel em
+          30 de novembro de 2026, o fundo real atrás do título é #3F3A64 e o
+          branco sobre ele dá cerca de 10:1.
+        */
+        if (elemento.closest(".min-h-cover")) continue;
+        /*
+          A faixa de controles do ajuste de imagem, pelo mesmo motivo e com um
+          defeito de verdade por baixo: o rótulo fica no alto da faixa, onde o
+          degradê do véu já é quase transparente, então sobre uma foto clara o
+          branco fica marginal. Está em docs/pendencias.md e é candidato ao
+          vidro dos controles de capa — não é regressão da camada de papel: a
+          classe era `text-paper`, com o mesmo valor branco.
+        */
+        if (elemento.closest("[data-controles]")) continue;
+
+        const frente = estilo.color;
+        const fundo = fundoEfetivo(elemento);
+        const [claro, escuro] = [luminancia(frente), luminancia(fundo)].sort((a, b) => b - a);
+        const razao = (claro! + 0.05) / (escuro! + 0.05);
+
+        const tamanho = Number.parseFloat(estilo.fontSize);
+        const grande = tamanho >= 24 || (tamanho >= 18.66 && Number(estilo.fontWeight) >= 700);
+        const limite = grande ? 3 : 4.5;
+
+        if (razao < limite - 0.05)
+          ruins.push({
+            classe: String(elemento.className).slice(0, 110),
+            texto: (elemento.textContent ?? "").trim().slice(0, 40),
+            razao: Number(razao.toFixed(2)),
+            frente,
+            fundo,
+          });
+      }
+
+      return ruins;
+    });
+
+    expect(reprovados, JSON.stringify(reprovados, null, 2)).toEqual([]);
+  });
+}

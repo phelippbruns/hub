@@ -77,8 +77,8 @@ export function BotaoFalso({
     tom === "secondary"
       ? "bg-transparent text-ink border-ink"
       : tom === "highlight"
-        ? "bg-sun text-ink border-sun"
-        : "bg-ink text-paper border-ink";
+        ? "bg-sun text-onAccent border-sun"
+        : "bg-fillPrimary text-onPrimary border-fillPrimary";
 
   return (
     <span
@@ -116,7 +116,7 @@ export function Avatar({
   return (
     <span
       className={cn(
-        "rounded-pill text-label text-ink size-thumb grid shrink-0 place-items-center font-bold",
+        "rounded-pill text-label text-onAccent size-thumb grid shrink-0 place-items-center font-bold",
         tom === "sun" ? "bg-sun" : "bg-lavender",
         className,
       )}

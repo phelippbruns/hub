@@ -55,12 +55,12 @@ export function Tabs({
               pilula
                 ? cn(
                     "rounded-pill min-h-navItem px-3 py-2",
-                    active ? "bg-ink text-paper" : "text-inkMuted",
+                    active ? "bg-fillPrimary text-onPrimary" : "text-inkMuted",
                   )
                 : cn(
                     "flex-1 px-1 py-2",
                     active
-                      ? "border-ink text-ink border-b-2"
+                      ? "border-fillPrimary text-ink border-b-2"
                       : "text-inkMuted border-b-2 border-transparent",
                   ),
             )}
@@ -72,7 +72,7 @@ export function Tabs({
               segunda regra.
             */}
             {tab.count ? (
-              <span className="bg-sun text-ink rounded-pill text-caption px-1 font-bold">
+              <span className="bg-sun text-onAccent rounded-pill text-caption px-1 font-bold">
                 {tab.count}
               </span>
             ) : null}

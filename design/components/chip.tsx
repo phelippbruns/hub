@@ -45,15 +45,15 @@ export function Chip({
         pilula
           ? cn(
               "rounded-pill min-h-controlSm px-3 py-1",
-              selected ? "bg-ink text-paper" : "border-line text-ink bg-paper border",
+              selected ? "bg-fillPrimary text-onPrimary" : "bg-fillGray text-ink",
             )
           : cn(
-              "text-ink rounded-sm px-2 py-1",
+              "rounded-sm px-2 py-1",
               selected
                 ? tone === "sun"
-                  ? "border-sun bg-sun border-2"
-                  : "border-lavender bg-lavender border-2"
-                : "border-inkMuted bg-paper border-2",
+                  ? "border-sun bg-sun text-onAccent border-2"
+                  : "border-lavender bg-lavender text-onAccent border-2"
+                : "border-inkMuted text-ink bg-paper border-2",
             ),
         className,
       )}

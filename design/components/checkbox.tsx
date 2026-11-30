@@ -28,7 +28,7 @@ export function Checkbox({
         onClick={onToggle}
         className={cn(
           "size-checkbox rounded-control box-border inline-grid cursor-pointer place-items-center border-2",
-          checked ? "border-ink bg-ink text-paper" : "border-inkMuted bg-paper",
+          checked ? "border-fillPrimary bg-fillPrimary text-onPrimary" : "border-inkMuted bg-paper",
         )}
       >
         {checked ? <ConfirmedIcon decorative className="size-iconSm" /> : null}

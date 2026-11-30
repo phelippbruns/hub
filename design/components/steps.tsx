@@ -27,7 +27,7 @@ export function Steps({
       {Array.from({ length: total }, (_, index) => (
         <span
           key={index}
-          className={cn("rounded-pill h-1 flex-1", index < current ? "bg-ink" : "bg-line")}
+          className={cn("rounded-pill h-1 flex-1", index < current ? "bg-fillPrimary" : "bg-line")}
         />
       ))}
     </div>

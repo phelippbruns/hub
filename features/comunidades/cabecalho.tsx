@@ -349,7 +349,7 @@ export function CabecalhoDaComunidade({
           {/* Banida: nenhuma porta. Oferecer "Entrar" a quem não pode entrar
               é pedir um clique que só devolve erro. */}
           {comunidade.estouBanida ? (
-            <span className="text-bodyStrong text-paper">
+            <span className="text-bodyStrong text-onVeu">
               Você não pode entrar nesta comunidade.
             </span>
           ) : (

@@ -118,14 +118,14 @@ export function MenuDeCriar({ gifLigado = false }: { gifLigado?: boolean }) {
             <Opcao
               onClick={abrirTopico}
               icone={<TopicStar className="size-iconNav" />}
-              fundo="bg-ink text-paper"
+              fundo="bg-fillPrimary text-onPrimary"
               titulo="Criar tópico"
               explicacao="Uma pergunta para uma comunidade de que você participa."
             />
             <Opcao
               onClick={() => setPasso("comunidade")}
               icone={<CommunityHash className="size-iconNav" />}
-              fundo="bg-lavender text-ink"
+              fundo="bg-lavender text-onAccent"
               titulo="Criar comunidade"
               explicacao="Um interesse novo, com capa e descrição."
             />

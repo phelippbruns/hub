@@ -81,7 +81,7 @@ function Formulario({ atual, onFechar }: { atual: StatusDaTela; onFechar: () => 
                 aria-pressed={escolhido}
                 onClick={() => setTipo(opcao)}
                 className={`text-caption rounded-pill flex cursor-pointer items-center gap-1 px-3 py-2 font-semibold ${
-                  escolhido ? "bg-ink text-paper" : "bg-surfacePage text-ink"
+                  escolhido ? "bg-fillPrimary text-onPrimary" : "bg-surfacePage text-ink"
                 }`}
               >
                 <IconeDoStatus tipo={opcao} decorative className="size-iconSm" />

@@ -50,6 +50,7 @@
   --c-sun: #ffd95e;
   --c-onAccent: #1e1a33;
   --c-veu: #1e1a33;
+  --c-onVeu: #ffffff;
   --c-vidro: rgb(255 255 255 / 0.72);
   --c-vidroPage: rgb(241 238 255 / 0.78);
   --c-line: #d4cef2;
@@ -112,6 +113,7 @@ html.escuro {
   --c-sun: #ffd95e;
   --c-onAccent: #1e1a33;
   --c-veu: #1e1a33;
+  --c-onVeu: #ffffff;
   --c-vidro: rgb(26 23 41 / 0.72);
   --c-vidroPage: rgb(14 12 24 / 0.78);
   --c-line: #2f2a47;
@@ -286,6 +288,7 @@ html.escuro {
   --color-sun: var(--c-sun);
   --color-onAccent: var(--c-onAccent);
   --color-veu: var(--c-veu);
+  --color-onVeu: var(--c-onVeu);
   --color-vidro: var(--c-vidro);
   --color-vidroPage: var(--c-vidroPage);
   --color-line: var(--c-line);

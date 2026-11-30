@@ -45,6 +45,8 @@ export const color = {
   onAccent: "#1E1A33",
   /** FIXO nos dois temas. Degradê da capa da comunidade e véu atrás de janela e de mídia ampliada. Não acompanha o tema porque o que ele escurece é uma foto, e foto não tem tema. */
   veu: "#1E1A33",
+  /** FIXO nos dois temas. Texto e contorno sobre foto: título da capa, selo sobre mídia, rótulo do controle deslizante no ajuste, título da janela de mídia ampliada. Companheiro de veu, e fixo pelo mesmo motivo — o que está por baixo é uma foto, e foto não tem tema. Era text-paper, que no escuro viraria texto escuro sobre a foto escurecida. */
+  onVeu: "#FFFFFF",
   /** Material translúcido com desfoque: barra lateral e botões sobre a capa. Com prefers-reduced-transparency vira sólido (campo solido). Fora da tabela de contraste de propósito: translúcido não tem razão medível. */
   vidro: "rgb(255 255 255 / 0.72)",
   /** O mesmo material na cor da página: barra de abas fixa da comunidade e barra do campo da Cabine. Com prefers-reduced-transparency vira sólido. */
@@ -95,14 +97,14 @@ export const fundoDePerfil = {
 export type FundoDePerfil = keyof typeof fundoDePerfil;
 
 /**
- * As mesmas 36 cores no tema escuro — decidido.
+ * As mesmas 37 cores no tema escuro — decidido.
  *
  * Mapa vazio enquanto ninguém preencheu o campo `dark` no JSON, e por isso
  * o tipo é `Record`, não um objeto literal: o teste de contraste olha o
  * tamanho para saber se tem o que medir, em vez de o `typecheck` quebrar no
  * dia em que alguém decidir.
  *
- * O gerador só aceita 0 ou 36 — tema pela metade deixa a cor
+ * O gerador só aceita 0 ou 37 — tema pela metade deixa a cor
  * esquecida com o valor claro, e vira texto claro sobre fundo claro num canto
  * que ninguém abre.
  */
@@ -127,6 +129,7 @@ export const colorDark: Record<string, string> = {
   sun: "#FFD95E",
   onAccent: "#1E1A33",
   veu: "#1E1A33",
+  onVeu: "#FFFFFF",
   vidro: "rgb(26 23 41 / 0.72)",
   vidroPage: "rgb(14 12 24 / 0.78)",
   line: "#2F2A47",
@@ -392,6 +395,7 @@ export const contrastPairs = [
   { foreground: "onAvatar", background: "avatar", expected: 16.8, usage: "qualquer-texto" },
   { foreground: "onDica", background: "dica", expected: 16.8, usage: "qualquer-texto" },
   { foreground: "onDicaMuted", background: "dica", expected: 10.6, usage: "qualquer-texto" },
+  { foreground: "onVeu", background: "veu", expected: 16.8, usage: "qualquer-texto" },
   { foreground: "paper", background: "error", expected: 6.6, usage: "qualquer-texto" },
   { foreground: "error", background: "paper", expected: 6.6, usage: "qualquer-texto" },
   { foreground: "success", background: "paper", expected: 6.4, usage: "qualquer-texto" },

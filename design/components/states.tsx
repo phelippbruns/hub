@@ -11,7 +11,7 @@ import { cn } from "../cn";
  * O design system pede calma, e animação de brilho não é calma.
  */
 export function Skeleton({ className }: { className?: string }) {
-  return <span aria-hidden="true" className={cn("bg-lavender/40 block rounded-sm", className)} />;
+  return <span aria-hidden="true" className={cn("bg-lavenderSoft block rounded-sm", className)} />;
 }
 
 /**

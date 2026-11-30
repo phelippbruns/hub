@@ -162,7 +162,7 @@ export function CampoDeMensagem({ cabinId }: { cabinId: string }) {
             aria-label="Enviar"
             title={oQueFalta ?? undefined}
             disabled={pendente || oQueFalta !== null}
-            className="size-controlXs rounded-pill bg-lavender text-ink disabled:bg-line disabled:text-inkMuted grid shrink-0 cursor-pointer place-items-center disabled:cursor-not-allowed"
+            className="size-controlXs rounded-pill bg-lavender text-onAccent disabled:bg-line disabled:text-inkMuted grid shrink-0 cursor-pointer place-items-center disabled:cursor-not-allowed"
           >
             <SendIcon decorative className="size-iconSm" />
           </button>

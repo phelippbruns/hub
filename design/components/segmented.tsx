@@ -35,7 +35,7 @@ export function Segmented({
             onClick={() => onSelect(opcao.id)}
             className={cn(
               "rounded-pill text-caption flex-1 cursor-pointer px-1 py-1 font-semibold",
-              marcado ? "bg-ink text-paper" : "text-inkMuted",
+              marcado ? "bg-fillPrimary text-onPrimary" : "text-inkMuted",
             )}
           >
             {opcao.label}

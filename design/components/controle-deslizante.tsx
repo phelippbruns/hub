@@ -57,7 +57,7 @@ export function ControleDeslizante({
     <div className={cn("flex items-center gap-2", className)}>
       <label
         htmlFor={id}
-        className={cn("text-caption shrink-0 font-bold", escuro ? "text-paper" : "text-inkMuted")}
+        className={cn("text-caption shrink-0 font-bold", escuro ? "text-onVeu" : "text-inkMuted")}
       >
         {rotulo}
       </label>

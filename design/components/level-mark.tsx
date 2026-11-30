@@ -17,9 +17,9 @@ export type Level = "universe" | "community" | "topic";
 export type LevelMarkSize = "md" | "nav" | "lg";
 
 const tones: Record<Level, string> = {
-  universe: "bg-sun text-ink",
-  community: "bg-lavender text-ink",
-  topic: "bg-ink text-paper",
+  universe: "bg-sun text-onAccent",
+  community: "bg-lavender text-onAccent",
+  topic: "bg-fillPrimary text-onPrimary",
 };
 
 /*

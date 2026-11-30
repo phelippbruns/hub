@@ -22,13 +22,13 @@ function classeDoTom(tom: Tom): string {
   switch (tom) {
     /** Ação principal da tela. É o que sun significa no Hub. */
     case "destaque":
-      return "bg-sun text-ink";
+      return "bg-sun text-onAccent";
     /** Estado ligado: já sigo. */
     case "escuro":
-      return "bg-ink text-paper";
+      return "bg-fillPrimary text-onPrimary";
     /** Botão de ícone do design system. */
     case "lavanda":
-      return "bg-lavender text-ink";
+      return "bg-lavender text-onAccent";
     /** Secundário, sobre a cor de fundo escolhida. */
     case "claro":
       return "bg-paper text-ink";
@@ -75,7 +75,7 @@ export function BotaoDoCanto(props: Props) {
         */
         <span
           aria-hidden="true"
-          className="bg-ink border-lavender rounded-pill absolute top-0 right-0 size-2 border-2"
+          className="bg-fillPrimary border-lavender rounded-pill absolute top-0 right-0 size-2 border-2"
         />
       ) : null}
     </>

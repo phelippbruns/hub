@@ -57,7 +57,7 @@ export function HotTopicCard({
   action?: ReactNode;
 }) {
   return (
-    <article className="bg-ink text-paper flex flex-col gap-2 rounded-md p-3">
+    <article className="hub-destaque bg-destaque text-onDestaque flex flex-col gap-2 rounded-md p-3">
       {/* O rótulo em sun, dentro do cartão: é ele que diz o que este cartão
           é, agora que não há título de seção acima. */}
       <p className="text-label text-sun">DESTAQUE DO DIA</p>
@@ -97,11 +97,25 @@ export function HotTopicCard({
           {rostos.length > 0 ? (
             <span aria-hidden="true" className="flex shrink-0">
               {rostos.map((rosto, i) => (
+                /*
+                  `tom="claro"` porque estes avatares vivem **dentro do
+                  cartão de destaque**. Sem ele o padrão é `avatar`, que no
+                  claro vale exatamente `destaque`: quem não tem foto
+                  aparecia como iniciais soltas, sem disco, no meio do
+                  cartão. É um defeito que já existia no claro e que a
+                  camada de papel tornou visível — `avatar` sobre `destaque`
+                  é 1,0:1 nos dois temas, e nenhum valor novo conserta isso.
+
+                  Em `sun` com `onAccent` dá 12,3:1, e o amarelo aqui não
+                  briga com a regra de um `sun` por tela: é o cartão do
+                  ciclo, e o `sun` dele é o do ciclo.
+                */
                 <Avatar
                   key={i}
                   nome={rosto.nome}
                   url={rosto.avatarUrl}
                   tamanho="sm"
+                  tom="claro"
                   className={i > 0 ? "-ml-2" : undefined}
                 />
               ))}

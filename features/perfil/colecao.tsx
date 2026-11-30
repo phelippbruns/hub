@@ -43,7 +43,7 @@ export function Colecao({
                 aria-current={opcao.id === agrupamento ? "true" : undefined}
                 className={
                   opcao.id === agrupamento
-                    ? "rounded-pill bg-ink text-paper text-caption px-2 py-1"
+                    ? "rounded-pill bg-fillPrimary text-onPrimary text-caption px-2 py-1"
                     : "rounded-pill text-inkMuted text-caption px-2 py-1"
                 }
               >

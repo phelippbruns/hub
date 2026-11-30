@@ -154,7 +154,7 @@ export function Janela({
       }}
       className={cn(
         "fixed inset-0 z-50 grid place-items-center overflow-y-auto p-3",
-        aparencia === "midia" ? "bg-ink/90" : "bg-ink/55",
+        aparencia === "midia" ? "bg-veu/90" : "bg-veu/55",
       )}
     >
       <div
@@ -190,7 +190,7 @@ export function Janela({
             onClick={onFechar}
             className={cn(
               "size-btnRound rounded-pill grid shrink-0 cursor-pointer place-items-center",
-              aparencia === "midia" ? "text-paper" : "text-ink",
+              aparencia === "midia" ? "text-onVeu" : "text-ink",
             )}
           >
             <CloseIcon decorative className="size-icon" />

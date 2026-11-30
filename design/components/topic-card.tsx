@@ -69,7 +69,7 @@ export function TopicCard({
           se vale abrir agora; um ponto colorido não diz nada.
         */}
         {novas > 0 ? (
-          <span className="bg-sun text-ink text-caption rounded-pill shrink-0 px-2 py-1 font-semibold">
+          <span className="bg-sun text-onAccent text-caption rounded-pill shrink-0 px-2 py-1 font-semibold">
             {novas} {novas === 1 ? "nova" : "novas"}
           </span>
         ) : null}

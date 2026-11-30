@@ -30,7 +30,7 @@ export function Switch({
       onClick={onToggle}
       className={cn(
         "h-toggleH w-toggleW rounded-pill relative inline-flex shrink-0 cursor-pointer",
-        checked ? "bg-ink" : "bg-line",
+        checked ? "bg-fillPrimary" : "bg-line",
         className,
       )}
     >

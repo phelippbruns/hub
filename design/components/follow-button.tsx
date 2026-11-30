@@ -25,9 +25,12 @@ export function FollowButton({
   /** O que está sendo seguido, para o rótulo dizer o que o clique faz. */
   oQue: string;
   /**
-   * `escuro` é o olho dentro do cartão do tópico, sobre `ink`: contorno
-   * `paper` quando não segue, `sun` quando segue. As cores de `claro`
-   * (`inkMuted` e lavanda) somem ali — `inkMuted` sobre `ink` dá 1,8:1.
+   * `escuro` é o olho dentro do cartão do tópico, sobre `destaque`: contorno
+   * `onDestaque` quando não segue, `sun` quando segue. As cores de `claro`
+   * (`inkMuted` e lavanda) somem ali — `inkMuted` sobre `destaque` dá 1,8:1.
+   *
+   * `onDestaque` e não `onVeu`: o único uso é dentro do cartão do tópico, e
+   * é o cartão que decide a cor do que vive nele.
    */
   tom?: "claro" | "escuro";
   className?: string;
@@ -48,10 +51,10 @@ export function FollowButton({
         */
         tom === "escuro"
           ? seguindo
-            ? "bg-sun border-sun text-ink"
-            : "border-paper text-paper"
+            ? "bg-sun border-sun text-onAccent"
+            : "border-onDestaque text-onDestaque"
           : seguindo
-            ? "bg-lavender border-lavender text-ink"
+            ? "bg-lavender border-lavender text-onAccent"
             : "border-inkMuted text-inkMuted",
         className,
       )}

@@ -89,8 +89,9 @@ export function CommunityCover({
           />
         ) : null}
 
-        {/* O véu está aqui pelo contraste, não pelo sentido. */}
-        <span className="from-ink/80 to-ink/20 absolute inset-0 bg-linear-to-t" />
+        {/* O véu está aqui pelo contraste, não pelo sentido. Em `veu`, que é
+            fixo nos dois temas: o que ele escurece é uma foto. */}
+        <span className="from-veu/80 to-veu/20 absolute inset-0 bg-linear-to-t" />
       </span>
 
       {/*
@@ -120,7 +121,7 @@ export function CommunityCover({
           {children}
           {/* `wrap-anywhere`: nome de comunidade é texto de gente, e uma
               sequência longa sem espaço furava a capa pela direita. */}
-          <h1 className="text-coverTitle text-paper wrap-anywhere">{name}</h1>
+          <h1 className="text-coverTitle text-onVeu wrap-anywhere">{name}</h1>
         </div>
         {inferiorDireita ? <span className="shrink-0">{inferiorDireita}</span> : null}
       </div>

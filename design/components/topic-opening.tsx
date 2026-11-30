@@ -53,7 +53,7 @@ export function TopicOpening({
   const quem = typeof autor === "string" ? { nome: autor, avatarUrl: null } : autor;
 
   return (
-    <article className="bg-ink text-paper relative flex flex-col gap-2 rounded-md p-3">
+    <article className="hub-destaque bg-destaque text-onDestaque relative flex flex-col gap-2 rounded-md p-3">
       {/*
         O olho é posicionado, e o título reserva o espaço dele com `pr`:
         sem a reserva, um nome longo passa por baixo do botão e as duas
@@ -72,16 +72,16 @@ export function TopicOpening({
       {/* Depois do texto: a abertura é a pergunta, e a imagem acompanha. */}
       {midia ? <div className="flex">{midia}</div> : null}
 
-      <div className="border-inkLine flex flex-wrap items-center gap-2 border-t pt-2">
+      <div className="border-destaqueLine flex flex-wrap items-center gap-2 border-t pt-2">
         {quem ? (
           <>
             <Avatar nome={quem.nome} url={quem.avatarUrl} tamanho="sm" tom="claro" />
             <span className="text-caption">{quem.nome}</span>
-            <span className="text-caption text-inkMutedOnDark">abriu este tópico</span>
+            <span className="text-caption text-onDestaqueMuted">abriu este tópico</span>
           </>
         ) : null}
 
-        <p className="text-caption text-inkMutedOnDark ml-auto">
+        <p className="text-caption text-onDestaqueMuted ml-auto">
           {numero(pessoas)} {pessoas === 1 ? "pessoa" : "pessoas"} · {numero(respostas)}{" "}
           {respostas === 1 ? "contribuição" : "contribuições"}
         </p>
