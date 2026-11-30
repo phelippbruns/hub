@@ -17,6 +17,7 @@ import {
   Avatar,
   CampoDeBusca,
   AnswerCard,
+  BotaoDeTema,
   BottomSheet,
   MenuSuspenso,
   ControleDeslizante,
@@ -67,6 +68,7 @@ import {
   TopicCard,
   TopicRow,
 } from "./components";
+import { EscolhaDeTema } from "./components/tema";
 import {
   BackIcon,
   BlockIcon,
@@ -896,8 +898,46 @@ export function DesignGallery() {
           </div>
         </Card>
 
+        {/*
+          O tema, nos dois controles que o Hub oferece.
+
+          O botão é atalho e alterna entre Claro e Escuro; a lista é onde
+          **Sistema** existe — sem ela, quem apertasse o botão uma vez ficaria
+          fora do sistema para sempre, e o Hub pararia de escurecer sozinho ao
+          anoitecer.
+
+          O botão vai dentro de um `group/nav` porque é assim que ele vive: na
+          barra lateral, o rótulo aparece por opacidade quando a barra abre, e
+          quem comanda isso é o grupo da barra. Sem o grupo aqui, a amostra
+          mostraria um ícone sem nome e esconderia metade do componente.
+        */}
+        <Card title="Tema: o atalho e as três opções" wide>
+          <div className="flex w-full flex-wrap items-start gap-4">
+            <span className="group/nav bg-paper w-navRailOpen flex flex-col rounded-sm p-2">
+              <BotaoDeTema />
+            </span>
+            <span className="min-w-avatarPerfil flex-1">
+              <EscolhaDeTema />
+            </span>
+          </div>
+        </Card>
+
         <Card title="Cartão de contribuição" wide>
-          <div className="flex w-full flex-col gap-2">
+          {/*
+            Os três estados juntos, e **sobre `paper`**, que é a cor da tela do
+            tópico: é o único fundo em que `surfaceOwn` e `surfaceNeutral` se
+            distinguem. Sobre o `surfacePage` do resto do app eles sumiriam, e
+            é por isso que a tela do tópico é branca.
+
+            No escuro, a sua ganha o anel lavanda de `--s-anelProprio` além da
+            cor — as duas superfícies ficam a 1,4:1 ali, separação sutil de
+            propósito, e sutil sozinho não é sinal.
+          */}
+          <div className="bg-paper flex w-full flex-col gap-2 rounded-sm p-2">
+            <AnswerCard author="Você" handle="vocemesmo" when="há 5 min" minha>
+              A minha contribuição: `surfaceOwn`, mais o anel no escuro.
+            </AnswerCard>
+
             <AnswerCard author="Lia Souza" handle="liasouza" when="há 2 h">
               Um set de 6 horas num galpão. Saí de lá sabendo que era isso.
             </AnswerCard>

@@ -657,6 +657,54 @@ bytes, pixels — ou não existe.
 
 ---
 
+### Estilo computado lido cedo volta vazio, e vazio não é "none"
+
+Três jornadas do tema escuro reprovaram seguidas, e as três diziam a coisa
+errada. Esta, por exemplo:
+
+```
+Expected: "brightness(0.9)"
+Received: ""
+```
+
+Uma mensagem assim manda procurar a regra de CSS. E a regra estava certa — o
+mesmo `getComputedStyle`, na mesma tela, com o servidor de pé, devolvia
+`brightness(0.9)` sem falhar uma vez.
+
+*O que estava acontecendo:* o `locator` do Playwright resolve o elemento assim
+que ele está **anexado**. Nesta rota o HTML chega em fluxo, então existe um
+instante em que o elemento já está no DOM e a folha de estilo ainda não foi
+aplicada. Nesse instante, o estilo computado de uma propriedade que nenhuma
+regra alcançou ainda não volta `"none"`: volta **string vazia**.
+
+*Por que passou pela conferência:* o teste irmão, que media o claro, passava —
+e passava **por acidente**. Ele já chamava `toBeVisible()` antes, por outro
+motivo (a asserção de ausência ser satisfeita pelo nada). Visibilidade exige
+layout, layout exige CSS. Então metade dos testes esperava sem saber que
+esperava, e a outra metade reprovava.
+
+*Como resolvi:* esperar `toBeVisible()` do alvo, e trocar a leitura única por
+`expect.poll`. As duas coisas, não uma: a visibilidade garante que houve
+layout, e o `poll` cobre a folha que chega atrasada numa máquina ocupada.
+
+🔒 **Barrado** — `e2e/tema.spec.ts`, as cinco medidas de estilo computado.
+
+*A lição, e ela é mais larga do que o caso:* o `CLAUDE.md` já diz "antes de
+`toHaveCount(0)` numa jornada, espere algo positivo aparecer". A versão geral é
+**espere algo positivo antes de medir qualquer coisa** — porque a asserção que
+o nada satisfaz não é só o `toHaveCount(0)`. Estilo computado vazio, `innerText`
+vazio e `getAttribute` nulo têm todos a mesma propriedade: eles são o estado
+inicial, e reprovam ou passam por sorte de temporização.
+
+*E uma segunda lição, sobre mim:* eu escrevi, em quatro tentativas seguidas,
+que a causa era o `locator.evaluate` serializar string pura de forma diferente
+— porque a mesma leitura dentro de um objeto funcionava. Era coincidência de
+tempo: o objeto custava uma ida e volta a mais. **Só desmontei a hipótese
+quando medi as duas formas lado a lado, na mesma página.** É o mesmo erro da
+seção 6.0: causa escrita antes da medida.
+
+---
+
 ## 3. Português e produto
 
 ### "Faltam 1 comunidade"

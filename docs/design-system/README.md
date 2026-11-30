@@ -273,16 +273,46 @@ estavam dentro do `@theme` — um `box-shadow` com valor vazio é descartado pel
 navegador sem uma linha de aviso. `design/tokens.test.ts` reprova o nome
 antigo.
 
-### O que ainda não está de pé
+### Como o tema liga, e por que é uma classe só
 
-A classe `escuro` pinta, mas **nada a liga**: o gatilho do sistema
-(`prefers-color-scheme`), o interruptor na barra lateral e as três opções em
-Configurações vêm no PR do interruptor. Até então o tema se vê colando a
-classe no `<html>` pelo inspetor, ou pelo botão das páginas de referência.
+**São três escolhas na tela e dois estados no `<html>`.** Sistema (o padrão),
+Claro e Escuro; com a classe `escuro`, ou sem ela. "Sistema" não é um valor
+guardado — é a **ausência** da chave `hub-tema` no `localStorage`, e quem a
+traduz em classe é um script que roda antes da primeira pintura.
 
-A ordem é de propósito. Acender o escuro pelo sistema enquanto algum
-componente ainda diz `bg-ink text-paper` entregaria texto claro sobre fundo
-claro a quem configurou o computador no escuro e nunca pediu nada ao Hub.
+A alternativa era o CSS responder a dois gatilhos, a classe e
+`prefers-color-scheme`. Ela custa escrever **toda** regra escura duas vezes, e
+o tema escuro do Hub não é só troca de cor: tem o filete `sun` do cartão de
+destaque, o anel lavanda da sua contribuição e `brightness(.9)` nas imagens. A
+primeira regra que alguém esquecesse de duplicar sumiria em silêncio — e
+sumiria justamente para quem configurou o computador no escuro e nunca pediu
+nada ao Hub, que é o grupo que ninguém testa.
+
+O preço está escrito em `lib/tema.ts`: **sem JavaScript, o Hub é claro.** A
+preferência do sistema deixa de ser atendida. Para um app que é todo Server
+Components com ilhas de cliente, e em que a Cabine não existe sem JavaScript,
+é o lado certo da troca.
+
+**Duas armadilhas do React, as duas medidas:**
+
+- **`suppressHydrationWarning` no `<html>` é obrigatório.** Sem ele o React
+  trata a classe que o script pôs como erro de hidratação, reconstrói o DOM a
+  partir do que ele renderizou e **apaga a classe**: a tela pisca branca e
+  escurece depois, em toda navegação dura;
+- **em desenvolvimento, o modo estrito remonta uma vez** e zera os atributos de
+  `<html>`, `<head>` e `<body>` para só os que vêm do JSX — apagando a classe.
+  Em produção não acontece. Quem conserta é o `useLayoutEffect` do
+  `TemaProvider`. Sem ele, o tema escuro funcionaria em produção e falharia na
+  máquina de quem desenvolve, que é a pior combinação possível.
+
+**Os dois controles:** o botão da barra lateral é **atalho** e alterna entre
+Claro e Escuro; a lista das Configurações é onde "Sistema" existe. Sem a
+terceira opção, quem apertasse o botão uma vez ficaria fora do sistema para
+sempre, e o Hub pararia de escurecer sozinho ao anoitecer.
+
+A escolha fica **só no navegador**, por decisão do PO em 30 de novembro de
+2026. Entrar pelo celular depois de escolher escuro no computador começa de
+novo em Sistema.
 
 ## Fora deste sistema por enquanto
 
