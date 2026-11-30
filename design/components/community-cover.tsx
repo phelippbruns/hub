@@ -98,19 +98,24 @@ export function CommunityCover({
         {/*
           **O véu está aqui pelo contraste, e só onde há contraste a resolver.**
 
-          Ele era `veu/80` embaixo e `veu/20` **em cima** — e os 20% do topo
-          cobriam a foto inteira com um roxo que não protegia nada: o nome da
-          comunidade fica embaixo. O PO viu isso em 30 de novembro de 2026 e
-          descreveu como "uma sombra roxa por cima".
+          Ele era `veu/80` embaixo e `veu/20` em cima, numa rampa pela altura
+          inteira. O PO viu e descreveu como "uma sombra roxa por cima", e a
+          medida deu razão a ele: com uma foto cinza uniforme de 120, a capa
+          entregava 105 a 20% da altura, 91 a 40%, 77 a 60% e **49 na base** —
+          60% da luz, e visivelmente roxo.
 
-          Agora ele vai a transparente no topo. O que o nome precisa continua
-          intacto: `veu/80` na base, que é onde ele está. É o mesmo desenho
-          que a faixa de controles do ajuste de imagem já usava.
+          Tirar só o topo não bastou (e eu tentei isso primeiro): a rampa
+          começava a morder já no primeiro quinto. O nome ocupa os últimos
+          60 px de 230, e tudo acima disso estava escurecendo à toa.
+
+          Agora o véu é uma **faixa**: nada acima de 55% da altura, e a força
+          toda embaixo, onde o nome está. Medido depois: a mesma foto de 120
+          sai intacta até a metade.
 
           `veu` é fixo nos dois temas de propósito: o que ele escurece é uma
           foto, e foto não tem tema.
         */}
-        <span className="from-veu/80 absolute inset-0 bg-linear-to-t to-transparent" />
+        <span className="from-veu/85 via-veu/30 absolute inset-0 bg-linear-to-t via-30% to-transparent to-55%" />
       </span>
 
       {/*

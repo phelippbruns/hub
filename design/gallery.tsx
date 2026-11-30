@@ -682,7 +682,27 @@ export function DesignGallery() {
               controles="dentro"
               camposEscondidos={false}
               className="min-h-cover w-full"
-            />
+            >
+              {/*
+                Os botões de verdade, na ordem de verdade.
+
+                A galeria mostrava o ajuste **sem botão nenhum**, então a
+                faixa de controles aparecia aqui pela metade — e foi por isso
+                que a desordem deles sobreviveu até o PO ver na tela.
+
+                A ordem é a dele, de 30 de novembro de 2026, lida da direita
+                para a esquerda: OK, Cancelar, Trocar imagem, Centralizar. O
+                OK encosta na borda direita, que é onde a mão procura o que
+                confirma.
+              */}
+              <Button variant="secondary" size="sm">
+                Trocar imagem
+              </Button>
+              <Button variant="secondary" size="sm">
+                Cancelar
+              </Button>
+              <Button size="sm">OK</Button>
+            </AjusteDeImagem>
           </div>
         </Card>
 

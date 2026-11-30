@@ -1509,7 +1509,7 @@ test.describe("trocar a capa sem sair da tela", () => {
          AND cover_anchor_y <> 0.5`);
   });
 
-  test("as setas movem a capa, e param na borda em vez de fingir", async ({ page }) => {
+  test("o teclado move a capa, e o espaço inteiro arrasta", async ({ page }) => {
     await entrarNoApp(page, "capasetas");
     await preencherNova(page, novoNome("Capa Com Setas"));
     await page.waitForURL(/\/c\/([^/]+)$/);
@@ -1520,26 +1520,52 @@ test.describe("trocar a capa sem sair da tela", () => {
       buffer: PNG_600,
     });
 
-    const paraCima = page.getByRole("button", { name: "Mover para cima" });
-    await expect(paraCima).toBeVisible();
+    /*
+      **As quatro setas desenhadas saíram** em 30 de novembro de 2026, por
+      decisão do PO: elas ficavam no centro da imagem, que é exatamente onde
+      a pessoa quer olhar enquanto enquadra. A função não saiu — o quadro já
+      era focável e já respondia às setas do teclado, e as setas desenhadas
+      eram o par visível dele.
+
+      Esta jornada media os botões. Agora ela mede **o que sobrou**, que é o
+      que importava desde o começo: que dá para enquadrar sem mouse.
+    */
+    const quadro = page.getByRole("group", { name: /Posicionar a imagem/ });
+    await expect(quadro).toBeVisible();
+
+    await expect(
+      page.getByRole("button", { name: "Mover para cima" }),
+      "as setas desenhadas voltaram: elas tapam o centro da imagem",
+    ).toHaveCount(0);
+
+    // O foco chega nele, e é isso que torna o teclado possível.
+    await quadro.focus();
+    await expect(quadro).toBeFocused();
+
+    const antes = await alturaDesenhada(page);
+    await page.keyboard.press("ArrowUp");
+    await expect
+      .poll(() => alturaDesenhada(page), { message: "a seta do teclado não moveu a capa" })
+      .not.toBe(antes);
 
     /*
-      **No zoom 1 de uma faixa deitada não existe sobra horizontal**, e as
-      setas de lado nascem desativadas. Isso é a verdade do enquadramento,
-      não um defeito: seta que parece clicável e não move faz a pessoa
-      clicar três vezes achando que errou a mira.
+      E o arrasto vale no espaço inteiro, não num alvo pequeno: é a outra
+      metade do pedido. O ponto de partida é o **centro**, que era onde as
+      setas ficavam — se o arrasto não respondesse ali, a troca teria tirado
+      um caminho sem repor o outro.
     */
-    await expect(page.getByRole("button", { name: "Mover para a esquerda" })).toBeDisabled();
-    await expect(page.getByRole("button", { name: "Mover para a direita" })).toBeDisabled();
+    const caixa = (await quadro.boundingBox())!;
+    const meio = { x: caixa.x + caixa.width / 2, y: caixa.y + caixa.height / 2 };
+    const depoisDoTeclado = await alturaDesenhada(page);
 
-    // E a vertical anda: a imagem quadrada sobra nesse eixo.
-    const antes = await alturaDesenhada(page);
-    await paraCima.click();
-    await expect.poll(() => alturaDesenhada(page)).not.toBe(antes);
+    await page.mouse.move(meio.x, meio.y);
+    await page.mouse.down();
+    await page.mouse.move(meio.x, meio.y - 40, { steps: 8 });
+    await page.mouse.up();
 
-    // Aproximar abre sobra na horizontal, e aí as setas de lado acendem.
-    await page.getByRole("button", { name: "Aumentar aproximação" }).click();
-    await expect(page.getByRole("button", { name: "Mover para a esquerda" })).toBeEnabled();
+    await expect
+      .poll(() => alturaDesenhada(page), { message: "arrastar no centro não moveu a capa" })
+      .not.toBe(depoisDoTeclado);
   });
 
   test("a capa é o botão: nem rótulo permanente, nem aviso de formatos na tela", async ({
