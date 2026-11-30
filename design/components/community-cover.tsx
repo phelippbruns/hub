@@ -219,7 +219,24 @@ export function RoundIconButton({
                   cn("hover:bg-lavenderSoft", ativo && "bg-lavenderSoft")
                 : ativo
                   ? "bg-sun"
-                  : "bg-paper",
+                  : /*
+                      **Vidro sobre a capa**, e não `paper`.
+
+                      Estes botões — voltar, mais opções, compartilhar —
+                      ficam sobre uma foto que pode ser clara ou escura. Em
+                      `paper` eles eram um disco branco opaco colado em cima
+                      da imagem; o vidro deixa a foto passar embaçada, então
+                      o botão pertence à capa em vez de tapá-la.
+
+                      E `vidro` acompanha o tema: no escuro ele é um disco
+                      escuro translúcido, o que mantém o ícone `ink` legível
+                      nos dois casos — em `paper` fixo, o ícone claro do
+                      escuro sumiria no disco branco.
+
+                      Com `prefers-reduced-transparency` o token vira sólido
+                      sozinho, e o botão volta a ser o disco de antes.
+                    */
+                    "bg-vidro backdrop-blur-xl backdrop-saturate-150",
             ),
       )}
     >

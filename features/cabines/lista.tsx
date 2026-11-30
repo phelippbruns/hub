@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { cn } from "@/design/cn";
-import { Avatar, EndOfList, Input } from "@/design/components";
+import { Avatar, CampoDeBusca, EndOfList } from "@/design/components";
 import { ConviteEnviado } from "./convite-enviado";
 import { conversarCom, procurarParaConversar, type PessoaNaBusca } from "./actions";
 
@@ -103,10 +103,20 @@ export function ListaDeCabines({
       >
         <h1 className="text-title text-ink">Cabine</h1>
 
-        <Input
-          label="Buscar Cabines"
-          rotuloOculto
-          type="search"
+        {/*
+          `CampoDeBusca` e não `Input`: isto é busca, e busca é campo de
+          **navegação** — não recusa nada, não tem erro, não guarda valor.
+          Antes era um `Input`, que é campo de formulário, e por isso ela
+          herdou o contorno que os campos de formulário mantêm pela WCAG
+          1.4.11. Com a busca preenchida, deixar aqui um `Input` seria a única
+          busca do Hub com caixa em volta.
+
+          Sem `atalho`: a tecla `/` é da busca que é **a** busca da tela, e
+          esta divide a tela com a conversa aberta ao lado. Dois campos com o
+          mesmo atalho fariam a tecla escolher um pela ordem do HTML.
+        */}
+        <CampoDeBusca
+          rotulo="Buscar Cabines"
           autoComplete="off"
           placeholder="Buscar por nome ou @"
           value={termo}

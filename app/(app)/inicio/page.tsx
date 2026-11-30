@@ -6,6 +6,8 @@ import {
   ContentColumn,
   EndOfList,
   HomeRow,
+  LinhaDoGrupo,
+  ListaAgrupada,
   HotTopicCard,
   LevelMark,
   PageTitle,
@@ -246,9 +248,22 @@ export default async function InicioPage() {
           >
             Novas no Hub
           </SectionTitle>
-          {novas.map((comunidade) => (
-            <LinhaComunidade key={comunidade.id} comunidade={comunidade} />
-          ))}
+          {/*
+            **Lista agrupada, no padrão dos Ajustes.**
+
+            As linhas aqui são irmãs — comunidade, membros, botão de entrar, e
+            nada mais. Em cartões soltos cada uma dizia "eu sou uma coisa";
+            num bloco só, com filete recuado até o texto, elas dizem "corra o
+            olho". É a única lista do Início em que isso vale: as outras têm
+            avatar, prévia e ações próprias por linha.
+          */}
+          <ListaAgrupada rotulo="Comunidades novas no Hub">
+            {novas.map((comunidade) => (
+              <LinhaDoGrupo key={comunidade.id}>
+                <LinhaComunidade comunidade={comunidade} emGrupo />
+              </LinhaDoGrupo>
+            ))}
+          </ListaAgrupada>
         </>
       ) : null}
 

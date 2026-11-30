@@ -75,7 +75,18 @@ export function CampoDeMensagem({ cabinId }: { cabinId: string }) {
         atravessando o desenho arredondado. A regra está em globals.css,
         com os mesmos 3 px e o mesmo ink de todo foco do app.
       */}
-      <div className="hub-campo-cabine bg-paper border-inkMuted box-border flex items-end gap-2 rounded-lg border py-1 pr-2 pl-3">
+      {/*
+        Contorno `line` em repouso, `inkMuted` no foco (em `app/globals.css`).
+
+        Ele **mantém** o contorno porque é campo de formulário — aqui se
+        escreve algo que vai ser enviado, recusado por limite de caracteres e
+        barrado por link (RN16). É o limite visível que a WCAG 1.4.11 pede, e
+        é a diferença de propósito com a busca, que perdeu o dela.
+
+        O que mudou foi o repouso: era `inkMuted` sempre, e um contorno de
+        texto em volta de um campo vazio pesava mais que o texto dentro.
+      */}
+      <div className="hub-campo-cabine bg-paper border-line box-border flex items-end gap-2 rounded-lg border py-1 pr-2 pl-3">
         <label htmlFor={idDoCampo} className="sr-only">
           Mensagem
         </label>

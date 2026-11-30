@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { CommunityDoor, FollowButton, LevelMark, TopicName } from "@/design/components";
+import { BotaoDeEntrar, FollowButton, LevelMark, TopicName } from "@/design/components";
 import { alternarComunidade, alternarSeguirPessoa } from "./actions";
 import type { ComunidadeNaLista, PessoaNaBusca, TopicoNaBusca } from "@/lib/data/descoberta";
 import Link from "next/link";
@@ -37,9 +37,19 @@ function numero(valor: number) {
 export function LinhaComunidade({
   comunidade,
   mostrarRespostasHoje = false,
+  emGrupo = false,
 }: {
   comunidade: ComunidadeNaLista;
   mostrarRespostasHoje?: boolean;
+  /**
+   * Dentro de uma `ListaAgrupada`: a linha perde o fundo e o raio próprios.
+   *
+   * Quem os tem é o bloco. É prop e não `className` porque sobrepor
+   * `bg-paper` por fora não funciona de forma confiável — as duas classes têm
+   * a mesma especificidade e quem ganha é a ordem no CSS compilado, que
+   * ninguém controla daqui.
+   */
+  emGrupo?: boolean;
 }) {
   const [membro, setMembro] = useState(comunidade.souMembro);
   const [membros, setMembros] = useState(comunidade.membersCount);
@@ -64,7 +74,16 @@ export function LinhaComunidade({
   }
 
   return (
-    <div className="bg-paper hover:ring-lavender flex items-center gap-3 rounded-sm p-3 hover:ring-2 hover:ring-inset">
+    <div
+      className={
+        emGrupo
+          ? // O `hover` do grupo é fundo, não anel: anel dentro de um bloco
+            // com filetes desenha uma caixa em volta de uma linha que não é
+            // caixa. Quem o pinta é a `LinhaDoGrupo` em volta.
+            "flex items-center gap-3 p-3"
+          : "bg-paper hover:ring-lavender flex items-center gap-3 rounded-sm p-3 hover:ring-2 hover:ring-inset"
+      }
+    >
       <Link
         href={enderecoDaComunidade(comunidade.slug)}
         className="flex min-w-0 flex-1 items-center gap-3"
@@ -93,8 +112,15 @@ export function LinhaComunidade({
         </span>
       </Link>
 
-      <CommunityDoor
-        member={membro}
+      {/*
+        Cápsula e não a marca grande: numa lista, dez quadrados lavanda em
+        coluna não dizem o que fazem. O texto ao lado da marca é o que torna
+        "Entrar" e "Membro" distinguíveis sem depender de cor — e é o que
+        permite o estado membro ser discreto, em vez de pintar a lista de
+        amarelo.
+      */}
+      <BotaoDeEntrar
+        membro={membro}
         oQue={comunidade.name}
         onToggle={pendente ? undefined : alternar}
       />

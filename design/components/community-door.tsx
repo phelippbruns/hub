@@ -1,5 +1,6 @@
 "use client";
 
+import { CommunityHash } from "../icons/marks";
 import { cn } from "../cn";
 
 /**
@@ -59,7 +60,20 @@ export function CommunityDoor({
         className,
       )}
     >
-      <span aria-hidden="true">#</span>
+      {/*
+        O **traçado real** da marca, não a letra `#`.
+
+        A letra depende da fonte que carregou — e desde a divisão das duas
+        famílias ela depende de qual das duas. A marca do Hub não é um
+        caractere: é um desenho, e é o mesmo que a `LevelMark` já usa. O
+        tamanho continua vindo da caixa (`size-markCover`), então nada muda
+        de lugar.
+
+        A revisão do design system diz que a marca da capa "não muda", e ela
+        não muda: continua sendo a marca grande ao lado do nome, e não a
+        cápsula das listas. O que mudou é de onde o desenho vem.
+      */}
+      <CommunityHash encaixe="marca" className="size-markNav" />
     </button>
   );
 }

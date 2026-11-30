@@ -494,6 +494,31 @@ ${estilosDeMarca.map((e) => `.text-${e.name},`).join("\n")}
   font-optical-sizing: auto;
 }
 
+/* ------------------------------------------------------ cantos contínuos
+
+   Melhoria progressiva, e **gerada daqui** porque a lista de raios é esta
+   lista: \`corner-shape\` precisa ser aplicada a cada classe de raio, e uma
+   escrita à mão em outro arquivo esqueceria o raio novo.
+
+   \`squircle\` é o canto do iOS: em vez de um quarto de círculo, uma curva
+   que entra na reta sem a quebra de curvatura que o olho percebe como
+   "arredondado demais no meio". Onde o navegador não entende, o
+   \`@supports\` não entra e o canto continua o de sempre — nenhuma tela
+   depende disso.
+
+   \`radiusPill\` e \`radiusControl\` ficam de fora: a pílula é um semicírculo
+   de propósito, e 6 px é raio pequeno demais para a diferença existir. */
+
+@supports (corner-shape: squircle) {
+${radii
+  .filter((r) => !["radiusPill", "radiusControl"].includes(r.name))
+  .map((r) => `  .rounded-${shortName(r.name)},`)
+  .join("\n")}
+  .hub-dica {
+    corner-shape: squircle;
+  }
+}
+
 @theme inline {
   --color-transparent: transparent;
   --color-current: currentColor;
