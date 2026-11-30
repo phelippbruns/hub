@@ -171,12 +171,12 @@ export const typography = {
     fontWeight: 800,
     letterSpacing: "-0.02em",
   },
-  /** Pergunta de abertura do tópico em destaque. */
+  /** Nome do tópico no cartão e no cartão de Hot Topic. Peso 700, não 800: o 800 passou a ser privilégio da fonte de marca, e aqui o que se lê é a pergunta de alguém. */
   question: {
     fontSize: "22px",
-    lineHeight: "26px",
-    fontWeight: 800,
-    letterSpacing: "-0.02em",
+    lineHeight: "28px",
+    fontWeight: 700,
+    letterSpacing: "-0.01em",
   },
   /** Nome de comunidade no cabeçalho. */
   subtitle: {
@@ -185,21 +185,28 @@ export const typography = {
     fontWeight: 700,
     letterSpacing: "-0.01em",
   },
-  /** A abertura do tópico dentro do cartão escuro. Entre o título e o texto de contribuição: é a única linha longa que precisa de hierarquia própria. */
+  /** Nome do tópico ABERTO, na abertura do painel. Mesmo tamanho de `title` e fonte diferente: título de tela é marca, pergunta de tópico é conversa. Peso 700 e entrelinha 34 — a pergunta costuma ter duas linhas, e 32 as colava. */
+  topicTitle: {
+    fontSize: "28px",
+    lineHeight: "34px",
+    fontWeight: 700,
+    letterSpacing: "-0.012em",
+  },
+  /** Abertura do tópico, intro da comunidade, primeira linha de um cartão. 17/24 na fonte do sistema. */
   lead: {
-    fontSize: "18px",
-    lineHeight: "27px",
+    fontSize: "17px",
+    lineHeight: "24px",
     fontWeight: 400,
   },
-  /** Texto de post e de mensagem. */
+  /** Texto corrido: contribuição, mensagem da Cabine, descrição. 16 px e não 15 — a fonte do sistema tem altura de x menor que a Bricolage, e no mesmo tamanho ela lia menor. */
   body: {
-    fontSize: "15px",
+    fontSize: "16px",
     lineHeight: "22px",
     fontWeight: 400,
   },
-  /** Rótulo de botão, nome de autor. */
+  /** O mesmo corpo em 600: nome de pessoa, título de linha de lista. */
   bodyStrong: {
-    fontSize: "15px",
+    fontSize: "16px",
     lineHeight: "22px",
     fontWeight: 600,
   },
@@ -361,8 +368,13 @@ export const shadow = {
   fileteDestaque: "inset 0 2px 0 var(--c-sun)",
 } as const;
 
+/** A fonte de quem escreve: contribuição, cartão, tópico, rótulo. */
 export const fontFamily =
-  '"Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif' as const;
+  '-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif' as const;
+
+/** A fonte de marca: título de tela, e só. */
+export const fontFamilyMarca =
+  '"Bricolage Grotesque", -apple-system, system-ui, sans-serif' as const;
 
 /**
  * A tabela de pares de contraste do design system, na ordem publicada.

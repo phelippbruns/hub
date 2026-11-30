@@ -182,20 +182,24 @@ html.escuro {
   --text-coverTitle--font-weight: 800;
   --text-coverTitle--letter-spacing: -0.02em;
   --text-question: 22px;
-  --text-question--line-height: 26px;
-  --text-question--font-weight: 800;
-  --text-question--letter-spacing: -0.02em;
+  --text-question--line-height: 28px;
+  --text-question--font-weight: 700;
+  --text-question--letter-spacing: -0.01em;
   --text-subtitle: 20px;
   --text-subtitle--line-height: 26px;
   --text-subtitle--font-weight: 700;
   --text-subtitle--letter-spacing: -0.01em;
-  --text-lead: 18px;
-  --text-lead--line-height: 27px;
+  --text-topicTitle: 28px;
+  --text-topicTitle--line-height: 34px;
+  --text-topicTitle--font-weight: 700;
+  --text-topicTitle--letter-spacing: -0.012em;
+  --text-lead: 17px;
+  --text-lead--line-height: 24px;
   --text-lead--font-weight: 400;
-  --text-body: 15px;
+  --text-body: 16px;
   --text-body--line-height: 22px;
   --text-body--font-weight: 400;
-  --text-bodyStrong: 15px;
+  --text-bodyStrong: 16px;
   --text-bodyStrong--line-height: 22px;
   --text-bodyStrong--font-weight: 600;
   --text-label: 13px;
@@ -264,8 +268,47 @@ html.escuro {
   --radius-pill: 999px;
   --radius-control: 6px;
 
+  /* A fonte do sistema é o padrão do Hub: ela é a voz de quem escreve. Chega
+     sem download, tem os acentos todos, e um nome com caractere fora do latim
+     básico para de cair na fonte seguinte. */
   --font-sans:
-    var(--hub-font-sans), "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
+
+  /* A fonte de marca, para título de tela. Quem a aplica é a regra de
+     `app/globals.css` sobre as classes dos quatro estilos — num lugar só,
+     para nenhuma tela precisar se lembrar da divisão. */
+  --font-marca: var(--hub-font-marca), "Bricolage Grotesque", -apple-system, system-ui, sans-serif;
+}
+
+/* ------------------------------------------------------- a fonte de marca
+
+   Uma regra por estilo que declarou `familia: "marca"` no JSON, e é por isso
+   que ela é **gerada**: escrita à mão em `app/globals.css`, seria uma segunda
+   lista. Acrescentar um estilo de marca no JSON o deixaria na fonte errada, e
+   nada reclamaria — fonte errada não quebra nada, só fica errada.
+
+   Por classe de estilo, e não por elemento nem por prop: é a única forma de a
+   divisão não precisar ser lembrada. Quem escrever `text-title` numa tela
+   nova recebe a fonte certa sem saber que existem duas. Uma prop
+   `fonte="marca"` seria uma decisão a cada uso, e a décima quinta sairia
+   errada.
+
+   `font-optical-sizing: auto` porque o arquivo é variável no eixo `opsz`:
+   em 88 px a Bricolage afina os traços e abre os contrapontos, e sem isto ela
+   desenha o tamanho grande com a forma do pequeno.
+
+   **Fora de `@layer`**, como o bloco do tema: declaração não-layered vence
+   qualquer layer por cascata. Dentro de um layer, a utilidade `font-sans` do
+   Tailwind — que está em `utilities` — poderia ganhar dependendo da ordem, e
+   o título voltaria para a fonte do sistema em metade dos casos. */
+
+.text-brand,
+.text-title,
+.text-coverTitle,
+.text-subtitle,
+.font-marca {
+  font-family: var(--font-marca);
+  font-optical-sizing: auto;
 }
 
 @theme inline {

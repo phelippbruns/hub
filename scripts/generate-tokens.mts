@@ -48,6 +48,14 @@ type ColorToken = {
 type ShadowToken = { name: string; value: string; usage: string };
 type TypeStyle = {
   name: string;
+  /**
+   * Qual das duas famílias este estilo usa.
+   *
+   * Por **estilo** e não por grupo: `question` é um estilo de destaque que
+   * usa a fonte do sistema, porque é a pergunta de alguém. Amarrada ao grupo,
+   * a divisão teria de ser lembrada, e a primeira exceção a quebraria calada.
+   */
+  familia: "marca" | "sans";
   fontSize: string;
   lineHeight: string;
   fontWeight: number;
@@ -70,7 +78,11 @@ type TokensFile = {
   color: { tokens: ColorToken[] };
   /** Cores de fundo do perfil (RN27). Fora da paleta principal de propósito. */
   fundoDePerfil: { nota?: string; tokens: ColorToken[] };
-  type: { families: Record<string, string>; groups: { name: string; styles: TypeStyle[] }[] };
+  type: {
+    nota?: string;
+    families: Record<string, string>;
+    groups: { name: string; styles: TypeStyle[] }[];
+  };
   spacing: { tokens: SizeToken[] };
   radius: { tokens: SizeToken[] };
   /** Medidas de controle: ícone, marca, avatar, miniatura, interruptor. */
@@ -98,6 +110,25 @@ const radii = tokens.radius.tokens;
 const sizes = tokens.size.tokens;
 const sombras = tokens.shadow.tokens;
 const sans = tokens.type.families.sans;
+/**
+ * A fonte de marca, aplicada só aos títulos de tela.
+ *
+ * Ela vem **depois** da variável do `next/font/local` na lista, e a ordem é
+ * obrigatória: o `localFont` registra a família com um nome gerado e a publica
+ * numa custom property. O nome literal "Bricolage Grotesque" no JSON é só o
+ * reserva para quem tiver a fonte instalada — sozinho, ele não acha nada.
+ */
+const marca = tokens.type.families.marca;
+
+/**
+ * Os estilos que usam a fonte de marca, e a classe `.font-marca` de reserva.
+ *
+ * `.font-marca` existe para marca escrita fora dos quatro estilos, e **hoje
+ * não tem nenhum uso**. A palavra "hub" do logo, que seria o candidato óbvio,
+ * é traçado SVG em `design/icons/marks.tsx`: ela não depende de fonte nenhuma,
+ * e é por isso que o logo não pisca enquanto a Bricolage carrega.
+ */
+const estilosDeMarca = styles.filter((e) => e.familia === "marca");
 const pares = tokens.contrast.pairs;
 
 /**
@@ -132,6 +163,26 @@ if (semCampoEscuro.length > 0) {
     `Tokens de cor sem o campo "dark": ${semCampoEscuro.join(", ")}.\n` +
       'Todo token de cor tem o campo, mesmo vazio ("") — é o lugar do tema escuro, e\n' +
       "token que nasce sem ele nasce invisível para o escuro. Veja docs/design-system/tokens.json.",
+  );
+  process.exit(1);
+}
+
+/*
+ * A mesma conferência do campo `dark`, para a família — e pelo mesmo motivo:
+ * **antes de qualquer leitura dele**.
+ *
+ * Estilo sem `familia` cairia no filtro de `estilosDeMarca` como "não é
+ * marca" e sairia na fonte do sistema. Isso não quebra nada e não aparece em
+ * teste nenhum: é um título de tela na fonte errada, que só quem conhece a
+ * Bricolage de perto nota.
+ */
+const semFamilia = styles.filter((e) => e.familia !== "marca" && e.familia !== "sans");
+if (semFamilia.length > 0) {
+  console.error(
+    `Estilos de texto sem o campo "familia": ${semFamilia.map((e) => e.name).join(", ")}.\n` +
+      'Todo estilo declara a sua: "marca" (Bricolage, título de tela) ou "sans"\n' +
+      "(fonte do sistema, o que as pessoas escrevem). Sem o campo, o estilo sai na\n" +
+      "fonte do sistema em silêncio. Veja docs/design-system/tokens.json.",
   );
   process.exit(1);
 }
@@ -257,7 +308,11 @@ export const shadow = {
 ${sombras.map((s) => `  /** ${s.usage} */\n  ${s.name}: "${s.value}",`).join("\n")}
 } as const;
 
+/** A fonte de quem escreve: contribuição, cartão, tópico, rótulo. */
 export const fontFamily = ${JSON.stringify(sans)} as const;
+
+/** A fonte de marca: título de tela, e só. */
+export const fontFamilyMarca = ${JSON.stringify(marca)} as const;
 
 /**
  * A tabela de pares de contraste do design system, na ordem publicada.
@@ -400,7 +455,43 @@ ${sizes.map((s) => `  --spacing-${s.name}: ${s.value};`).join("\n")}
 
 ${radii.map((r) => `  --radius-${shortName(r.name)}: ${r.value};`).join("\n")}
 
-  --font-sans: var(--hub-font-sans), ${sans};
+  /* A fonte do sistema é o padrão do Hub: ela é a voz de quem escreve. Chega
+     sem download, tem os acentos todos, e um nome com caractere fora do latim
+     básico para de cair na fonte seguinte. */
+  --font-sans: ${sans};
+
+  /* A fonte de marca, para título de tela. Quem a aplica é a regra de
+     \`app/globals.css\` sobre as classes dos quatro estilos — num lugar só,
+     para nenhuma tela precisar se lembrar da divisão. */
+  --font-marca: var(--hub-font-marca), ${marca};
+}
+
+/* ------------------------------------------------------- a fonte de marca
+
+   Uma regra por estilo que declarou \`familia: "marca"\` no JSON, e é por isso
+   que ela é **gerada**: escrita à mão em \`app/globals.css\`, seria uma segunda
+   lista. Acrescentar um estilo de marca no JSON o deixaria na fonte errada, e
+   nada reclamaria — fonte errada não quebra nada, só fica errada.
+
+   Por classe de estilo, e não por elemento nem por prop: é a única forma de a
+   divisão não precisar ser lembrada. Quem escrever \`text-title\` numa tela
+   nova recebe a fonte certa sem saber que existem duas. Uma prop
+   \`fonte="marca"\` seria uma decisão a cada uso, e a décima quinta sairia
+   errada.
+
+   \`font-optical-sizing: auto\` porque o arquivo é variável no eixo \`opsz\`:
+   em 88 px a Bricolage afina os traços e abre os contrapontos, e sem isto ela
+   desenha o tamanho grande com a forma do pequeno.
+
+   **Fora de \`@layer\`**, como o bloco do tema: declaração não-layered vence
+   qualquer layer por cascata. Dentro de um layer, a utilidade \`font-sans\` do
+   Tailwind — que está em \`utilities\` — poderia ganhar dependendo da ordem, e
+   o título voltaria para a fonte do sistema em metade dos casos. */
+
+${estilosDeMarca.map((e) => `.text-${e.name},`).join("\n")}
+.font-marca {
+  font-family: var(--font-marca);
+  font-optical-sizing: auto;
 }
 
 @theme inline {

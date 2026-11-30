@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 /**
  * A tela /design é a conferência visual do design system.
@@ -124,8 +124,20 @@ test("Bricolage Grotesque é servida do próprio domínio", async ({ page }) => 
 
   await page.goto("/design", { waitUntil: "networkidle" });
 
-  const family = await page.evaluate(() => getComputedStyle(document.body).fontFamily);
+  /*
+    O alvo é o **título**, não o corpo.
+
+    Até 30 de novembro de 2026 esta asserção lia `document.body`, porque a
+    Bricolage era a única família do Hub. Hoje ela é a fonte de **marca** e
+    alcança quatro estilos de título; o corpo ficou na fonte do sistema. A
+    asserção antiga reprovou nessa rodada, e estava certa em reprovar — ela
+    media uma verdade que deixou de ser verdade.
+  */
+  const titulo = page.locator("h1.text-title").first();
+  await expect(titulo).toBeVisible();
+  const family = await titulo.evaluate((e) => getComputedStyle(e).fontFamily);
   expect(family).toContain("Bricolage Grotesque");
+
   // next/font baixa a fonte no build: nenhuma requisição ao Google em runtime.
   expect(externas).toEqual([]);
 });
@@ -377,3 +389,143 @@ for (const tema of TEMAS) {
     expect(reprovados, JSON.stringify(reprovados, null, 2)).toEqual([]);
   });
 }
+
+/**
+ * **As duas famílias, medidas na tela.**
+ *
+ * O Hub tem duas fontes desde 30 de novembro de 2026, e a divisão é por
+ * papel: `brand`, `coverTitle`, `title` e `subtitle` são **título de tela** e
+ * levam a Bricolage; tópico, contribuição, cartão, rótulo e legenda ficam na
+ * fonte do sistema.
+ *
+ * Nada disso dá para conferir lendo o código: a regra é gerada em
+ * `design/tokens.css` a partir do campo `familia` de cada estilo no JSON, e o
+ * que chega na tela depende de a fonte ter carregado, de a regra vencer a
+ * cascata e de ninguém ter posto `font-sans` por cima. Fonte errada **não
+ * quebra nada** — ela só fica errada, e é o tipo de defeito que atravessa
+ * meses.
+ *
+ * A medida é `getComputedStyle().fontFamily`, e o discriminador é **comparar
+ * com o que os tokens declaram**: `--font-marca` e `--font-sans`, lidos do
+ * `:root` da mesma página.
+ *
+ * A primeira versão adivinhava o nome que o `next/font/local` gera — supunha
+ * que começava com `__`. Errado: nesta versão do Next ele é
+ * `bricolageGrotesque`, o nome do export. Três testes reprovaram dizendo
+ * "declarou marca e saiu em bricolageGrotesque", que é a fonte **certa** com o
+ * nome que eu não esperava. Comparar com o token não depende de como o
+ * framework batiza nada.
+ */
+async function familiasDeclaradas(page: Page) {
+  return page.evaluate(() => {
+    /*
+      **Um elemento de prova, e não `getPropertyValue`.**
+
+      `getComputedStyle(raiz).getPropertyValue("--font-marca")` devolve o
+      texto **declarado**, com o `var(--hub-font-marca)` ainda por resolver —
+      e o `fontFamily` de um elemento devolve a lista **resolvida**. Comparar
+      os dois reprova sempre, e foi o que aconteceu: cinco testes de uma vez,
+      todos dizendo que a fonte certa era a errada.
+
+      Quem resolve é o navegador. Duas caixas fora da tela, cada uma com uma
+      das famílias, e o `fontFamily` delas é a lista final — exatamente o que
+      os elementos de verdade recebem.
+    */
+    const prova = (familia: string) => {
+      const caixa = document.createElement("span");
+      caixa.style.position = "absolute";
+      caixa.style.visibility = "hidden";
+      caixa.style.fontFamily = familia;
+      document.body.appendChild(caixa);
+      const lista = getComputedStyle(caixa).fontFamily.trim().replace(/\s+/g, " ");
+      caixa.remove();
+      return lista;
+    };
+
+    return { marca: prova("var(--font-marca)"), sans: prova("var(--font-sans)") };
+  });
+}
+
+/** A lista computada de um elemento, normalizada para comparar com o token. */
+const normalizar = (lista: string) => lista.trim().replace(/\s+/g, " ");
+
+test.describe("as duas famílias", () => {
+  test("título de tela usa a fonte de marca", async ({ page }) => {
+    await page.goto("/design");
+
+    const titulo = page.locator("h1.text-title").first();
+    await expect(titulo).toBeVisible();
+
+    const declaradas = await familiasDeclaradas(page);
+    const familia = normalizar(await titulo.evaluate((e) => getComputedStyle(e).fontFamily));
+    expect(familia, "o título de tela não saiu na fonte de marca").toBe(declaradas.marca);
+  });
+
+  test("a pergunta do tópico aberto usa a fonte do sistema", async ({ page }) => {
+    await page.goto("/design");
+
+    const abertura = page.locator("h1.text-topicTitle").first();
+    await expect(abertura).toBeVisible();
+
+    const declaradas = await familiasDeclaradas(page);
+    const familia = normalizar(await abertura.evaluate((e) => getComputedStyle(e).fontFamily));
+    expect(familia, "a pergunta do tópico é conversa, não título de tela").toBe(declaradas.sans);
+  });
+
+  test("a contribuição usa a fonte do sistema, e tem 16 px", async ({ page }) => {
+    await page.goto("/design");
+
+    const texto = page.locator("article.hub-propria p").first();
+    await expect(texto).toBeVisible();
+
+    const medidas = await texto.evaluate((e) => {
+      const estilo = getComputedStyle(e);
+      return { familia: estilo.fontFamily, tamanho: estilo.fontSize, altura: estilo.lineHeight };
+    });
+
+    const declaradas = await familiasDeclaradas(page);
+    expect(normalizar(medidas.familia)).toBe(declaradas.sans);
+    /*
+      16 px e não 15: a fonte do sistema tem altura de x menor que a
+      Bricolage, e no mesmo tamanho ela lia menor. O número está no
+      `tokens.json`; aqui ele é cobrado onde as pessoas o leem.
+    */
+    expect(medidas.tamanho).toBe("16px");
+    expect(medidas.altura).toBe("22px");
+  });
+
+  /*
+   * E a divisão vale para **todos** os estilos, não só para os três de cima.
+   *
+   * A galeria desenha a escala inteira, cada amostra com a classe do estilo.
+   * Esta varredura lê o campo `familia` do JSON e cobra a tela — é o elo que
+   * fecha a corrente: JSON → regra gerada → pixel.
+   */
+  test("cada estilo da escala sai na família que declarou", async ({ page }) => {
+    await page.goto("/design");
+
+    const { readFileSync } = await import("node:fs");
+    const json = JSON.parse(readFileSync("docs/design-system/tokens.json", "utf8")) as {
+      type: { groups: { styles: { name: string; familia: string }[] }[] };
+    };
+    const declaradas = await familiasDeclaradas(page);
+    const estilos = json.type.groups.flatMap((g) => g.styles);
+    expect(estilos.length, "a escala encolheu; confira o JSON").toBeGreaterThan(10);
+
+    const erradas: string[] = [];
+    for (const { name, familia } of estilos) {
+      const amostra = page.locator(`.text-${name}`).first();
+      if ((await amostra.count()) === 0) {
+        erradas.push(`${name}: nenhuma amostra na galeria`);
+        continue;
+      }
+      await expect(amostra).toBeVisible();
+
+      const lista = normalizar(await amostra.evaluate((e) => getComputedStyle(e).fontFamily));
+      const esperada = familia === "marca" ? declaradas.marca : declaradas.sans;
+      if (lista !== esperada) erradas.push(`${name}: declarou "${familia}" e saiu em "${lista}"`);
+    }
+
+    expect(erradas, erradas.join("\n")).toEqual([]);
+  });
+});
