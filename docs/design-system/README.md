@@ -102,9 +102,47 @@ número: texto sobre `lavender` e sobre `sun` é sempre `onAccent`.
 
 ## Tipografia
 
-Uma família, Bricolage Grotesque, pelo Google Fonts. Peso 800 em `title` e `question`, 700 em `subtitle`, 400 a 600 em texto.
+**Duas famílias desde 30 de novembro de 2026, e a divisão é por papel.**
 
-`lead` (18px/27px, peso 400) é a abertura do tópico dentro do cartão escuro, e só ela: é a única linha longa entre o título e o texto de contribuição que precisa de hierarquia própria.
+| Família | Onde | Estilos |
+| --- | --- | --- |
+| **marca** — Bricolage Grotesque, servida do próprio domínio | Título de tela | `brand`, `coverTitle`, `title`, `subtitle` |
+| **sistema** — a fonte do aparelho | Tudo que é conversa | `question`, `topicTitle`, `lead`, `body`, `bodyStrong`, `label`, `caption` |
+
+O motivo é de produto: **título de tela tem voz de marca; o que as pessoas
+escrevem umas para as outras, não.** O Hub era inteiro em Bricolage, e com isso
+a contribuição de alguém tinha a mesma voz do cabeçalho do produto.
+
+A fonte do sistema também chega sem download — então o texto nunca troca de
+forma no meio da leitura — e traz os acentos todos, então nome com caractere
+fora do latim básico para de cair na fonte seguinte.
+
+**Cada estilo declara a sua família** no campo `familia` do `tokens.json`, e o
+`design/tokens.css` gera uma regra por estilo de marca. É por estilo e não por
+grupo de propósito: `question` é um estilo de destaque que usa a fonte do
+sistema, porque é a pergunta de alguém. O gerador **derruba** quem nascer sem o
+campo, e `e2e/design-system.spec.ts` mede a família de cada estilo na tela —
+fonte errada não quebra nada, ela só fica errada, e é o tipo de defeito que
+atravessa meses.
+
+### A escala
+
+A escala dos quatro estilos de marca **não mudou**. A de texto mudou:
+
+| Estilo | Antes | Agora | Por quê |
+| --- | --- | --- | --- |
+| `body`, `bodyStrong` | 15/22 | **16/22** | A fonte do sistema tem altura de x menor que a Bricolage; no mesmo tamanho ela lia menor |
+| `lead` | 18/27 | **17/24** | Menos distância do corpo, agora que o corpo subiu |
+| `question` | 22/26, peso 800 | **22/28, peso 700** | O 800 passou a ser privilégio da fonte de marca |
+| `topicTitle` | não existia | **28/34, peso 700** | O nome do tópico **aberto**: mesmo tamanho de `title`, fonte diferente — título de tela é marca, pergunta é conversa |
+
+`lead` é a abertura do tópico dentro do cartão de destaque, e a intro da
+comunidade: é a linha longa entre o título e o texto de contribuição que
+precisa de hierarquia própria.
+
+Subir `body` de 15 para 16 px mexe em **onde o texto quebra em toda tela**, e é
+por isso que a jornada "nada sai pela borda direita" roda as quatro abas da
+comunidade em 1280 e 800 px.
 
 ## Limites de conteúdo
 

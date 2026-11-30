@@ -1,8 +1,16 @@
 import localFont from "next/font/local";
 
 /**
- * Bricolage Grotesque é a única família do Hub (docs/design-system/README.md).
- * Pesos: 800 em title e question, 700 em subtitle, 400 a 600 em texto.
+ * Bricolage Grotesque, a fonte de **marca** do Hub.
+ *
+ * Ela era a única família, e desde 30 de novembro de 2026 vale só para título
+ * de tela: `brand`, `coverTitle`, `title` e `subtitle`. Tópico, contribuição,
+ * cartão, rótulo e legenda ficam na fonte do sistema, que é a voz de quem
+ * escreve — a divisão está em `docs/design-system/README.md`.
+ *
+ * Pesos usados: 800 em brand, coverTitle e title; 700 em subtitle. Os pesos de
+ * texto (400 a 600) deixaram de sair daqui, mas o arquivo é **variável** e um
+ * só, então isso não muda o que é baixado.
  *
  * **Os arquivos moram no repositório**, e não são baixados na hora de
  * compilar.
@@ -37,7 +45,13 @@ export const bricolageGrotesque = localFont({
       style: "normal",
     },
   ],
+  /*
+   * `swap` continua, e agora ela importa menos: a fonte de marca alcança
+   * quatro estilos de título, não o texto inteiro. Enquanto ela não chega, o
+   * título aparece na fonte do sistema e troca depois — antes, era a página
+   * toda que trocava.
+   */
   display: "swap",
-  variable: "--hub-font-sans",
+  variable: "--hub-font-marca",
   fallback: ["system-ui", "-apple-system", "Segoe UI", "sans-serif"],
 });

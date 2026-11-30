@@ -62,7 +62,7 @@ export function TopicOpening({
       {seguir ? <span className="absolute top-2 right-2">{seguir}</span> : null}
 
       {nome ? (
-        <h1 className={`text-title wrap-anywhere ${seguir ? "pr-controlLg" : ""}`}>
+        <h1 className={`text-topicTitle wrap-anywhere ${seguir ? "pr-controlLg" : ""}`}>
           <TopicName>{nome}</TopicName>
         </h1>
       ) : null}

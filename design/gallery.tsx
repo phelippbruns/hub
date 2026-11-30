@@ -229,6 +229,49 @@ function DemoDeslizante() {
   );
 }
 
+/**
+ * A classe de cada estilo, **escrita à mão**.
+ *
+ * `className={`text-${name}`}` seria descartado em silêncio: o Tailwind
+ * encontra as classes varrendo o código como texto, e uma montada por
+ * interpolação não existe no arquivo. É a mesma armadilha que
+ * `features/perfil/fundos.ts` documenta para `bg-fundo${Nome}`.
+ *
+ * E a amostra tem de usar a **classe**, não `style={style}` em linha: a fonte
+ * de marca é aplicada por uma regra sobre as classes dos estilos, então a
+ * amostra em linha mostrava toda a escala na fonte do sistema — inclusive os
+ * quatro títulos. A varredura de famílias em `e2e/design-system.spec.ts`
+ * achou isso, e achou porque procurava `.text-brand` e não encontrava nada.
+ */
+const CLASSE_DO_ESTILO = {
+  brand: "text-brand",
+  title: "text-title",
+  coverTitle: "text-coverTitle",
+  question: "text-question",
+  subtitle: "text-subtitle",
+  topicTitle: "text-topicTitle",
+  lead: "text-lead",
+  body: "text-body",
+  bodyStrong: "text-bodyStrong",
+  label: "text-label",
+  caption: "text-caption",
+} as const;
+
+/** Qual família cada estilo usa, para a legenda da amostra dizer. */
+const FAMILIA_DO_ESTILO = {
+  brand: "marca",
+  title: "marca",
+  coverTitle: "marca",
+  question: "sans",
+  subtitle: "marca",
+  topicTitle: "sans",
+  lead: "sans",
+  body: "sans",
+  bodyStrong: "sans",
+  label: "sans",
+  caption: "sans",
+} as const;
+
 export function DesignGallery() {
   const [janela, setJanela] = useState(false);
   const [selectedChip, setSelectedChip] = useState(true);
@@ -449,13 +492,24 @@ export function DesignGallery() {
       </Section>
 
       <Section title="Tipografia">
+        <p className="text-caption text-inkMuted">
+          Duas famílias: <b>marca</b> é a Bricolage Grotesque e vale só para título de tela;{" "}
+          <b>sistema</b> é onde vive o que as pessoas escrevem. A amostra usa a{" "}
+          <b>classe do estilo</b>, não o estilo em linha — é a única forma de ela mostrar a fonte de
+          verdade.
+        </p>
         <div className="bg-paper flex flex-col gap-2 rounded-sm p-3">
           {Object.entries(typography).map(([name, style]) => (
             <div key={name} className="border-line flex flex-col gap-1 border-b pb-2">
               <span className="text-caption text-inkMuted">
-                {name} · {style.fontSize}/{style.lineHeight} · peso {style.fontWeight}
+                {name} · {style.fontSize}/{style.lineHeight} · peso {style.fontWeight} ·{" "}
+                {FAMILIA_DO_ESTILO[name as keyof typeof FAMILIA_DO_ESTILO] === "marca"
+                  ? "marca"
+                  : "fonte do sistema"}
               </span>
-              <span style={style} className="text-ink">
+              <span
+                className={`text-ink ${CLASSE_DO_ESTILO[name as keyof typeof CLASSE_DO_ESTILO]}`}
+              >
                 Conecte-se pelo que realmente importa
               </span>
             </div>
