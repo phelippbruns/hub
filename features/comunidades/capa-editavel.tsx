@@ -259,8 +259,8 @@ export function CapaEditavel({
         </span>
       </AjusteDeImagem>
       <p className="text-caption text-inkMuted">
-        Arraste para posicionar e use o controle para aproximar. O OK aplica, e Cancelar desiste sem
-        trocar a capa.
+        Arraste a capa para posicionar, ou use as setas do teclado. O OK aplica, e Cancelar desiste
+        sem trocar a capa.
       </p>
     </div>
   );

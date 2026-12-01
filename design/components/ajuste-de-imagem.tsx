@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "./button";
 import { ControleDeslizante } from "./controle-deslizante";
-import { RoundIconButton } from "./community-cover";
-import { SetaBaixoIcon, SetaCimaIcon, SetaDireitaIcon, SetaEsquerdaIcon } from "../icons";
 import { cn } from "../cn";
 import { CLASSE_DA_FORMA, FORMA_DO_PERFIL } from "../forma-do-perfil";
 import {
@@ -14,7 +12,6 @@ import {
   caixaDaImagem,
   dentroDoLimite,
   enquadramentoDaAncora,
-  limiteDoDeslocamento,
   porcentagens,
   type Ancora,
   type Enquadramento,
@@ -243,84 +240,46 @@ export function AjusteDeImagem({
     );
   }
 
-  /*
-   * O limite de cada eixo, para desativar a seta que não leva a nada.
+  /**
+   * **As setas saíram, e a função ficou.**
    *
-   * Seta que parece clicável e não move é pior que seta desativada: a
-   * pessoa clica três vezes achando que errou a mira. E no zoom 1 de uma
-   * faixa deitada **não há sobra horizontal nenhuma** — as duas setas de
-   * lado ficam desativadas, e isso é a verdade, não um defeito.
+   * Elas eram quatro botões no centro da imagem — e o centro da imagem é
+   * exatamente onde a pessoa quer olhar enquanto enquadra. Decisão do PO em
+   * 30 de novembro de 2026: tirar os botões e deixar **todo o espaço**
+   * responder.
+   *
+   * Não se perdeu caminho de teclado: o quadro já era focável e já respondia
+   * às setas (veja o `onKeyDown` abaixo) — as setas desenhadas eram o par
+   * visível dele, não a única forma. O que mudou é que agora o rótulo do
+   * quadro é a **única** instrução, e por isso ele diz as duas coisas:
+   * arrastar e teclar.
+   *
+   * E saiu junto o `naBorda`, que existia só para desativar as setas quando
+   * a imagem chegava ao limite. O limite continua valendo — quem o aplica é
+   * `dentroDoLimite`, no arrasto e nas setas do teclado —, e um estado de
+   * "desativado" sem botão para desativar é cálculo que ninguém lê.
    */
-  const limite = limiteDoDeslocamento(medidas, enquadramento.zoom, emUso);
-  const naBorda = {
-    esquerda: enquadramento.ox >= limite.x - 1e-9,
-    direita: enquadramento.ox <= -limite.x + 1e-9,
-    cima: enquadramento.oy >= limite.y - 1e-9,
-    baixo: enquadramento.oy <= -limite.y + 1e-9,
-  };
 
   /**
-   * As quatro setas, no centro da imagem.
+   * O "Centralizar" vive com os outros botões, não com a régua.
    *
-   * **Elas são o primeiro caminho de teclado desta tela.** Até aqui o
-   * ajuste era arrasto puro: quem usa teclado não tinha como posicionar a
-   * própria capa, e nenhum teste reclamava porque nenhum teste tentava.
-   *
-   * O sentido é o do conteúdo, não o da imagem: a seta para cima mostra
-   * **o que está acima**, e para isso a imagem desce. É como todo mapa e
-   * todo visualizador de foto se comportam.
+   * Ele era o par da régua — e é uma **ação**, como Cancelar e OK, não um
+   * ajuste contínuo. Na linha dos botões ele fica onde a mão procura ação.
    */
-  const setas = (
-    <div data-controles="" className="pointer-events-none absolute inset-0 grid place-items-center">
-      <div className="pointer-events-auto grid grid-cols-3 grid-rows-3 gap-1">
-        <span />
-        <RoundIconButton
-          label="Mover para cima"
-          tamanho="sm"
-          disabled={naBorda.cima}
-          disabledHint="A imagem já está no limite de cima"
-          onClick={() => mover(0, 1)}
-        >
-          <SetaCimaIcon decorative className="size-icon" />
-        </RoundIconButton>
-        <span />
-
-        <RoundIconButton
-          label="Mover para a esquerda"
-          tamanho="sm"
-          disabled={naBorda.esquerda}
-          disabledHint="A imagem já está no limite da esquerda"
-          onClick={() => mover(1, 0)}
-        >
-          <SetaEsquerdaIcon decorative className="size-icon" />
-        </RoundIconButton>
-        <span />
-        <RoundIconButton
-          label="Mover para a direita"
-          tamanho="sm"
-          disabled={naBorda.direita}
-          disabledHint="A imagem já está no limite da direita"
-          onClick={() => mover(-1, 0)}
-        >
-          <SetaDireitaIcon decorative className="size-icon" />
-        </RoundIconButton>
-
-        <span />
-        <RoundIconButton
-          label="Mover para baixo"
-          tamanho="sm"
-          disabled={naBorda.baixo}
-          disabledHint="A imagem já está no limite de baixo"
-          onClick={() => mover(0, -1)}
-        >
-          <SetaBaixoIcon decorative className="size-icon" />
-        </RoundIconButton>
-        <span />
-      </div>
-    </div>
+  const centralizar = (
+    <Button
+      variant="secondary"
+      size="sm"
+      onClick={() => {
+        tocado.current = true;
+        aplicar({ zoom: 1, ox: 0, oy: 0 }, emUso);
+      }}
+    >
+      Centralizar
+    </Button>
   );
 
-  const reguaEBotao = (
+  const regua = (
     <>
       <ControleDeslizante
         rotulo="Aproximação"
@@ -332,18 +291,8 @@ export function AjusteDeImagem({
           tocado.current = true;
           aplicar({ ...enquadramento, zoom }, emUso);
         }}
+        className="min-w-0 flex-1"
       />
-      <Button
-        variant="secondary"
-        size="sm"
-        className="self-start"
-        onClick={() => {
-          tocado.current = true;
-          aplicar({ zoom: 1, ox: 0, oy: 0 }, emUso);
-        }}
-      >
-        Centralizar
-      </Button>
     </>
   );
 
@@ -359,7 +308,12 @@ export function AjusteDeImagem({
          */
         tabIndex={0}
         role="group"
-        aria-label="Posicionar a imagem. Use as setas do teclado."
+        /*
+          O rótulo é a **única** instrução desde que as setas saíram: ele diz
+          as duas formas, porque arrastar é o que o mouse faz e as setas são
+          o que o teclado faz, e nenhuma das duas está escrita na tela.
+        */
+        aria-label="Posicionar a imagem: arraste, ou use as setas do teclado."
         onKeyDown={(evento) => {
           const passos: Record<string, [number, number]> = {
             ArrowUp: [0, 1],
@@ -475,31 +429,71 @@ export function AjusteDeImagem({
           <img src={url} alt="" draggable={false} className="absolute max-w-none" style={estilo} />
         )}
 
-        {setas}
-
         {dentro ? (
           /*
-            A faixa de controles: **o OK à esquerda e a aproximação à
-            direita**, como o PO desenhou. Em linha, e não empilhados: a
-            capa tem 230 px de altura, e dois blocos empilhados comiam a
-            imagem que a pessoa está tentando enquadrar.
+            A faixa de controles, como o PO desenhou em 30 de novembro de
+            2026: **os botões numa linha, e a aproximação embaixo deles, na
+            mesma largura.**
+
+            Era lado a lado — botões à esquerda, régua à direita, cada uma
+            com metade. A régua ficava curta num controle que é todo sobre
+            precisão, e os botões se amontoavam quando viraram quatro.
+
+            Empilhado custa altura, e a capa tem 230 px. Cabe porque a régua
+            é uma linha só: 36 px de controle mais o respiro.
           */
           <div
             data-controles=""
-            className="from-veu/80 absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-2 bg-linear-to-t to-transparent p-3"
+            /*
+              **`pointer-events-none` na faixa, e `auto` só nas linhas.**
+
+              Empilhar os controles fez a faixa crescer, e ela passou a cobrir
+              o **centro** do quadro — que é onde se arrasta. Como o arrasto
+              ignora tudo dentro de `[data-controles]`, arrastar no meio da
+              imagem parou de funcionar: sem erro, sem sintoma, o quadro só
+              não respondia. Medido em 30 de novembro de 2026, logo depois de
+              empilhar, e é exatamente o oposto do que o PO pediu.
+
+              Agora o degradê deixa o ponteiro passar, e só os botões e a
+              régua o capturam. É o mesmo desenho que as setas tinham.
+            */
+            className="from-veu/85 via-veu/40 pointer-events-none absolute inset-x-0 bottom-0 flex flex-col gap-2 bg-linear-to-t via-60% to-transparent p-3"
           >
-            <span className="flex shrink-0 items-center gap-2">{children}</span>
-            <span className="flex min-w-0 flex-1 flex-col items-end gap-1">{reguaEBotao}</span>
+            {/*
+              **O Centralizar vem primeiro, e vem daqui.**
+
+              A ordem, lida da direita para a esquerda, é a do PO: OK,
+              Cancelar, Trocar imagem, Centralizar. O OK encosta na borda
+              direita porque é o que confirma; o Centralizar fica no extremo
+              oposto porque é o que **desfaz** o enquadramento, e vizinho do
+              OK seria o clique errado mais caro desta tela.
+
+              Ele é desenhado pelo próprio ajuste, e não passado como filho,
+              porque é o único botão da linha que mexe no enquadramento — e o
+              enquadramento é estado deste componente.
+            */}
+            <span className="pointer-events-auto flex flex-wrap items-center justify-end gap-2">
+              {centralizar}
+              {children}
+            </span>
+            <span className="pointer-events-auto flex w-full items-center gap-2">{regua}</span>
           </div>
         ) : null}
       </div>
 
       {dentro ? null : (
+        /*
+          Com os controles **ao lado** — a foto de perfil —, a ordem é a
+          mesma da faixa de dentro: a régua e o Centralizar embaixo da
+          instrução, e o Centralizar na linha dos botões quando há botões.
+          Aqui não há outros, então ele fica sozinho.
+        */
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <p className="text-caption text-inkMuted">
-            Arraste a imagem para posicionar. Use o controle para aproximar.
+            Arraste a imagem para posicionar, ou use as setas do teclado. O controle aproxima.
           </p>
-          {reguaEBotao}
+          <span className="flex w-full items-center gap-2">{regua}</span>
+          <span className="flex flex-wrap justify-end gap-2">{centralizar}</span>
         </div>
       )}
 
