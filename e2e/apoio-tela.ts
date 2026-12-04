@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { color, colorDark } from "@/design/tokens";
 
 /**
  * O aviso da tela, sem o anunciador de rota do Next.
@@ -452,6 +453,27 @@ export async function sair(page: Page): Promise<void> {
  */
 export const TEMAS_DA_TELA = ["claro", "escuro"] as const;
 
+/**
+ * O fundo da página em cada tema, **tirado do token** e não escrito à mão.
+ *
+ * Ele era `"rgb(14, 12, 24)"` literal, nos dois lugares que conferem se o
+ * tema aplicou. Em 4 de dezembro de 2026 o escuro subiu um degrau — o
+ * `surfacePage` foi para #14111F — e os dois literais derrubaram **seis
+ * jornadas** dizendo "o tema escuro não aplicou", o que era o contrário da
+ * verdade: ele aplicou, e aplicou o valor novo.
+ *
+ * Uma cor de token escrita à mão numa jornada é uma segunda fonte da mesma
+ * verdade. Daqui ela vem de `design/tokens.ts`, que é gerado do JSON, então
+ * mudar a paleta deixa de ser capaz de reprovar uma jornada que não fala de
+ * paleta nenhuma.
+ */
+export function fundoDaPagina(tema: "claro" | "escuro"): string {
+  const hex = tema === "escuro" ? colorDark.surfacePage! : color.surfacePage;
+  const canal = (de: number) => Number.parseInt(hex.slice(de, de + 2), 16);
+
+  return `rgb(${canal(1)}, ${canal(3)}, ${canal(5)})`;
+}
+
 export async function aplicarTemaNaTela(page: Page, tema: "claro" | "escuro") {
   await page.evaluate(
     (t) => document.documentElement.classList.toggle("escuro", t === "escuro"),
@@ -463,7 +485,7 @@ export async function aplicarTemaNaTela(page: Page, tema: "claro" | "escuro") {
     pelo claro medido duas vezes — e passa verde com o escuro quebrado.
   */
   const fundo = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  const esperado = tema === "escuro" ? "rgb(14, 12, 24)" : "rgb(241, 238, 255)";
+  const esperado = fundoDaPagina(tema);
   if (fundo !== esperado) {
     throw new Error(`o tema ${tema} não aplicou: o fundo do corpo é ${fundo}`);
   }

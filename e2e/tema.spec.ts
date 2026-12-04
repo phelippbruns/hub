@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { color, colorDark } from "@/design/tokens";
+import { fundoDaPagina } from "./apoio-tela";
 
 /**
  * **O tema claro e escuro, medido onde ele acontece: no navegador.**
@@ -25,8 +27,14 @@ import { expect, test, type Page } from "@playwright/test";
  * em `lib/tema.test.ts`, sobre o CSS gerado.
  */
 
-const CLARO = "rgb(241, 238, 255)";
-const ESCURO = "rgb(14, 12, 24)";
+/*
+ * Os dois fundos vêm do token, pelo mesmo motivo de `fundoDaPagina()`: eles
+ * eram literais, e a subida do escuro em 4 de dezembro de 2026 os fez
+ * reprovar quatro testes deste arquivo afirmando que o tema não havia
+ * aplicado — quando ele havia aplicado o valor novo.
+ */
+const CLARO = fundoDaPagina("claro");
+const ESCURO = fundoDaPagina("escuro");
 
 const fundoDoCorpo = (page: Page) =>
   page.evaluate(() => getComputedStyle(document.body).backgroundColor);
@@ -91,7 +99,7 @@ test("a escolha explícita vence o sistema, desde o primeiro quadro", async ({ b
     [...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.getAttribute("media")),
   );
   expect(metas).toEqual([null]);
-  expect(await corDaBarra(page)).toBe("#F1EEFF");
+  expect(await corDaBarra(page)).toBe(color.surfacePage);
 
   await contexto.close();
 });
@@ -143,7 +151,9 @@ test.describe("o interruptor da barra", () => {
     expect(await fundoDoCorpo(page), "a escolha não sobreviveu ao recarregar").toBe(ESCURO);
 
     await page.waitForLoadState("networkidle");
-    expect(await corDaBarra(page), "a barra do navegador não acompanhou").toBe("#0E0C18");
+    expect(await corDaBarra(page), "a barra do navegador não acompanhou").toBe(
+      colorDark.surfacePage!,
+    );
 
     await contexto.close();
   });
