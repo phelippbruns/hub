@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CartaoDoFeed, HotTopicCard } from "@/design/components";
+import { BotaoDeDispensar } from "./dispensar";
 import type { ItemDoFeedDeDados } from "@/lib/data/inicio";
 import { enderecoDeConversa, enderecoDoEvento, enderecoDoPost } from "@/lib/rotas";
 import { blocoDeData, haQuantoTempo } from "@/lib/tempo";
@@ -99,26 +100,39 @@ function enderecoDoItem(item: ItemDoFeedDeDados): string {
  * movimento.
  */
 function CartaoDeDestaque({ item }: { item: Extract<ItemDoFeedDeDados, { tipo: "topico" }> }) {
+  /*
+    **O destaque continua envolvido num `<Link>`**, e não com link esticado.
+    O `HotTopicCard` tem teste proibindo `<a>` e `<button>` dentro dele, e com
+    razão — ele é desenhado para ser o cartão inteiro clicável. O × fica
+    **fora** do cartão, logo abaixo, junto da linha explicativa.
+  */
   return (
-    <HotTopicCard
-      topic={item.nome}
-      comunidade={item.comunidade.nome}
-      opening={item.abertura}
-      people={item.pessoas}
-      answers={item.contribuicoes}
-      ultima={
-        item.ultima
-          ? {
-              texto: item.ultima.texto,
-              autorNome: item.ultima.autorNome,
-              autorHandle: item.ultima.autorHandle,
-              quando: haQuantoTempo(item.ocorridoEm),
-            }
-          : null
-      }
-      rostos={item.rostos.map((r) => ({ nome: r.nome, avatarUrl: r.avatarUrl }))}
-    />
+    <Link href={enderecoDoItem(item)} className="block">
+      <HotTopicCard
+        topic={item.nome}
+        comunidade={item.comunidade.nome}
+        opening={item.abertura}
+        people={item.pessoas}
+        answers={item.contribuicoes}
+        ultima={
+          item.ultima
+            ? {
+                texto: item.ultima.texto,
+                autorNome: item.ultima.autorNome,
+                autorHandle: item.ultima.autorHandle,
+                quando: haQuantoTempo(item.ocorridoEm),
+              }
+            : null
+        }
+        rostos={item.rostos.map((r) => ({ nome: r.nome, avatarUrl: r.avatarUrl }))}
+      />
+    </Link>
   );
+}
+
+function dispensador(item: ItemDoFeedDeDados) {
+  const oQue = item.tipo === "post" ? item.titulo : item.tipo === "evento" ? item.nome : item.nome;
+  return <BotaoDeDispensar tipo={item.tipo} objetoId={item.id} oQue={oQue} />;
 }
 
 function Cartao({ item }: { item: ItemDoFeedDeDados }) {
@@ -127,6 +141,8 @@ function Cartao({ item }: { item: ItemDoFeedDeDados }) {
   if (item.tipo === "evento") {
     return (
       <CartaoDoFeed
+        href={enderecoDoItem(item)}
+        aoDispensar={dispensador(item)}
         tipo="evento"
         comunidade={item.comunidade.nome}
         titulo={item.nome}
@@ -141,6 +157,8 @@ function Cartao({ item }: { item: ItemDoFeedDeDados }) {
   if (item.tipo === "post") {
     return (
       <CartaoDoFeed
+        href={enderecoDoItem(item)}
+        aoDispensar={dispensador(item)}
         tipo="blog"
         autor={{ nome: item.autor.nome, avatarUrl: item.autor.avatarUrl }}
         titulo={item.titulo}
@@ -153,6 +171,8 @@ function Cartao({ item }: { item: ItemDoFeedDeDados }) {
 
   return (
     <CartaoDoFeed
+      href={enderecoDoItem(item)}
+      aoDispensar={dispensador(item)}
       tipo="topico"
       comunidade={item.comunidade.nome}
       titulo={item.nome}
@@ -208,9 +228,7 @@ export function Feed({ itens, vistoEm }: { itens: ItemDoFeedDeDados[]; vistoEm: 
               <span aria-hidden="true" className="bg-line h-px flex-1" />
             </p>
           ) : null}
-          <Link href={enderecoDoItem(item)} className="block">
-            <Cartao item={item} />
-          </Link>
+          <Cartao item={item} />
           {item.tipo === "topico" && item.destaque ? (
             /*
               A linha explicativa, **fora do link**: ela explica o cartão, e
@@ -223,8 +241,11 @@ export function Feed({ itens, vistoEm }: { itens: ItemDoFeedDeDados[]; vistoEm: 
               para uma pessoa só não inflar o destaque respondendo muitas
               vezes. E diz "4 horas" porque é o que o ciclo virou.
             */
-            <p className="text-caption text-inkMuted px-1">
-              O tópico com mais pessoas contribuindo nas suas comunidades nas últimas 4 horas.
+            <p className="text-caption text-inkMuted flex items-center gap-2 px-1">
+              <span className="min-w-0 flex-1">
+                O tópico com mais pessoas contribuindo nas suas comunidades nas últimas 4 horas.
+              </span>
+              {dispensador(item)}
             </p>
           ) : null}
         </div>
