@@ -59,8 +59,14 @@ describe("o andador de imports", () => {
      *
      * 68 → 69 em 3 de dezembro de 2026: `CartaoDoFeed`, o item do feed do
      * Início nos três tipos.
+     *
+     * 69 → 66 no mesmo dia: saíram `HomeRow`, `ActivityRow` e
+     * `SuggestionRow`. As três existiam **só** para as quatro seções do
+     * Início antigo, e o feed as substituiu por um cartão. Componente que
+     * perdeu a tela sai do barril — senão ele vira peça que o produto não
+     * usa, que é o que o teste logo abaixo mede.
      */
-    expect(componentesDoBarril()).toHaveLength(69);
+    expect(componentesDoBarril()).toHaveLength(66);
   });
 
   it("todo arquivo do barril existe", () => {
@@ -183,22 +189,18 @@ describe("o andador de imports", () => {
      * **2 → 3 em 3 de dezembro de 2026, e este é um teto que deve voltar a
      * cair.**
      *
-     * O terceiro é o `CartaoDoFeed`. Ele entra sozinho, antes da tela que o
-     * usa, porque o design system do feed foi entregue num PR próprio — é
-     * mais fácil revisar um cartão novo sem 400 linhas de tela em volta, e é
-     * a ordem que o PO aprovou.
+     * Ele chegou a 3 em 3 de dezembro de 2026, quando o `CartaoDoFeed`
+     * entrou antes da tela que o usa — e **voltou para 2 no mesmo dia**, com
+     * o feed do Início. Era a condição que estava escrita aqui: se tivesse
+     * ficado em 3, o que sobrou seria peça que o produto não usa.
      *
-     * Quando o feed do Início existir, o `CartaoDoFeed` passa a ter tela e
-     * este número **tem** de voltar para 2. Se ele ficar em 3, o que sobrou
-     * foi uma peça que o produto não usa — que é exatamente o que este teste
-     * existe para encontrar. Os outros dois hoje são `CommunityRow` e
-     * `TopicRow`.
+     * Os dois de hoje são `CommunityRow` e `TopicRow`.
      */
     expect(
       soNaGaleria.length,
       `componentes que só a galeria usa: ${soNaGaleria.join(", ")}. ` +
         "Se o número subiu, o design system ganhou peça que o produto não usa.",
-    ).toBeLessThanOrEqual(3);
+    ).toBeLessThanOrEqual(2);
   });
 
   it("para em lib/data, que componente de cliente nem pode importar", () => {

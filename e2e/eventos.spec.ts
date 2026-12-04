@@ -830,7 +830,17 @@ test.describe("contribuir no encontro", () => {
     await aConversaVenceuOCiclo(evento);
 
     await page.goto("/inicio");
-    await expect(page.getByRole("heading", { name: "Em destaque" })).toBeVisible();
+    /*
+      **Sem título de seção desde o feed** (3 de dezembro de 2026): o Início
+      é uma lista só, e o destaque é um cartão dentro dela. Quem prova que ele
+      está ali é o cartão escuro, pelo rótulo que ele carrega.
+
+      Esta jornada pegou uma regressão de verdade: a consulta do feed nasceu
+      filtrando `event_id IS NULL` no destaque, e com isso a conversa de um
+      encontro deixava de concorrer — contra a decisão do PO de 29 de
+      novembro. O filtro saiu, e o motivo está escrito na consulta.
+    */
+    await expect(page.locator("article", { hasText: "EM DESTAQUE" })).toBeVisible();
 
     const destaque = page.getByRole("link").filter({ hasText: "Com Ini" }).first();
     await expect(destaque).toHaveAttribute("href", /[?&]evento=/);
