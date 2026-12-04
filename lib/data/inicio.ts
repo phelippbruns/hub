@@ -403,3 +403,452 @@ export async function marcarTopicoComoVisto(viewer: Viewer, topicId: string): Pr
     data: { lastSeenAt: new Date() },
   });
 }
+
+/* ------------------------------------------------------------------ feed */
+
+/**
+ * **A última visita ao Início.** Leia antes de marcar.
+ *
+ * Nula em quem nunca abriu. A ordem importa pelo mesmo motivo do painel do
+ * tópico: marcar primeiro faz a leitura seguinte devolver "agora", e o
+ * divisor "Mais cedo nesta semana" nunca aparece — a tela fica certa e o
+ * recurso desaparece em silêncio.
+ */
+export async function quandoVisitouOInicio(viewer: Viewer): Promise<Date | null> {
+  const me = viewerProfileId(viewer);
+  if (!me) return null;
+
+  const perfil = await prisma.profile.findUnique({
+    where: { id: me },
+    select: { inicioVistoEm: true },
+  });
+
+  return perfil?.inicioVistoEm ?? null;
+}
+
+export async function marcarInicioComoVisto(viewer: Viewer): Promise<void> {
+  const me = viewerProfileId(viewer);
+  if (!me) return;
+
+  await prisma.profile.update({
+    where: { id: me },
+    data: { inicioVistoEm: new Date() },
+  });
+}
+
+/** A janela do feed, em dias. */
+export const JANELA_DO_FEED = {
+  /**
+   * O piso: mesmo quem acabou de abrir vê a semana.
+   *
+   * Sem ele, abrir o Início duas vezes no mesmo minuto deixaria a segunda
+   * vazia — e "Você está em dia" com nada acima parece defeito, não dia em
+   * dia.
+   */
+  minimoEmDias: 7,
+  /**
+   * O teto, que o pedido não tinha.
+   *
+   * Quem volta depois de três meses receberia tudo, e o Hub promete que a
+   * lista termina (Princípio 3). Trinta dias é o que ainda dá para percorrer
+   * de uma vez; acima disso o feed deixa de ser "o que você perdeu" e vira
+   * arquivo.
+   */
+  maximoEmDias: 30,
+  /** O teto de itens, para a lista acabar mesmo numa semana cheia. */
+  itens: 40,
+  /**
+   * Quantos tópicos uma comunidade seguida pode trazer na janela.
+   *
+   * Decisão do PO em 3 de dezembro de 2026. Sem teto, com 10 tópicos por
+   * pessoa por dia (RN07), uma comunidade de cinquenta membros ocuparia o
+   * feed inteiro — e o feed de quem segue cinco comunidades mostraria uma.
+   */
+  topicosPorComunidade: 3,
+} as const;
+
+export type ItemDoFeedDeDados =
+  | {
+      tipo: "topico";
+      /** O id do objeto, e a chave da deduplicação. */
+      id: string;
+      ocorridoEm: Date;
+      topicoSlug: string;
+      /** Preenchido só quando o tópico é a conversa de um encontro (RN38). */
+      eventoId: string | null;
+      nome: string;
+      comunidade: { nome: string; slug: string };
+      pessoas: number;
+      contribuicoes: number;
+      /** Quantas chegaram desde a última visita ao **tópico**, se eu o sigo. */
+      novas: number;
+      /** De onde este item veio, para a tela montar o gatilho. */
+      origem: "topico_seguido" | "comunidade_seguida" | "pessoa_seguida";
+    }
+  | {
+      tipo: "evento";
+      id: string;
+      ocorridoEm: Date;
+      comeca: Date;
+      nome: string;
+      local: string | null;
+      formato: "online" | "presencial";
+      comunidade: { nome: string; slug: string };
+      /** Quantas pessoas confirmaram presença, no total (RN38). */
+      confirmados: number;
+      /** Quantas delas eu sigo — é o que torna o número uma razão para ir. */
+      confirmadosQueEuSigo: number;
+      origem: "pessoa_seguida";
+    }
+  | {
+      tipo: "post";
+      id: string;
+      ocorridoEm: Date;
+      postSlug: string;
+      titulo: string;
+      resumo: string;
+      autor: { nome: string; handle: string };
+      origem: "pessoa_seguida";
+    };
+
+/**
+ * **O feed do Início: um item por objeto, em ordem cronológica, e finito.**
+ *
+ * RN19, reescrita em 3 de dezembro de 2026. Era quatro seções com teto; virou
+ * uma lista só, com cinco fontes.
+ *
+ * ## As cinco fontes, e por que cada uma existe
+ *
+ * 1. **tópico que eu sigo** com contribuição nova de outra pessoa (RN18);
+ * 2. **tópico de comunidade que eu sigo**, no máximo 3 por comunidade — o
+ *    teto é decisão do PO, e sem ele a RN07 permite que uma comunidade ativa
+ *    ocupe o feed inteiro;
+ * 3. **tópico em que alguém que eu sigo contribuiu ou criou**;
+ * 4. **evento** em que alguém que eu sigo confirmou presença (RN38). Evento
+ *    novo de comunidade seguida, sem ação de quem eu sigo, **não entra** —
+ *    senão toda comunidade ativa viraria uma agenda no meu Início;
+ * 5. **post** de pessoa que eu sigo (RN39).
+ *
+ * ## Um item por objeto
+ *
+ * O mesmo tópico pode chegar pelas três primeiras fontes de uma vez. A
+ * deduplicação é por `(tipo, id)` e guarda **a atividade mais recente** e a
+ * origem mais específica: quem eu sigo contribuindo vale mais do que a
+ * comunidade ter movimento, porque é o que a tela tem para dizer.
+ *
+ * ## A janela
+ *
+ * `max(última visita, 7 dias)`, com teto de 30. O piso é para a tela nunca
+ * nascer vazia; o teto é porque a lista termina.
+ *
+ * ## O que não está aqui, de propósito
+ *
+ * **Nenhuma recomendação.** Elas vêm depois de "Você está em dia", de outra
+ * função, porque misturar o que a pessoa escolheu seguir com o que o Hub
+ * sugere é o começo de um feed que não acaba.
+ */
+export async function feedDoInicio(
+  viewer: Viewer,
+  vistoEm: Date | null = null,
+): Promise<ItemDoFeedDeDados[]> {
+  const me = viewerProfileId(viewer);
+  if (!me) return [];
+
+  const linhas = await prisma.$queryRaw<
+    {
+      tipo: "topico" | "evento" | "post";
+      id: string;
+      ocorrido_em: Date;
+      origem: ItemDoFeedDeDados["origem"];
+      slug: string | null;
+      evento_id: string | null;
+      nome: string;
+      resumo: string | null;
+      comunidade_nome: string | null;
+      comunidade_slug: string | null;
+      autor_nome: string | null;
+      autor_handle: string | null;
+      /*
+        As colunas numéricas são compartilhadas pelos três tipos, porque um
+        UNION exige a mesma forma em todos os ramos. No tópico elas são
+        pessoas e contribuições; no evento, confirmados e confirmados que eu
+        sigo. É feio e é o preço de uma consulta só — três consultas
+        separadas seriam três idas ao banco por abertura do Início, e a
+        ordenação cronológica teria de ser feita aqui, em JavaScript, sem o
+        LIMIT do banco para cortar.
+      */
+      pessoas: string | null;
+      contribuicoes: string | null;
+      novas: string | null;
+      comeca: Date | null;
+      local: string | null;
+      formato: "online" | "presencial" | null;
+    }[]
+  >`
+    WITH janela AS (
+      /*
+        A janela é **sempre de pelo menos 7 dias**, e a última visita só a
+        estende. É o que "desde a última visita, com no mínimo 7 dias"
+        quer dizer, e a primeira versão daqui entendeu ao contrário: ela
+        usava o piso só quando não havia visita nenhuma, e aí abrir o
+        Início duas vezes no mesmo minuto deixava a segunda vazia.
+
+        O teto de 30 dias é o outro lado: quem volta depois de três meses
+        tem uma visita muito antiga, e sem ele a janela seria de três
+        meses — a lista deixaria de terminar.
+
+        least põe o piso, greatest põe o teto. A última visita só importa
+        no meio dos dois, e é ela que posiciona o divisor "Mais cedo nesta
+        semana" — essa parte é da tela, não da janela.
+      */
+      SELECT greatest(
+               least(
+                 coalesce(${vistoEm}::timestamptz, now()),
+                 now() - make_interval(days => ${JANELA_DO_FEED.minimoEmDias})
+               ),
+               now() - make_interval(days => ${JANELA_DO_FEED.maximoEmDias})
+             ) AS de
+    ),
+    /* RN26 e F12: bloqueio esconde nos dois sentidos, silenciar só aqui. */
+    pessoas_visiveis AS (
+      SELECT f.followed_profile_id AS id
+        FROM follows f
+       WHERE f.follower_id = ${me}::uuid AND f.target = 'profile'
+         AND NOT EXISTS (
+           SELECT 1 FROM blocks b
+            WHERE (b.blocker_id = ${me}::uuid AND b.blocked_id = f.followed_profile_id)
+               OR (b.blocker_id = f.followed_profile_id AND b.blocked_id = ${me}::uuid)
+         )
+         AND NOT EXISTS (
+           SELECT 1 FROM mutes mu
+            WHERE mu.muter_id = ${me}::uuid AND mu.muted_id = f.followed_profile_id
+         )
+    ),
+
+    -- 1. tópico que eu sigo, com contribuição nova de outra pessoa
+    de_topico_seguido AS (
+      SELECT t.id AS topic_id,
+             max(a.created_at) AS ocorrido_em,
+             'topico_seguido'::text AS origem
+        FROM follows f
+        -- conversa-de-evento: o tópico seguido é assunto da comunidade, e a
+        -- conversa de um encontro não é seguível — o endereço dela não abre
+        -- painel. O encontro entra pela fonte 4, pelo evento.
+        JOIN topics t ON t.id = f.topic_id AND t.deleted_at IS NULL AND t.event_id IS NULL
+        JOIN answers a ON a.topic_id = t.id AND a.deleted_at IS NULL
+                      AND a.author_id IS DISTINCT FROM ${me}::uuid
+                      AND a.created_at >= (SELECT de FROM janela)
+       WHERE f.follower_id = ${me}::uuid AND f.target = 'topic'
+       GROUP BY t.id
+    ),
+
+    -- 2. tópico de comunidade que eu sigo, com teto por comunidade
+    movimento_da_comunidade AS (
+      SELECT t.id AS topic_id,
+             t.community_id,
+             greatest(t.created_at, coalesce(max(a.created_at), t.created_at)) AS ocorrido_em,
+             count(DISTINCT a.author_id) AS pessoas_na_janela
+        FROM follows f
+        -- conversa-de-evento: idem. A lista de tópicos da comunidade nunca
+        -- mostra a conversa de um encontro, e o feed segue a mesma regra.
+        JOIN topics t ON t.community_id = f.community_id
+                     AND t.deleted_at IS NULL AND t.event_id IS NULL
+        JOIN communities c ON c.id = t.community_id AND c.deleted_at IS NULL
+        LEFT JOIN answers a ON a.topic_id = t.id AND a.deleted_at IS NULL
+                           AND a.created_at >= (SELECT de FROM janela)
+       WHERE f.follower_id = ${me}::uuid AND f.target = 'community'
+         AND (t.created_at >= (SELECT de FROM janela) OR a.id IS NOT NULL)
+       GROUP BY t.id, t.community_id, t.created_at
+    ),
+    de_comunidade_seguida AS (
+      /*
+        O teto por comunidade é uma janela, não um LIMIT: o LIMIT cortaria a
+        lista inteira e a comunidade mais movimentada comeria as outras.
+        Ordena por gente na janela, e desempata pelo mais recente.
+      */
+      SELECT topic_id, ocorrido_em, 'comunidade_seguida'::text AS origem
+        FROM (
+          SELECT m.*,
+                 row_number() OVER (
+                   PARTITION BY m.community_id
+                   ORDER BY m.pessoas_na_janela DESC, m.ocorrido_em DESC
+                 ) AS posicao
+            FROM movimento_da_comunidade m
+        ) ordenados
+       WHERE posicao <= ${JANELA_DO_FEED.topicosPorComunidade}
+    ),
+
+    -- 3. tópico em que alguém que eu sigo contribuiu ou criou
+    de_pessoa_seguida AS (
+      SELECT acoes.topic_id, max(acoes.quando) AS ocorrido_em,
+             'pessoa_seguida'::text AS origem
+        FROM (
+          SELECT a.topic_id, a.created_at AS quando
+            FROM answers a
+           WHERE a.deleted_at IS NULL
+             AND a.author_id IN (SELECT id FROM pessoas_visiveis)
+             AND a.created_at >= (SELECT de FROM janela)
+          UNION ALL
+          -- RN38: ninguém "criou um tópico" ao marcar um encontro — a
+          -- conversa nasce por gatilho.
+          SELECT t.id, t.created_at
+            FROM topics t
+           WHERE t.deleted_at IS NULL AND t.event_id IS NULL
+             AND t.author_id IN (SELECT id FROM pessoas_visiveis)
+             AND t.created_at >= (SELECT de FROM janela)
+        ) acoes
+        JOIN topics t ON t.id = acoes.topic_id
+                     AND t.deleted_at IS NULL AND t.event_id IS NULL
+       GROUP BY acoes.topic_id
+    ),
+
+    /*
+      A união das três, com um item por tópico.
+      A origem mais específica ganha: o que a tela diz sobre o item vem dela,
+      e "Lia contribuiu" é informação, "a comunidade teve movimento" não é.
+    */
+    topicos AS (
+      SELECT topic_id,
+             max(ocorrido_em) AS ocorrido_em,
+             min(
+               CASE origem
+                 WHEN 'pessoa_seguida' THEN 1
+                 WHEN 'topico_seguido' THEN 2
+                 ELSE 3
+               END
+             ) AS prioridade
+        FROM (
+          SELECT * FROM de_topico_seguido
+          UNION ALL SELECT * FROM de_comunidade_seguida
+          UNION ALL SELECT * FROM de_pessoa_seguida
+        ) tudo
+       GROUP BY topic_id
+    ),
+
+    -- 4. evento em que alguém que eu sigo confirmou presença
+    eventos AS (
+      SELECT e.id AS event_id, max(p.confirmed_at) AS ocorrido_em
+        FROM event_attendances p
+        JOIN events e ON e.id = p.event_id AND e.deleted_at IS NULL
+        JOIN communities c ON c.id = e.community_id AND c.deleted_at IS NULL
+       WHERE p.profile_id IN (SELECT id FROM pessoas_visiveis)
+         AND p.confirmed_at >= (SELECT de FROM janela)
+       GROUP BY e.id
+    ),
+
+    -- 5. post de pessoa que eu sigo
+    posts_de_quem_sigo AS (
+      SELECT po.id AS post_id, po.created_at AS ocorrido_em
+        FROM posts po
+       WHERE po.deleted_at IS NULL
+         AND po.author_id IN (SELECT id FROM pessoas_visiveis)
+         AND po.created_at >= (SELECT de FROM janela)
+    )
+
+    SELECT 'topico'::text AS tipo, t.id, x.ocorrido_em,
+           (CASE x.prioridade WHEN 1 THEN 'pessoa_seguida'
+                              WHEN 2 THEN 'topico_seguido'
+                              ELSE 'comunidade_seguida' END)::text AS origem,
+           t.slug, t.event_id AS evento_id, t.name AS nome,
+           NULL::text AS resumo,
+           c.name AS comunidade_nome, c.slug AS comunidade_slug,
+           NULL::text AS autor_nome, NULL::text AS autor_handle,
+           (SELECT count(DISTINCT a.author_id) FROM answers a
+             WHERE a.topic_id = t.id AND a.deleted_at IS NULL) AS pessoas,
+           (SELECT count(*) FROM answers a
+             WHERE a.topic_id = t.id AND a.deleted_at IS NULL) AS contribuicoes,
+           /*
+             As "novas" são desde a última visita ao **tópico**, não ao
+             Início: é a conta que o selo do cartão promete, e ela só existe
+             para quem segue o tópico. Zero para os outros.
+           */
+           (SELECT count(*) FROM answers a
+              JOIN follows f2 ON f2.follower_id = ${me}::uuid
+                            AND f2.topic_id = t.id AND f2.target = 'topic'
+             WHERE a.topic_id = t.id AND a.deleted_at IS NULL
+               AND a.author_id IS DISTINCT FROM ${me}::uuid
+               AND a.created_at > coalesce(f2.last_seen_at, f2.created_at)) AS novas,
+           NULL::timestamptz AS comeca, NULL::varchar AS local, NULL::text AS formato
+      FROM topicos x
+      JOIN topics t ON t.id = x.topic_id
+      JOIN communities c ON c.id = t.community_id AND c.deleted_at IS NULL
+
+    UNION ALL
+
+    SELECT 'evento'::text, e.id, x.ocorrido_em, 'pessoa_seguida'::text,
+           NULL::varchar, NULL::uuid, e.title,
+           NULL::text,
+           c.name, c.slug,
+           NULL::text, NULL::text,
+           (SELECT count(*) FROM event_attendances pa WHERE pa.event_id = e.id),
+           (SELECT count(*) FROM event_attendances pa
+             WHERE pa.event_id = e.id
+               AND pa.profile_id IN (SELECT id FROM pessoas_visiveis)),
+           NULL::bigint,
+           e.starts_at, e.place, e.format::text
+      FROM eventos x
+      JOIN events e ON e.id = x.event_id
+      JOIN communities c ON c.id = e.community_id
+
+    UNION ALL
+
+    SELECT 'post'::text, po.id, x.ocorrido_em, 'pessoa_seguida'::text,
+           po.slug, NULL::uuid, po.title,
+           po.excerpt,
+           NULL::varchar, NULL::varchar,
+           ap.name, ap.handle,
+           NULL::bigint, NULL::bigint, NULL::bigint,
+           NULL::timestamptz, NULL::varchar, NULL::text
+      FROM posts_de_quem_sigo x
+      JOIN posts po ON po.id = x.post_id
+      JOIN profiles ap ON ap.id = po.author_id AND ap.deleted_at IS NULL
+
+     ORDER BY ocorrido_em DESC
+     LIMIT ${JANELA_DO_FEED.itens}
+  `;
+
+  return linhas.map((l): ItemDoFeedDeDados => {
+    if (l.tipo === "evento") {
+      return {
+        tipo: "evento",
+        id: l.id,
+        ocorridoEm: l.ocorrido_em,
+        comeca: l.comeca!,
+        nome: l.nome,
+        local: l.local,
+        formato: l.formato ?? "online",
+        comunidade: { nome: l.comunidade_nome ?? "", slug: l.comunidade_slug ?? "" },
+        confirmados: Number(l.pessoas ?? 0),
+        confirmadosQueEuSigo: Number(l.contribuicoes ?? 0),
+        origem: "pessoa_seguida",
+      };
+    }
+
+    if (l.tipo === "post") {
+      return {
+        tipo: "post",
+        id: l.id,
+        ocorridoEm: l.ocorrido_em,
+        postSlug: l.slug ?? "",
+        titulo: l.nome,
+        resumo: l.resumo ?? "",
+        autor: { nome: l.autor_nome ?? "", handle: l.autor_handle ?? "" },
+        origem: "pessoa_seguida",
+      };
+    }
+
+    return {
+      tipo: "topico",
+      id: l.id,
+      ocorridoEm: l.ocorrido_em,
+      topicoSlug: l.slug ?? "",
+      eventoId: l.evento_id,
+      nome: l.nome,
+      comunidade: { nome: l.comunidade_nome ?? "", slug: l.comunidade_slug ?? "" },
+      pessoas: Number(l.pessoas ?? 0),
+      contribuicoes: Number(l.contribuicoes ?? 0),
+      novas: Number(l.novas ?? 0),
+      origem: l.origem,
+    };
+  });
+}
