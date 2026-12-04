@@ -192,7 +192,7 @@ test.describe("criar tópico", () => {
      * de novembro de 2026: dez por dia é um teto que quase ninguém encosta,
      * e anunciá-lo convida a tentar. O aviso do ciclo continua.
      */
-    await expect(janela.getByText(/às 00h, fica em destaque/)).toBeVisible();
+    await expect(janela.getByText(/a cada 4 horas, fica\s+em destaque/)).toBeVisible();
     // O positivo **antes** do `toHaveCount(0)`: nada é o estado inicial de
     // qualquer página, e a ausência sozinha passaria com a janela vazia.
     await expect(janela.getByText(/tópico por dia nesta comunidade/)).toHaveCount(0);

@@ -143,7 +143,7 @@ export async function criarTopico(
   } catch (erro) {
     if (erro instanceof RuleViolationError && erro.rule === "RN07") {
       return {
-        erro: `Você já criou ${TOPICOS_POR_DIA} tópicos nesta comunidade hoje. O próximo pode ser criado depois da virada das 00h.`,
+        erro: `Você já criou ${TOPICOS_POR_DIA} tópicos nesta comunidade hoje. O próximo pode ser criado depois da meia-noite.`,
       };
     }
     throw erro;

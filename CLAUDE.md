@@ -6,7 +6,7 @@ O Hub é uma rede social que transforma interesses em relações: começa pelo i
 A cadeia que o produto sustenta é Interesse → Comunidade → Tópico → Resposta → Afinidade → Conversa → Relação.
 Comunidade conecta, tópico provoca, resposta participa, cabine aproxima.
 Não há curtidas, contador por resposta nem feed infinito: o Início termina em "Você está em dia".
-O motivo para voltar é o ciclo diário — às 00h, o tópico com mais pessoas diferentes respondendo vira o Hot Topic da comunidade.
+O motivo para voltar é o ciclo — a cada 4 horas, o tópico com mais pessoas diferentes respondendo vira o destaque da comunidade.
 
 Fonte completa: [docs/escopo.md](docs/escopo.md). Backlog e ordem das features: [docs/backlog.md](docs/backlog.md). O que falta: [docs/pendencias.md](docs/pendencias.md).
 
@@ -61,19 +61,19 @@ Isso muda a **comunicação**, não o rigor: teste, verificação no ambiente pu
 
 ## Stack
 
-| Camada         | Tecnologia                                           | Uso no Hub                                                                 |
-| -------------- | ---------------------------------------------------- | -------------------------------------------------------------------------- |
-| Aplicação      | Next.js (App Router) com TypeScript estrito          | Telas, rotas, Server Components e Server Actions                           |
-| Acesso a dados | Prisma                                               | Schema, migrations e consultas no servidor                                 |
-| Banco          | Supabase Postgres                                    | Dados, funções de regra, Row Level Security e pg_cron para o ciclo das 00h |
-| Login          | Supabase Auth com `@supabase/ssr`                    | Email e senha, Google, sessão em cookie seguro                             |
-| Arquivos       | Supabase Storage                                     | Capas, fotos de perfil e imagens de respostas                              |
-| Tempo real     | Supabase Realtime                                    | Mensagens da Cabine                                                        |
-| Validação      | Zod                                                  | Toda entrada de formulário e de Server Action                              |
-| GIFs           | API do GIPHY chamada pelo servidor                   | Chave nunca exposta ao navegador                                           |
-| Notificações   | Web Push com service worker                          | Push na PWA instalada                                                      |
-| Estilo         | Tailwind CSS mapeado para os tokens do design system | Nenhuma cor fora dos tokens                                                |
-| Testes         | Vitest para regras, Playwright para jornadas         | Cobrir regras de negócio e fluxos                                          |
+| Camada         | Tecnologia                                           | Uso no Hub                                                                    |
+| -------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Aplicação      | Next.js (App Router) com TypeScript estrito          | Telas, rotas, Server Components e Server Actions                              |
+| Acesso a dados | Prisma                                               | Schema, migrations e consultas no servidor                                    |
+| Banco          | Supabase Postgres                                    | Dados, funções de regra, Row Level Security e pg_cron para o ciclo de 4 horas |
+| Login          | Supabase Auth com `@supabase/ssr`                    | Email e senha, Google, sessão em cookie seguro                                |
+| Arquivos       | Supabase Storage                                     | Capas, fotos de perfil e imagens de respostas                                 |
+| Tempo real     | Supabase Realtime                                    | Mensagens da Cabine                                                           |
+| Validação      | Zod                                                  | Toda entrada de formulário e de Server Action                                 |
+| GIFs           | API do GIPHY chamada pelo servidor                   | Chave nunca exposta ao navegador                                              |
+| Notificações   | Web Push com service worker                          | Push na PWA instalada                                                         |
+| Estilo         | Tailwind CSS mapeado para os tokens do design system | Nenhuma cor fora dos tokens                                                   |
+| Testes         | Vitest para regras, Playwright para jornadas         | Cobrir regras de negócio e fluxos                                             |
 
 O MVP é uma **web responsiva instalável (PWA)**. Apps de loja ficam para depois.
 
@@ -203,7 +203,33 @@ está no Faustão.
 
 **As jornadas rodam em série.** Elas compartilham um banco, um servidor Next e um Supabase com limite de autenticação de verdade; em paralelo falham por 429 ou tempo esgotado, nunca pelo que queriam verificar. `playwright.config.ts` fixa `workers: 1`.
 
-**O ciclo das 00h roda no banco, de hora em hora.** `hub_ciclo_pendente()` é chamada pelo `pg_cron` a cada hora e não faz nada quando o dia já virou. De hora em hora, e não só à meia-noite, por dois motivos: o `pg_cron` agenda no fuso do servidor (UTC) enquanto o fuso do ciclo é configuração (`hub_cycle_timezone()`), e um agendamento único que não roda **pula o dia inteiro em silêncio**. `hub_virar_ciclo(dia)` é idempotente, e `npm run ciclo:rodar` a chama à mão.
+**O ciclo roda no banco, a cada 4 horas, conferido de hora em hora.** A RN09
+mudou em 3 de dezembro de 2026: eram 24 horas, viradas às 00h, e agora são seis
+janelas por dia, nas horas cheias do fuso do ciclo. `hub_ciclo_pendente()` é
+chamada pelo `pg_cron` a cada hora e não faz nada quando a janela atual já foi
+eleita. De hora em hora, e não de 4 em 4, por dois motivos: o `pg_cron` agenda
+no fuso do servidor (UTC) enquanto o fuso do ciclo é configuração
+(`hub_cycle_timezone()`), e uma execução perdida não pode custar **quatro horas
+sem destaque**. Janela que já fechou não se recupera, de propósito: o destaque
+dela não é exibido em lugar nenhum. `hub_virar_ciclo(inicio)` é idempotente, e
+`npm run ciclo:rodar` a chama à mão.
+
+**E são dois relógios, que não podem se confundir.** `hub_ciclo_atual()` é a
+**janela** da eleição; `hub_cycle_date()` é o **dia**, e é o dia que sustenta
+`topics.cycle_date` (RN07, 10 tópicos por pessoa por dia em cada comunidade),
+`cabin_invites.cycle_date` (RN21, 10 convites por dia) e o aviso diário dos
+tópicos seguidos (RN34). Trocar a segunda pela primeira transformaria os dois
+limites em **60 por dia** sem derrubar nenhum teste, porque os testes de limite
+afirmam "o décimo primeiro é recusado" e isso continuaria verdade dentro de cada
+janela. Quem guarda isso é o teste "num dia há 6 janelas de ciclo e 1 dia de
+limite", em [lib/data/ciclo.db.test.ts](lib/data/ciclo.db.test.ts).
+
+**O aviso do destaque é um por dia por pessoa.** Com seis eleições diárias, um
+aviso por vitória mandaria até seis mensagens pelo mesmo tópico para a mesma
+pessoa. O teto mora na própria eleição, em SQL, e tem duas partes: o `NOT
+EXISTS` por dia e o `DISTINCT ON (author_id)` — sem o segundo, vencer em duas
+comunidades na mesma janela daria dois avisos, porque o comando não vê o que
+ele próprio está inserindo.
 
 **Quem se segue conversa sem convite, e só existe uma conversa por par.**
 A RN20 tem duas formas desde a rodada de acabamento: a Cabine começa quando

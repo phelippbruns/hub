@@ -93,7 +93,7 @@ export function FormularioNovoTopico({
       {semVaga ? (
         <p role="alert" className="text-body text-error">
           Você já criou {TOPICOS_POR_DIA} tópicos em {nome} hoje. O próximo pode ser criado depois
-          da virada das 00h.
+          da meia-noite.
         </p>
       ) : null}
 
@@ -235,7 +235,8 @@ export function FormularioNovoTopico({
       />
 
       <p className="text-caption text-inkMuted">
-        O tópico com mais pessoas respondendo até o fim do ciclo, às 00h, fica em destaque.
+        O tópico com mais pessoas respondendo até o fim do ciclo, que vira a cada 4 horas, fica em
+        destaque.
       </p>
 
       {estado.erro ? (

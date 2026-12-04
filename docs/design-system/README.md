@@ -19,9 +19,13 @@ Este sistema segue o documento HUB v2. Ele substitui o modelo anterior de pergun
 
 Comunidade conecta. Tópico provoca. Resposta participa. Cabine aproxima. Comunidades são criadas por quem usa o Hub. Tópicos são criados por membros, com nome e uma abertura. Respostas ficam diretamente no tópico, sem comentários encadeados. Cabines são conversas privadas que começam por convite aceito.
 
-## Ciclo do Hot Topic
+## Ciclo do destaque
 
-O ciclo vira às 00h para todos. O tópico com mais pessoas diferentes respondendo no dia vira o Hot Topic do dia seguinte, no topo da comunidade. O Hot Topic não vence dois ciclos seguidos. Os demais tópicos ficam abaixo, por número de respostas por padrão, com opção de ordem cronológica.
+O ciclo vira **a cada 4 horas** para todos, nas horas cheias do fuso do ciclo: 00h, 04h, 08h, 12h, 16h e 20h. O tópico com mais pessoas diferentes respondendo numa janela vira o tópico em destaque da janela seguinte, no topo da comunidade. O destaque não vence dois ciclos seguidos — o que, com a janela de 4 horas, significa que o impedimento dura quatro horas e o mesmo tópico pode voltar na terceira. Os demais tópicos ficam abaixo, por número de respostas por padrão, com opção de ordem cronológica.
+
+O rótulo no cartão é **"EM DESTAQUE"**. Era "DESTAQUE DO DIA" até 3 de dezembro de 2026, quando a RN09 passou a 4 horas: o mesmo cartão troca seis vezes por dia, e nenhuma delas é o dia.
+
+**O ciclo não é o relógio dos limites diários.** Os 10 tópicos por pessoa por dia (RN07) e os 10 convites por dia (RN21) contam o dia, por `hub_cycle_date()`; a janela da eleição é `hub_ciclo_atual()`. São funções diferentes de propósito.
 
 Tópico ativo é o tópico com ao menos uma resposta nas últimas 24 horas. É esse número que aparece em "tópicos ativos" nas listas de comunidades.
 

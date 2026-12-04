@@ -13,9 +13,18 @@
  * lista vazia.
  */
 import { beforeEach, describe, expect, it } from "vitest";
-import { db, joinAs, makeCommunity, makeProfile, makeUniverse, resetDatabase } from "./testing/db";
+import {
+  db,
+  dentroDaJanelaQueFechou,
+  janelaQueFechou,
+  joinAs,
+  makeCommunity,
+  makeProfile,
+  makeUniverse,
+  resetDatabase,
+} from "./testing/db";
 import { criarEvento, eventosDaComunidade } from "./eventos";
-import { hotTopicDeHoje, virarCiclo } from "./ciclo";
+import { destaqueDaJanela, virarCiclo } from "./ciclo";
 import { hotTopicsParaMim } from "./inicio";
 import {
   conversaDoEvento,
@@ -309,7 +318,7 @@ describe("RN09: a conversa concorre ao Hot Topic, e a vitrine leva ao encontro",
     const { lia, jo, comunidade, evento } = await cenario();
     const conversa = await conversaDe(evento.id);
 
-    const ontem = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const naJanela = await dentroDaJanelaQueFechou();
 
     // Um tópico comum com uma pessoa respondendo.
     const comum = await createTopic(viewerFor(lia.id), {
@@ -318,21 +327,18 @@ describe("RN09: a conversa concorre ao Hot Topic, e a vitrine leva ao encontro",
       description: "Com menos gente que o encontro.",
     });
     await db.answer.create({
-      data: { topicId: comum!.id, authorId: lia.id, text: "só eu", createdAt: ontem },
+      data: { topicId: comum!.id, authorId: lia.id, text: "só eu", createdAt: naJanela },
     });
 
     // E a conversa do evento com duas pessoas diferentes: ela vence.
     await db.answer.createMany({
       data: [
-        { topicId: conversa!.id, authorId: lia.id, text: "levo o portfólio", createdAt: ontem },
-        { topicId: conversa!.id, authorId: jo.id, text: "eu também", createdAt: ontem },
+        { topicId: conversa!.id, authorId: lia.id, text: "levo o portfólio", createdAt: naJanela },
+        { topicId: conversa!.id, authorId: jo.id, text: "eu também", createdAt: naJanela },
       ],
     });
 
-    const dia = await db.$queryRaw<{ dia: Date }[]>`
-      SELECT hub_cycle_date(${ontem}::timestamptz) AS dia
-    `;
-    await virarCiclo(new Date(dia[0]!.dia.toISOString().slice(0, 10)));
+    await virarCiclo(await janelaQueFechou());
 
     return { lia, jo, comunidade, conversa: conversa!, comum: comum!, evento };
   }
@@ -349,9 +355,9 @@ describe("RN09: a conversa concorre ao Hot Topic, e a vitrine leva ao encontro",
   it("o cartão da comunidade a mostra, com o id do encontro para o endereço", async () => {
     const { comunidade, conversa, evento } = await conversaVencendoOCiclo();
 
-    const naTela = await hotTopicDeHoje(comunidade.id);
+    const naTela = await destaqueDaJanela(comunidade.id);
 
-    expect(naTela, "o destaque do dia desapareceu da comunidade").not.toBeNull();
+    expect(naTela, "o destaque desapareceu da comunidade").not.toBeNull();
     expect(naTela?.id).toBe(conversa.id);
     /*
      * **É este campo que faz o cartão levar a algum lugar.** Sem ele,
@@ -376,7 +382,7 @@ describe("RN09: a conversa concorre ao Hot Topic, e a vitrine leva ao encontro",
     // A barreira positiva do par: se `eventoId` viesse preenchido sempre, os
     // dois testes acima passariam e **todo** cartão iria para a aba Eventos.
     const { lia, jo, comunidade } = await cenario();
-    const ontem = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const naJanela = await dentroDaJanelaQueFechou();
 
     const comum = await createTopic(viewerFor(lia.id), {
       communityId: comunidade.id,
@@ -385,16 +391,13 @@ describe("RN09: a conversa concorre ao Hot Topic, e a vitrine leva ao encontro",
     });
     await db.answer.createMany({
       data: [
-        { topicId: comum!.id, authorId: lia.id, text: "eu", createdAt: ontem },
-        { topicId: comum!.id, authorId: jo.id, text: "e eu", createdAt: ontem },
+        { topicId: comum!.id, authorId: lia.id, text: "eu", createdAt: naJanela },
+        { topicId: comum!.id, authorId: jo.id, text: "e eu", createdAt: naJanela },
       ],
     });
-    const dia = await db.$queryRaw<{ dia: Date }[]>`
-      SELECT hub_cycle_date(${ontem}::timestamptz) AS dia
-    `;
-    await virarCiclo(new Date(dia[0]!.dia.toISOString().slice(0, 10)));
+    await virarCiclo(await janelaQueFechou());
 
-    const naTela = await hotTopicDeHoje(comunidade.id);
+    const naTela = await destaqueDaJanela(comunidade.id);
 
     expect(naTela?.id).toBe(comum!.id);
     expect(naTela?.eventoId, "um tópico comum virou encontro no endereço").toBeNull();

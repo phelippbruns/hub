@@ -2,13 +2,18 @@ import type { ReactNode } from "react";
 import { Avatar } from "./avatar";
 
 /**
- * Cartão de Hot Topic: o tópico em destaque na comunidade (RN09).
+ * Cartão do destaque: o tópico em destaque na comunidade (RN09).
  *
  * Fundo ink, texto paper, e o Contribuir em sun — a cor do destaque do ciclo.
  *
- * **O rótulo "Destaque do dia" mora dentro do cartão**, e não como título de
+ * **O rótulo "EM DESTAQUE" mora dentro do cartão**, e não como título de
  * seção acima dele. Era fora, e o PO corrigiu em 31 de outubro: um título de
  * seção promete uma lista, e aqui é um cartão só.
+ *
+ * Ele dizia "DESTAQUE DO DIA" até 3 de dezembro de 2026, e passou a mentir
+ * quando o ciclo virou de 4 em 4 horas (RN09 reescrita): o mesmo cartão
+ * troca seis vezes por dia, e nenhuma delas é "o dia". "EM DESTAQUE" é
+ * verdade em qualquer hora, e foi a escolha do PO.
  *
  * E o cartão mostra **o que está sendo dito agora**: a última contribuição,
  * com a cara e o @ de quem escreveu, e um rodapé com as caras de quem
@@ -16,7 +21,7 @@ import { Avatar } from "./avatar";
  * movimento, mas não diz qual, e é o qual que faz alguém entrar.
  *
  * Contadores: pessoas e contribuições. Nunca a estrela (RN15): ela é de
- * uma contribuição, e o destaque das 00h é do tópico. Nunca contador por
+ * uma contribuição, e o destaque do ciclo é do tópico. Nunca contador por
  * contribuição.
  */
 export function HotTopicCard({
@@ -79,7 +84,7 @@ export function HotTopicCard({
         Na página da comunidade ele não vem: você já está nela.
       */}
       <p className="text-label text-sun">
-        DESTAQUE DO DIA
+        EM DESTAQUE
         {comunidade ? <span className="text-onDestaqueMuted"> · {comunidade}</span> : null}
       </p>
 

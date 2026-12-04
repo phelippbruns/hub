@@ -54,8 +54,8 @@ Os ícones aparecem ao lado do nome, nunca dentro dele: "Música Eletrônica", n
 | Comunidade | Unidade social principal. Espaço que o usuário segue e onde participa. |
 | Tópico | Discussão proposta por um membro dentro de uma comunidade, com nome e descrição. |
 | Resposta | Participação de uma pessoa em um tópico. É o conteúdo principal do Hub. |
-| Ciclo | Período que vira às 00h. Define qual tópico é o Hot Topic do dia seguinte. |
-| Hot Topic | Tópico com mais pessoas diferentes respondendo no ciclo anterior. Fica no topo da comunidade durante o dia. |
+| Ciclo | Janela de **4 horas** que vira nas horas cheias (00h, 04h, 08h, 12h, 16h e 20h, horário de Brasília). Define qual tópico fica em destaque na janela seguinte. Era de 24 horas, virando às 00h, até 3 de dezembro de 2026. |
+| Em destaque | Tópico com mais pessoas diferentes respondendo no ciclo anterior. Fica no topo da comunidade durante a janela. O produto o chamava de **Hot Topic** até 3 de dezembro de 2026; o nome saiu da tela junto com o ciclo diário, porque "do dia" deixou de ser verdade. |
 | Tópico ativo | Tópico com ao menos uma resposta nas últimas 24 horas. |
 | Seguir | Acompanhar uma comunidade, um tópico ou uma pessoa. Seguir um tópico, pelo ícone de olho, salva o tópico na Coleção do perfil e mostra as novidades dele no Início. |
 | Cabine | Conversa privada entre 2 e 5 pessoas, iniciada por convite aceito. |
@@ -67,25 +67,27 @@ Os ícones aparecem ao lado do nome, nunca dentro dele: "Música Eletrônica", n
 ## Princípios de produto
 
 1. **Comunidades são o centro.** Tudo parte de uma comunidade. O conteúdo de pessoas não define o Início.
-2. **Participação, não popularidade.** A estrela é a única medida de apreço do Hub, e é **da contribuição, nunca da pessoa**: não soma no perfil, não vira ranking e não decide o Hot Topic. O número de seguidores aparece no perfil; o número de pessoas seguidas, só para o dono. Os contadores do perfil medem participação. Até 5 de novembro de 2026 este princípio proibia qualquer contador por resposta; a virada, e por que a linha ficou onde ficou, está em `docs/vacilos.md`.
+2. **Participação, não popularidade.** A estrela é a única medida de apreço do Hub, e é **da contribuição, nunca da pessoa**: não soma no perfil, não vira ranking e não decide o destaque. O número de seguidores aparece no perfil; o número de pessoas seguidas, só para o dono. Os contadores do perfil medem participação. Até 5 de novembro de 2026 este princípio proibia qualquer contador por resposta; a virada, e por que a linha ficou onde ficou, está em `docs/vacilos.md`.
 3. **A lista termina.** Não há feed infinito. O Início acaba em "Você está em dia".
 4. **Interesses vêm antes de pessoas.** Usuários seguem comunidades, tópicos e pessoas, mas o Início é organizado pelas comunidades.
 5. **Identidade real.** Todo conteúdo mostra o nome real do autor. A foto é opcional.
 6. **Sem links.** Nenhum texto do Hub aceita links, inclusive endereços digitados.
-7. **A comunidade influencia o destaque.** O Hot Topic sai da participação dos membros, não de um algoritmo.
+7. **A comunidade influencia o destaque.** O destaque sai da participação dos membros, não de um algoritmo.
 8. **Menos, porém melhor.** Cada tela precisa justificar sua existência no MVP.
 
-## Ritual e ciclo do Hot Topic
+## Ritual e ciclo do destaque
 
-O motivo para voltar é o ciclo diário: todo dia às 00h, cada comunidade ganha um novo Hot Topic escolhido pela participação dos membros.
+O motivo para voltar é o ciclo: a cada **4 horas**, cada comunidade ganha um novo tópico em destaque, escolhido pela participação dos membros.
+
+Era um ciclo por dia, às 00h, até 3 de dezembro de 2026. O PO encurtou a janela para seis viradas diárias: quem abre o Hub de manhã e de noite encontra assuntos diferentes, e um tópico que esquentou às três da tarde não espera a meia-noite para aparecer. O que isso cobra está escrito nas regras abaixo e no `docs/vacilos.md`.
 
 **Ritual**
 
 1. A pessoa entra em uma comunidade e passa a acompanhá-la.
 2. Membros criam tópicos sobre o que querem discutir.
 3. As pessoas respondem aos tópicos ao longo do dia.
-4. Às 00h, o tópico com mais pessoas diferentes respondendo vira o Hot Topic do dia seguinte.
-5. O Hot Topic fica no topo da comunidade. Os demais tópicos ficam abaixo, por número de respostas por padrão ou em ordem cronológica.
+4. A cada virada de 4 horas, o tópico com mais pessoas diferentes respondendo vira o destaque da janela seguinte.
+5. O destaque fica no topo da comunidade. Os demais tópicos ficam abaixo, por número de respostas por padrão ou em ordem cronológica.
 6. As respostas revelam perspectivas e afinidades.
 7. Uma resposta desperta interesse, e alguém visita o perfil de quem respondeu.
 8. Uma pessoa convida outra, ou mais pessoas, para uma Cabine.
@@ -94,8 +96,9 @@ O motivo para voltar é o ciclo diário: todo dia às 00h, cada comunidade ganha
 **Regras do ciclo**
 
 - Conta pessoas diferentes, não respostas. Uma pessoa pode responder várias vezes, mas vale uma vez.
-- O ciclo vira às 00h para todos, não em 24 horas corridas.
-- O Hot Topic não pode vencer o ciclo seguinte.
+- O ciclo vira nas horas cheias para todos, não em 4 horas corridas contadas de cada pessoa.
+- O destaque não pode vencer o ciclo seguinte. Com a janela de 4 horas isso impede **quatro horas**, não um dia: o tópico realmente dominante alterna com o segundo colocado ao longo do dia.
+- **O ciclo e os limites diários são relógios diferentes.** Os 10 tópicos por pessoa por dia (RN07) e os 10 convites por dia (RN21) continuam contando o **dia**, não a janela. Confundir os dois os transformaria em 60 por dia.
 - Cada pessoa cria no máximo 10 tópicos por dia em cada comunidade.
 
 ## Escopo funcional
@@ -120,7 +123,7 @@ O MVP cobre sete etapas da jornada, da entrada à segurança. Celular e web têm
 ### Descoberta
 
 1. Explorar, item próprio da navegação, com busca única e filtros Tudo, Comunidades, Tópicos e Pessoas. Cada comunidade da lista tem a marca # para entrar direto. A busca tem tela de resultado com comunidades e pessoas.
-3. Página da comunidade: foto de capa no topo, com o nome e a marca # na mesma linha — ela é o botão de entrar e sair. A capa **é** o botão de trocar a imagem para quem modera: não há botão permanente nem aviso de formatos escrito na tela. Abaixo da capa, uma linha com membros, tópicos, contribuições e a data de criação. Em seguida vêm as **abas Início, Enquetes, Eventos e Membros**, presas no topo ao rolar, com a escolha na URL (`?aba=`) e nunca num segmento de rota — um `/c/<slug>/membros` seria irmão estático de `/c/<slug>/<topico>` e tornaria inalcançável o tópico de mesmo endereço (RN36). O Início traz o cartão **Sobre** (descrição, regras recolhidas e quem criou) e a lista de tópicos, cuja **primeira linha é o Hot Topic do dia**, no cartão escuro — ele é fixado no topo quando está no resultado, e não aparece quando o filtro ou a busca o excluíram. O bloco **Primeiros passos** saiu em 7 de novembro de 2026: o estado vazio da lista e o botão de criar dizem o mesmo em menos espaço. A aba Enquetes mostra as abertas e as encerradas, e traz no rótulo o número das abertas que a pessoa ainda não votou. A aba Eventos separa os próximos dos anteriores pela hora de começar, e traz no rótulo quantos ainda vão acontecer. A aba Membros tem busca, os filtros Todos, Moderação e Novos, os selos Criadora, Moderação e Entrou esta semana, e o botão Seguir; quem modera convida outra pessoa para moderar a partir dela, e o convite é que vale (RN06). **Sair não pede confirmação**, com duas exceções: quem modera e tem outras pessoas dentro é avisado de que entrega a moderação (RN06), e quem é a última pessoa é avisado de que a comunidade será apagada (RN35). Quem modera troca e ajusta a capa na própria tela, sem sair dela — com as quatro setas, o `−` e o `+`, a barra de aproximação e o OK, **e dá para enquadrar só pelo teclado**; o ajuste calcula na forma medida da capa, nunca numa proporção fixa, e tem na capa o botão **Moderar** com o número de denúncias esperando decisão. Ele abre uma **janela** com duas seções: Denúncias e Comunidade — nesta, quem modera edita nome, descrição curta, Sobre e regras. **Renomear não muda o endereço**: ele já foi compartilhado. O endereço `/c/<comunidade>/moderar` continua existindo. A capa tem botão de compartilhar, e tanto ele quanto o menu de três pontos abrem como menu suspenso. Clicar num tópico o abre **num painel à direita**, com a lista ainda visível e clicável: o endereço vira `/c/<comunidade>?t=<tópico>`, que é compartilhável e abre a comunidade com o tópico aberto. O endereço do tópico sozinho, `/c/<comunidade>/<tópico>`, continua existindo e é o **canônico** — com sessão ele redireciona para o painel; sem conta, mostra a tela de convite. A tela cheia do tópico deixou de existir em 6 de novembro de 2026. Fechar o painel volta para a comunidade, e `Esc` faz o mesmo. Dentro do painel, uma linha marca onde começam as contribuições novas desde a última visita. A lista de tópicos tem os filtros **Em alta, Recentes, Seguindo e Com novidades (n)** como chips com nome — os dois ícones de ordenação sem rótulo saíram. A busca **aparece sempre**, e procura no nome do tópico **e no texto das contribuições** — quando o achado está numa contribuição, o cartão mostra o trecho que casou. Cada cartão mostra a última contribuição com avatar e @, quantas pessoas, quantas contribuições, quando, e quantas são novas desde a última visita. À direita há uma coluna com o resumo da comunidade — membros e atividade —, que é **desta página** e não uma rota do app inteiro.
+3. Página da comunidade: foto de capa no topo, com o nome e a marca # na mesma linha — ela é o botão de entrar e sair. A capa **é** o botão de trocar a imagem para quem modera: não há botão permanente nem aviso de formatos escrito na tela. Abaixo da capa, uma linha com membros, tópicos, contribuições e a data de criação. Em seguida vêm as **abas Início, Enquetes, Eventos e Membros**, presas no topo ao rolar, com a escolha na URL (`?aba=`) e nunca num segmento de rota — um `/c/<slug>/membros` seria irmão estático de `/c/<slug>/<topico>` e tornaria inalcançável o tópico de mesmo endereço (RN36). O Início traz o cartão **Sobre** (descrição, regras recolhidas e quem criou) e a lista de tópicos, cuja **primeira linha é o tópico em destaque**, no cartão escuro — ele é fixado no topo quando está no resultado, e não aparece quando o filtro ou a busca o excluíram. O bloco **Primeiros passos** saiu em 7 de novembro de 2026: o estado vazio da lista e o botão de criar dizem o mesmo em menos espaço. A aba Enquetes mostra as abertas e as encerradas, e traz no rótulo o número das abertas que a pessoa ainda não votou. A aba Eventos separa os próximos dos anteriores pela hora de começar, e traz no rótulo quantos ainda vão acontecer. A aba Membros tem busca, os filtros Todos, Moderação e Novos, os selos Criadora, Moderação e Entrou esta semana, e o botão Seguir; quem modera convida outra pessoa para moderar a partir dela, e o convite é que vale (RN06). **Sair não pede confirmação**, com duas exceções: quem modera e tem outras pessoas dentro é avisado de que entrega a moderação (RN06), e quem é a última pessoa é avisado de que a comunidade será apagada (RN35). Quem modera troca e ajusta a capa na própria tela, sem sair dela — com as quatro setas, o `−` e o `+`, a barra de aproximação e o OK, **e dá para enquadrar só pelo teclado**; o ajuste calcula na forma medida da capa, nunca numa proporção fixa, e tem na capa o botão **Moderar** com o número de denúncias esperando decisão. Ele abre uma **janela** com duas seções: Denúncias e Comunidade — nesta, quem modera edita nome, descrição curta, Sobre e regras. **Renomear não muda o endereço**: ele já foi compartilhado. O endereço `/c/<comunidade>/moderar` continua existindo. A capa tem botão de compartilhar, e tanto ele quanto o menu de três pontos abrem como menu suspenso. Clicar num tópico o abre **num painel à direita**, com a lista ainda visível e clicável: o endereço vira `/c/<comunidade>?t=<tópico>`, que é compartilhável e abre a comunidade com o tópico aberto. O endereço do tópico sozinho, `/c/<comunidade>/<tópico>`, continua existindo e é o **canônico** — com sessão ele redireciona para o painel; sem conta, mostra a tela de convite. A tela cheia do tópico deixou de existir em 6 de novembro de 2026. Fechar o painel volta para a comunidade, e `Esc` faz o mesmo. Dentro do painel, uma linha marca onde começam as contribuições novas desde a última visita. A lista de tópicos tem os filtros **Em alta, Recentes, Seguindo e Com novidades (n)** como chips com nome — os dois ícones de ordenação sem rótulo saíram. A busca **aparece sempre**, e procura no nome do tópico **e no texto das contribuições** — quando o achado está numa contribuição, o cartão mostra o trecho que casou. Cada cartão mostra a última contribuição com avatar e @, quantas pessoas, quantas contribuições, quando, e quantas são novas desde a última visita. À direita há uma coluna com o resumo da comunidade — membros e atividade —, que é **desta página** e não uma rota do app inteiro.
 4. Menu da comunidade com moderadores, denunciar e moderar. Não há ajuste de notificações por comunidade no MVP.
 
 ### Participação
@@ -170,7 +173,7 @@ O MVP tem 28 telas e uma página de estados do sistema, organizadas por feature.
 | 11 | ~~Descoberta / Explorar~~ | ~~Página do Universo~~ | Apagada na F12.1. O número fica para não renumerar as outras |
 | 12 | Comunidades / Tópicos / Respostas | Minhas comunidades | Membros e tópicos ativos |
 | 13 | Comunidades / Tópicos / Respostas | Criar comunidade | Nome, intro e foto de capa |
-| 14 | Comunidades / Tópicos / Respostas | Página da comunidade | Capa, entrar e sair, Hot Topic, tópicos, busca, compartilhar |
+| 14 | Comunidades / Tópicos / Respostas | Página da comunidade | Capa, entrar e sair, destaque, tópicos, busca, compartilhar |
 | 15 | Comunidades / Tópicos / Respostas | Tópico | Descrição, respostas com foto ou GIF, apagar |
 | 16 | Comunidades / Tópicos / Respostas | Criar tópico | Nome, descrição, mídia |
 | 17 | Cabine | Lista de Cabines | Convites e conversas |
@@ -199,15 +202,15 @@ São 38 regras. Elas substituem integralmente as RN01 a RN23 do escopo anterior.
 | RN04 | Não podem existir duas comunidades com o mesmo nome. A comparação ignora maiúsculas, acentos, espaços e plural simples. A checagem roda no envio. | Comunidades |
 | RN05 | A comunidade fica disponível em Explorar ao atingir 20 membros. Antes disso, só aparece na busca. | Comunidades |
 | RN06 | Quem cria a comunidade é moderador e pode nomear outros. Quando um moderador sai e **ainda há outras pessoas**, a moderação passa automaticamente para o membro mais ativo da comunidade, e ele é avisado disso antes de sair. Sem ninguém restante, vale a RN35. | Moderação |
-| RN07 | Qualquer membro cria tópicos, com limite de **10 por pessoa por dia em cada comunidade**. Era 1 até 15 de novembro de 2026; o PO subiu o número em vez de tirar o limite, porque ele não existe só para conter volume — é ele que impede uma pessoa de ocupar a lista inteira de uma comunidade num dia, e o ciclo das 00h sairia de uma lista com dono. O número mora em `hub_topicos_por_dia()` no banco e em `TOPICOS_POR_DIA` no app, e há teste que reprova se discordarem. | Tópicos |
+| RN07 | Qualquer membro cria tópicos, com limite de **10 por pessoa por dia em cada comunidade**. Era 1 até 15 de novembro de 2026; o PO subiu o número em vez de tirar o limite, porque ele não existe só para conter volume — é ele que impede uma pessoa de ocupar a lista inteira de uma comunidade num dia, e o ciclo sairia de uma lista com dono. O número mora em `hub_topicos_por_dia()` no banco e em `TOPICOS_POR_DIA` no app, e há teste que reprova se discordarem. | Tópicos |
 | RN08 | Todo tópico tem nome e descrição de até 240 caracteres, com GIF ou 1 imagem opcional. O autor pode apagar o tópico enquanto ele tiver menos de 5 respostas de outras pessoas, sem contar as do próprio autor; elas também são apagadas, com aviso antes. A partir de 5 respostas, o tópico não pode mais ser apagado pelo autor, só pela moderação. O limite pode mudar conforme a escala. | Tópicos |
-| RN09 | O ciclo vira às 00h. O Hot Topic do dia é o tópico com mais pessoas diferentes respondendo no ciclo anterior. | Ciclo |
-| RN10 | O Hot Topic de um ciclo não pode vencer o ciclo seguinte. | Ciclo |
+| RN09 | **O ciclo vira a cada 4 horas.** O tópico em destaque é o tópico com mais pessoas diferentes respondendo no ciclo anterior. As viradas caem nas horas cheias do fuso do ciclo — 00h, 04h, 08h, 12h, 16h e 20h —, e quem as calcula é `hub_ciclo_atual()` no banco. Era um ciclo por dia, virando às 00h, até 3 de dezembro de 2026. **`hub_cycle_date()` não é esta janela**: ela é o dia, e sustenta a RN07, a RN21 e o aviso diário da RN34. | Ciclo |
+| RN10 | O tópico em destaque de um ciclo não pode vencer o ciclo seguinte. Com a janela de 4 horas, o impedimento dura **uma janela**, não um dia: o mesmo tópico pode voltar ao destaque na terceira. | Ciclo |
 | RN11 | Tópico ativo é o tópico com ao menos uma resposta nas últimas 24 horas. | Ciclo |
 | RN12 | Os demais tópicos aparecem por número de respostas por padrão. O usuário pode trocar para ordem cronológica. | Tópicos |
 | RN13 | A resposta tem até 240 caracteres, com GIF ou 1 imagem. O texto é opcional quando há GIF ou imagem — mídia sozinha já é resposta; vazia dos dois lados, não. Não existem respostas dentro de respostas. | Respostas |
 | RN14 | A resposta não pode ser editada. Para corrigir, o autor apaga e responde de novo. O autor pode apagar a própria resposta a qualquer momento. | Respostas |
-| RN15 | **A estrela**, e onde ela para. Cada pessoa dá no máximo **uma estrela por contribuição**, inclusive na própria; dar de novo retira. O número aparece no cartão da contribuição e ordena a lista. **Não existe lista de quem deu**, não há soma de estrelas no perfil, e a estrela **não** entra no ciclo das 00h — o Hot Topic continua sendo o tópico com mais pessoas diferentes respondendo. **A estrela não gera notificação**: receber "fulano deu estrela" transformaria o apreço num placar que persegue quem escreveu. Apagar a contribuição apaga as estrelas dela. Todo tópico mostra o número de pessoas e de contribuições. | Respostas |
+| RN15 | **A estrela**, e onde ela para. Cada pessoa dá no máximo **uma estrela por contribuição**, inclusive na própria; dar de novo retira. O número aparece no cartão da contribuição e ordena a lista. **Não existe lista de quem deu**, não há soma de estrelas no perfil, e a estrela **não** entra no ciclo — o destaque continua sendo o tópico com mais pessoas diferentes respondendo. **A estrela não gera notificação**: receber "fulano deu estrela" transformaria o apreço num placar que persegue quem escreveu. Apagar a contribuição apaga as estrelas dela. Todo tópico mostra o número de pessoas e de contribuições. | Respostas |
 | RN16 | Links são bloqueados em todo texto, inclusive endereços digitados por extenso. **A única exceção é o campo Links do perfil** (RN27), com até 3 endereços http ou https; o título de cada um continua sendo texto, e também não aceita link. Compartilhar comunidades e tópicos é permitido: o botão de compartilhar envia para uma Cabine ou gera um link que abre o Hub. Quem abre o link sem conta vê a comunidade, os membros e o tópico; as respostas só aparecem depois do cadastro. | Todas |
 | RN17 | Todo conteúdo exibe nome real, @ e foto do autor, ou avatar padrão quando não há foto, com acesso ao perfil. O @ é único na plataforma. | Todas |
 | RN18 | Usuários seguem comunidades, tópicos e pessoas. Seguir um tópico usa o ícone de olho e salva o tópico na Coleção, aba privada do perfil próprio, que pode ser organizada por comunidade ou em ordem cronológica. Seguir é sempre manual: responder não segue o tópico, e tópicos respondidos e não seguidos ficam só na aba Respostas. | Seguir |
@@ -233,7 +236,7 @@ São 38 regras. Elas substituem integralmente as RN01 a RN23 do escopo anterior.
 | RN37 | A comunidade tem enquetes: pergunta de até 120 caracteres, de 2 a 4 opções de até 40, sem repetidas, e duração de 1, 3 ou 7 dias. Qualquer membro cria. **O resultado não é entregue pelo servidor a quem ainda não votou numa enquete aberta** — nem a contagem por opção, nem o total. Encerrada, o resultado é de todos. Cada pessoa tem um voto, garantido por chave no banco, e pode trocá-lo enquanto a enquete está aberta. | Comunidades |
 | RN36 | A comunidade tem **descrição curta** (sob a capa) e **sobre** (no cartão Sobre), que são campos diferentes. Tem até 5 regras, uma por linha, escritas por quem modera. Elas ficam recolhidas no cartão Sobre e **são mostradas antes de entrar**: com regras escritas, a marca # abre uma folha com elas e o botão de entrar; sem regras, entrar continua sendo um clique. Endereço de tópico nunca colide com rota irmã de `/c/<comunidade>/` — o nome continua valendo e o endereço ganha um número. | Comunidades |
 | RN35 | Comunidade que fica sem nenhum membro é excluída no mesmo instante em que a última pessoa sai. A exclusão é lógica: o endereço deixa de abrir, e o histórico de moderação continua existindo. | Comunidades |
-| RN34 | Notificações ligadas por padrão: seu tópico virou Hot Topic, convites e mensagens de Cabine, aviso diário dos tópicos seguidos. Desligada por padrão: novos tópicos nas comunidades. | Notificações |
+| RN34 | Notificações ligadas por padrão: seu tópico entrou em destaque — **no máximo uma vez por dia por pessoa**, porque com seis viradas diárias o aviso por vitória viraria barulho —, convites e mensagens de Cabine, aviso diário dos tópicos seguidos, que continua **diário**. Desligada por padrão: novos tópicos nas comunidades. | Notificações |
 
 ## Identidade visual e design system
 
@@ -287,7 +290,7 @@ O maior risco é o Hot Topic premiar polêmica, porque contradiz a tese de uma r
 | Risco | Por que importa | Mitigação |
 | --- | --- | --- |
 | Hot Topic premia polêmica | Tópicos que provocam briga atraem mais respostas | Medir denúncias em Hot Topics desde o primeiro mês |
-| Destaque se perpetua | O tópico no topo recebe mais respostas por estar no topo | RN10: não vence dois ciclos seguidos |
+| Destaque se perpetua | O tópico no topo recebe mais respostas por estar no topo | RN10: não vence dois ciclos seguidos — e com a janela de 4 horas o revezamento acontece várias vezes por dia |
 | Uma pessoa infla o tópico | Respostas repetidas da mesma pessoa | RN09: contar pessoas diferentes |
 | Comunidades fantasmas | Criação livre espalha pouca gente em muitos lugares | RN05: 20 membros para Explorar e comunidades curadas no lançamento |
 | Cabine como canal de assédio | Sem seguir mútuo, qualquer um poderia convidar | RN21 a RN23 e RN26 |
@@ -331,7 +334,7 @@ Restam 16 pontos. Os três primeiros bloqueiam o lançamento.
 - [ ] Método de verificação de idade, a definir com revisão jurídica.
 - [x] Idade mínima: **16 anos**, decidido pelo PO em 24 de novembro de 2026 e fixado em `lib/idade.ts`. Fica em aberto a ponta jurídica: o ECA Digital fala em contas "de até 16 anos", o que pode incluir quem tem 16 — se a revisão disser que não serve, o número muda num arquivo só.
 - [ ] Comunidades curadas no lançamento. (Universos saíram do produto na F12.1.)
-- [ ] Fuso horário do ciclo. Premissa: 00h no horário de Brasília.
+- [x] Fuso horário do ciclo: **horário de Brasília**, em `hub_cycle_timezone()`. As seis viradas diárias caem nas horas cheias desse fuso (00h, 04h, 08h, 12h, 16h e 20h). Fica em aberto o que fazer quando o Hub tiver gente fora do Brasil: o fuso é configuração de servidor, não de pessoa, e às 04h de Brasília são 23h do dia anterior em São Francisco.
 - [ ] Valores de corte de cada métrica, definidos antes do lançamento.
 - [ ] Como garantir nome real além do preenchimento pelo Google.
 - [ ] Função da terceira aba do perfil.

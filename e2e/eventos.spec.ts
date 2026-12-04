@@ -101,7 +101,7 @@ async function criarEncontroOnline(page: Page, comunidade: string, titulo: strin
  * **O mais recente**, e isso não é zelo: havia três cópias desta função neste
  * arquivo, e duas pegavam `linhas[0]` de uma consulta **sem ordem**. Dois
  * testes usaram o mesmo título ("Mutirão de capa"), e o segundo passou a
- * eleger o Hot Topic da conversa do encontro **do outro** — a jornada
+ * eleger o destaque da conversa do encontro **do outro** — a jornada
  * reprovava dizendo "o destaque não apareceu", que não aponta para nada.
  *
  * A primeira correção exigia **exatamente uma linha**, e estava errada: a CI
@@ -786,13 +786,13 @@ test.describe("contribuir no encontro", () => {
       )
       INSERT INTO answers (id, topic_id, author_id, text, created_at)
       SELECT gen_random_uuid(), alvo.id, alvo.author_id, 'comentario de ontem',
-             ((hub_cycle_date(now()) - 1) + time '12:00') AT TIME ZONE hub_cycle_timezone()
+             hub_ciclo_anterior(now()) + interval '1 minute'
         FROM alvo
     `);
-    await consultar(`SELECT hub_virar_ciclo(hub_cycle_date(now()) - 1)`);
+    await consultar(`SELECT hub_virar_ciclo(hub_ciclo_anterior(now()))`);
   }
 
-  test("o Hot Topic do encontro abre o painel do encontro", async ({ page }) => {
+  test("o destaque do encontro abre o painel do encontro", async ({ page }) => {
     await entrarNoApp(page, "destaque");
     const comunidade = await minhaComunidade(page, "Com Destaque");
     await criarEncontroOnline(page, comunidade, "Mutirão do destaque");
@@ -830,7 +830,7 @@ test.describe("contribuir no encontro", () => {
     await aConversaVenceuOCiclo(evento);
 
     await page.goto("/inicio");
-    await expect(page.getByRole("heading", { name: "Hot Topics" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Em destaque" })).toBeVisible();
 
     const destaque = page.getByRole("link").filter({ hasText: "Com Ini" }).first();
     await expect(destaque).toHaveAttribute("href", /[?&]evento=/);

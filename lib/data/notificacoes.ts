@@ -210,7 +210,7 @@ function textoDe(tipo: TipoDeNotificacao, { topico, comunidade, quem, dados }: R
 
   switch (tipo) {
     case "topic_became_hot":
-      return `Seu tópico "${nomeDoTopico}" virou Hot Topic em ${nomeDaComunidade}.`;
+      return `Seu tópico "${nomeDoTopico}" entrou em destaque em ${nomeDaComunidade}.`;
     case "cabin_invite":
       return `${nomeDeQuem} quer conversar com você numa Cabine.`;
     case "cabin_message":

@@ -1,21 +1,35 @@
 /**
- * O ciclo do Hot Topic (RN09, RN10, RN11).
+ * O ciclo do destaque (RN09, RN10, RN11).
  *
  * A eleição mora no banco, em `hub_virar_ciclo()`: é uma consulta, e o
- * resultado precisa existir mesmo sem ninguém acessando o site à
- * meia-noite. Aqui ficam as leituras e o gatilho manual.
+ * resultado precisa existir mesmo sem ninguém acessando o site na hora da
+ * virada. Aqui ficam as leituras e o gatilho manual.
+ *
+ * **O ciclo vira a cada 4 horas** desde 3 de dezembro de 2026, quando o PO
+ * reescreveu a RN09 — eram 24 horas, viradas à meia-noite. As bordas caem
+ * em 00h, 04h, 08h, 12h, 16h e 20h no fuso de `hub_cycle_timezone()`.
+ *
+ * Duas noções de tempo convivem no banco e **não podem ser confundidas**:
+ *
+ * - `hub_ciclo_atual(now())` é **a janela**, e é o que a eleição mede;
+ * - `hub_cycle_date(now())` é **o dia**, e é o que sustenta os limites
+ *   diários da RN07 (10 tópicos) e da RN21 (10 convites), mais o aviso
+ *   diário da RN34.
+ *
+ * Trocar a segunda pela primeira transformaria os dois limites em "10 por
+ * 4 horas" sem derrubar nenhum teste. Está escrito na migration também.
  */
 import { prisma } from "./prisma";
 import { enderecosDeMidia } from "@/lib/midia/deposito";
 import { viewerProfileId, type Viewer } from "./viewer";
 
-export type HotTopic = {
+export type Destaque = {
   id: string;
   slug: string;
   name: string;
   description: string;
   autor: { id: string; name: string; handle: string } | null;
-  /** Quantas pessoas diferentes o elegeram, no ciclo anterior. */
+  /** Quantas pessoas diferentes o elegeram, na janela anterior. */
   pessoasQueElegeram: number;
   /** Como está agora: estes números continuam correndo. */
   pessoas: number;
@@ -42,7 +56,7 @@ export type HotTopic = {
    *
    * É o que decide o endereço do cartão: `enderecoDeConversa` leva ao evento
    * em vez de `?t=<slug>`, porque o slug `evento:<id>` não abre painel
-   * nenhum. Sem este campo o destaque do dia seria um cartão que não vai a
+   * nenhum. Sem este campo o destaque seria um cartão que não vai a
    * lugar nenhum — e foi por isso que a exibição ficou filtrada até a área
    * de comentários existir.
    */
@@ -50,13 +64,13 @@ export type HotTopic = {
 };
 
 /**
- * O Hot Topic de hoje, ou nada.
+ * O destaque desta janela de 4 horas, ou nada.
  *
- * Comunidade sem respostas no ciclo anterior **não ganha destaque** — e a
- * página mostra os tópicos na ordem normal, em vez de inventar um primeiro
- * lugar que ninguém disputou.
+ * Comunidade sem contribuições na janela anterior **não ganha destaque** — e
+ * a página mostra os tópicos na ordem normal, em vez de inventar um
+ * primeiro lugar que ninguém disputou.
  */
-export async function hotTopicDeHoje(communityId: string): Promise<HotTopic | null> {
+export async function destaqueDaJanela(communityId: string): Promise<Destaque | null> {
   const linhas = await prisma.$queryRaw<
     {
       id: string;
@@ -115,7 +129,7 @@ export async function hotTopicDeHoje(communityId: string): Promise<HotTopic | nu
          LIMIT 1
       ) u ON true
      WHERE h.community_id = ${communityId}::uuid
-       AND h.cycle_date = hub_cycle_date(now())
+       AND h.cycle_start = hub_ciclo_atual(now())
      LIMIT 1
   `;
 
@@ -189,8 +203,9 @@ export type MinhaPosicao = {
  * não aparece: a linha serve para dizer "está perto", não para informar que
  * você é o décimo quarto.
  *
- * A disputa de agora é o ciclo de hoje, que fecha à meia-noite — por isso os
- * números mudam ao longo do dia.
+ * A disputa de agora é a **janela de 4 horas** em curso, que fecha na
+ * próxima borda — por isso os números mudam ao longo do dia, e por isso
+ * zeram seis vezes. Antes de 3 de dezembro de 2026 a janela era o dia.
  */
 export async function posicaoDoMeuTopico(
   viewer: Viewer,
@@ -209,7 +224,10 @@ export async function posicaoDoMeuTopico(
         FROM topics t
         JOIN answers a ON a.topic_id = t.id
                       AND a.deleted_at IS NULL
-                      AND hub_cycle_date(a.created_at) = hub_cycle_date(now())
+                      -- A janela em curso, como faixa: o índice de
+                      -- answers(created_at) serve, e a função sobre coluna
+                      -- que estava aqui antes nunca serviu.
+                      AND a.created_at >= hub_ciclo_atual(now())
        WHERE t.community_id = ${communityId}::uuid AND t.deleted_at IS NULL
        -- RN38: a conversa de um evento não aparece em tela de tópico.
          AND t.event_id IS NULL
@@ -251,25 +269,33 @@ export async function posicaoDoMeuTopico(
 /**
  * Vira o ciclo à mão.
  *
- * Existe para os testes e para o dia em que o agendamento não rodar. Sem
- * `dia`, vira o ciclo de ontem — o que acabou de fechar.
+ * Existe para os testes e para a hora em que o agendamento não rodar.
  *
- * Devolve quantas comunidades ganharam destaque. Rodar duas vezes no mesmo
- * dia devolve zero na segunda, e isso é o esperado.
+ * O argumento é o **início da janela a contar**, não a janela em que o
+ * destaque aparece: `hub_virar_ciclo` conta a janela que recebe e grava o
+ * resultado na seguinte. Sem argumento, conta a janela que acabou de
+ * fechar.
+ *
+ * Ele era um `Date` tratado como dia (`toISOString().slice(0, 10)`), e
+ * passar um instante ali **jogava a hora no lixo em silêncio** — era o que
+ * tornava o ciclo de 4 horas impossível de testar sem mexer aqui.
+ *
+ * Devolve quantas comunidades ganharam destaque. Rodar duas vezes na mesma
+ * janela devolve zero na segunda, e isso é o esperado.
  */
-export async function virarCiclo(dia?: Date): Promise<number> {
-  const linhas = dia
+export async function virarCiclo(inicioDaJanela?: Date): Promise<number> {
+  const linhas = inicioDaJanela
     ? await prisma.$queryRaw<{ eleitos: number }[]>`
-        SELECT hub_virar_ciclo(${dia.toISOString().slice(0, 10)}::date) AS eleitos
+        SELECT hub_virar_ciclo(${inicioDaJanela}::timestamptz) AS eleitos
       `
     : await prisma.$queryRaw<{ eleitos: number }[]>`
-        SELECT hub_virar_ciclo(hub_cycle_date(now()) - 1) AS eleitos
+        SELECT hub_virar_ciclo(hub_ciclo_anterior(now())) AS eleitos
       `;
 
   return linhas[0]?.eleitos ?? 0;
 }
 
-/** O que o agendamento faz: vira ontem, se ainda não virou. */
+/** O que o agendamento faz: elege a janela atual, se ainda não elegeu. */
 export async function virarCicloPendente(): Promise<number> {
   const linhas = await prisma.$queryRaw<{ eleitos: number }[]>`
     SELECT hub_ciclo_pendente() AS eleitos

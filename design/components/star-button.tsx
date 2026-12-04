@@ -46,7 +46,7 @@ export function StarButton({
     em `features/respostas/linha.tsx`.
 
     O que a RN15 diz e a dica **não** diz: que a estrela não entra no ciclo
-    das 00h e não gera notificação. São duas ausências, e ausência não se
+    e não gera notificação. São duas ausências, e ausência não se
     explica num balão de duas frases — quem precisa saber é quem procura o
     placar que não existe, e isso é documentação, não dica.
   */

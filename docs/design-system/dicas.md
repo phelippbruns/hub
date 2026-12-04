@@ -50,7 +50,7 @@ ele existir na tela — revisar texto é mais rápido do que revisar tela.
 
 | Título | Texto | De onde saiu |
 | --- | --- | --- |
-| O Hot Topic do dia | O tópico com mais pessoas diferentes contribuindo ontem. Ele vira à meia-noite e não vence dois ciclos seguidos. | **RN09** e **RN10** |
+| O destaque de agora | O tópico com mais pessoas diferentes contribuindo nas últimas 4 horas. Ele troca a cada 4 horas e não vence dois ciclos seguidos. | **RN09** e **RN10**, reescritas em 3 de dezembro de 2026 — o texto anterior dizia "ontem" e "vira à meia-noite" |
 
 **Vai no título da seção, não no cartão** — o cartão é um link inteiro, e dica
 dentro de link é botão dentro de âncora.

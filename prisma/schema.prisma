@@ -724,17 +724,24 @@ model Follow {
 /// anterior vira o Hot Topic do dia, e não pode vencer dois ciclos seguidos.
 /// A tarefa que preenche isto é da F10; aqui fica só a estrutura.
 model HotTopic {
-  communityId         String   @map("community_id") @db.Uuid
-  cycleDate           DateTime @map("cycle_date") @db.Date
+  communityId String @map("community_id") @db.Uuid
+  /// RN09: a janela de 4 horas em que este destaque é exibido; a eleição
+  /// contou a janela anterior a ela. Era um `date` até 3 de dezembro de
+  /// 2026, quando o ciclo deixou de virar uma vez por dia.
+  ///
+  /// Não confundir com `topics.cycle_date` e `cabin_invites.cycle_date`,
+  /// que continuam sendo **o dia** porque sustentam os limites diários da
+  /// RN07 e da RN21.
+  cycleStart          DateTime @map("cycle_start") @db.Timestamptz(6)
   topicId             String   @map("topic_id") @db.Uuid
-  /// Quantas pessoas diferentes responderam no ciclo que o elegeu.
+  /// Quantas pessoas diferentes contribuíram na janela que o elegeu.
   distinctRespondents Int      @map("distinct_respondents")
   createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
   topic     Topic     @relation(fields: [topicId], references: [id], onDelete: Cascade)
 
-  @@id([communityId, cycleDate])
+  @@id([communityId, cycleStart])
   @@index([topicId])
   @@map("hot_topics")
 }

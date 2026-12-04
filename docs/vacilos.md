@@ -1129,3 +1129,62 @@ de X**, não uma tela que se comporte parecido. Se a reutilização não couber,
 isso é a notícia a dar — e quem decide o preço é ele, não eu. E critério de
 aceite que descreve um ganho interno ("a coluna permanece") merece a pergunta
 que eu não fiz: isso é o que você quer, ou é o que eu consegui?
+
+---
+
+## 24. O ciclo diário virou de 4 horas, e isso toca mais do que o ciclo
+
+### A RN09 mudou, e dois limites quase mudaram com ela
+
+Em 3 de dezembro de 2026, perguntado se o Destaque do dia contava
+contribuições ou pessoas diferentes, o PO respondeu reescrevendo a regra: **"O
+ciclo vira a cada 4 horas. O tópico em destaque é o tópico com mais pessoas
+diferentes respondendo no ciclo anterior."** Eram 24 horas, viradas às 00h,
+desde a F10.
+
+*O que isso custou:* quatro arquivos de banco, três specs de jornada, dois
+documentos e o nome do destaque em toda a tela. Mas o custo que importa é o
+que **não** aconteceu, e por um fio.
+
+*Por que não apareceu antes:* `hub_cycle_date()` parecia ser "o relógio do
+ciclo". Ela não é. Ela é o relógio de **três** coisas, e só uma delas é o
+ciclo:
+
+- `topics.cycle_date`, que sustenta o índice único da **RN07** — 10 tópicos
+  por pessoa por dia em cada comunidade;
+- `cabin_invites.cycle_date`, que sustenta a **RN21** — 10 convites por dia;
+- o aviso diário dos tópicos seguidos, da **RN34**, que pega carona na mesma
+  função agendada.
+
+Trocar essa função para janelas de 4 horas era a mudança de uma linha e a mais
+óbvia de todas. Ela teria transformado a RN07 e a RN21 em **60 tópicos e 60
+convites por dia**, e o aviso diário em **seis avisos por dia** — e a suíte
+inteira continuaria verde, porque os testes de limite afirmam "o décimo
+primeiro é recusado", e isso continua verdade dentro de cada janela. Nenhum
+teste do Hub afirmava a **duração** da janela.
+
+*Como ficou:* duas noções com nomes diferentes. `hub_ciclo_atual()` é a
+janela; `hub_cycle_date()` continua sendo o dia, e o comentário dela no banco
+agora diz o que ela sustenta. O teste "num dia há 6 janelas de ciclo e 1 dia de
+limite" mede as duas de uma vez e reprova quem as fundir.
+
+**E duas consequências que o pedido não mencionava, decididas na hora:**
+
+1. **O aviso virou um por dia por pessoa.** Seis eleições por dia com um aviso
+   por vitória mandariam seis mensagens pelo mesmo tópico para a mesma pessoa.
+   O destaque deixaria de ser notícia para virar barulho — e o interruptor da
+   RN34, que a pessoa não desligou, seria a única saída.
+2. **A RN10 ficou seis vezes mais curta.** "Não vence o ciclo seguinte" era um
+   dia de folga e passou a ser quatro horas: o tópico realmente dominante de
+   uma comunidade alterna com o segundo colocado três vezes ao dia. Não é
+   defeito, é a regra funcionando na janela nova — mas é um comportamento que
+   ninguém pediu e que vale estar escrito antes de alguém reportá-lo como bug.
+
+**Regra:** quando uma mudança troca a **duração** de uma janela, a primeira
+pergunta não é "onde essa janela é calculada", é **"quem mais usa essa
+função"**. Relógio compartilhado é dependência invisível: ele não aparece no
+diff, não aparece no teste e só aparece na fatura.
+
+**Estado:** 📌 Fixado. A separação dos dois relógios está na RN09, no
+`CLAUDE.md`, no comentário das duas funções no banco e num teste que mede a
+duração de cada uma.
