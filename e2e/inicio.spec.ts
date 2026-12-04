@@ -1,13 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import { consultar, esperarNoBanco } from "./apoio-banco";
 import {
+  aplicarTemaNaTela,
   cadastroConcluido,
-  campoDeContribuicao,
   concluirOnboarding,
   preencherNovaComunidade,
   criarTopico,
-  botaoDeContribuir,
   esperarTopicoNoPainel,
+  TEMAS_DA_TELA,
+  textosQueReprovamContraste,
 } from "./apoio-tela";
 
 /**
@@ -29,11 +30,11 @@ import {
 const NA_JANELA_QUE_FECHOU = `hub_ciclo_anterior(now()) + interval '1 minute'`;
 
 /**
- * O Início (F11).
+ * O Início como **feed** (RN19 reescrita, 3 de dezembro de 2026).
  *
- * Os limites de cada seção têm 17 testes contra o banco em
- * `lib/data/inicio.db.test.ts`. Aqui é a tela: a ordem das seções, o fim da
- * lista e o estado vazio.
+ * As cinco fontes, os tetos e a janela têm 43 testes contra o banco em
+ * `lib/data/inicio.db.test.ts`. Aqui é a tela: os chips presos no topo, o
+ * filtro na URL, o divisor, a ordem, o fim da lista e os dois estados vazios.
  */
 
 function unico(p: string) {
@@ -63,17 +64,23 @@ async function entrarNoApp(page: Page, prefixo: string) {
 }
 
 test.describe("o Início termina", () => {
-  test("sempre acaba em Você está em dia", async ({ page }) => {
+  test("sempre acaba em Você está em dia, com a nota embaixo", async ({ page }) => {
     await entrarNoApp(page, "termina");
 
-    // Princípio 3: a lista termina. Mesmo sem nada para mostrar.
+    /*
+     * Princípio 3: a lista termina. A conta acabou de nascer e já é membro
+     * das três comunidades do onboarding, então ela **está** em dia — e por
+     * isso lê a frase. Quem não acompanha nada não lê (ver o estado vazio
+     * sem comunidade).
+     */
     await expect(page.getByText("Você está em dia.")).toBeVisible();
+    await expect(page.getByText(/A próxima descoberta pode estar aqui embaixo/)).toBeVisible();
   });
 
-  test("o título é Hoje, e o item da navegação é Início", async ({ page }) => {
+  test("o título é Início, e o item da navegação também", async ({ page }) => {
     await entrarNoApp(page, "titulo");
 
-    await expect(page.getByRole("heading", { name: "Hoje", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Início", level: 1 })).toBeVisible();
     await expect(
       page
         .getByRole("navigation", { name: "Navegação principal" })
@@ -82,53 +89,97 @@ test.describe("o Início termina", () => {
   });
 });
 
-test.describe("sem comunidade nenhuma", () => {
-  test("mostra o estado vazio com sugestões e o botão Explorar", async ({ page }) => {
+test.describe("os dois estados de feed vazio", () => {
+  /*
+   * **Duas frases, e a diferença é decisão do PO.** Quem nunca entrou em
+   * nada recebe a instrução; quem já é membro e teve uma semana quieta não
+   * pode ler "seu Início está vazio" — para essa pessoa a frase soa como
+   * defeito do Hub, e "siga comunidades" não serve, porque ela já segue.
+   */
+  test("sem comunidade nenhuma: a frase da instrução, e as Recomendações", async ({ page }) => {
     await entrarNoApp(page, "vazio");
 
     /*
      * Tirar as três comunidades do onboarding direto no banco: sair pela
      * tela é jornada da F07 e já tem teste lá. Aqui o assunto é o que o
      * Início mostra para quem não acompanha nada.
+     *
+     * **E apagar os `follows` junto.** A primeira versão apagava só os
+     * membros, e o feed continuava cheio: o onboarding **segue** as
+     * comunidades escolhidas (RN18), e seguir sobrevive a sair — dá para
+     * acompanhar uma comunidade sem ser membro dela. Sair da comunidade não
+     * é parar de vê-la, e descobri isso medindo.
      */
     await consultar(`
-      DELETE FROM memberships
-       WHERE profile_id = (
-         SELECT id FROM profiles WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 1
-       )`);
+      WITH eu AS (
+        SELECT id FROM profiles WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 1
+      )
+      DELETE FROM memberships WHERE profile_id = (SELECT id FROM eu)`);
+    await consultar(`
+      WITH eu AS (
+        SELECT id FROM profiles WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 1
+      )
+      DELETE FROM follows WHERE follower_id = (SELECT id FROM eu)`);
 
     await page.goto("/inicio");
 
-    await expect(page.getByText("Suas comunidades aparecem aqui")).toBeVisible();
-    await expect(page.getByText(/Entre em comunidades para acompanhar/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Explorar comunidades" })).toBeVisible();
+    await expect(page.getByText("Seu Início ainda está vazio.")).toBeVisible();
+    await expect(page.getByText(/Siga comunidades e pessoas/)).toBeVisible();
+
+    // Os chips somem: filtrar o nada é oferecer quatro botões sem efeito.
+    await expect(page.getByRole("group", { name: "Filtrar o feed" })).toHaveCount(0);
 
     /*
-     * **F12.1: nenhuma sugestão diz "Hubverso".** A linha de sugestão
-     * mostrava `comunidade.universo.name` na segunda linha, e como toda
-     * comunidade cai no Hubverso desde a F12.1, ela dizia "Hubverso" para
-     * todas. A jornada que guarda a saída do Universo cobria só o Explorar,
-     * e este é o **único** lugar do app que desenha `SuggestionRow` — por
-     * isso o nome sobreviveu aqui.
+     * E as Recomendações estão logo abaixo — foi o pedido do PO: a frase de
+     * vazio tem de incentivar descoberta, não só anunciar o vazio.
      *
-     * A espera positiva vem antes: as sugestões de verdade têm de estar na
-     * tela para a contagem zero significar algo. `toHaveCount(0)` é a única
-     * asserção do Playwright satisfeita pelo **nada**, e nada é o estado
-     * inicial de qualquer página.
+     * A espera positiva vem antes da contagem zero: `toHaveCount(0)` é a
+     * única asserção do Playwright satisfeita pelo **nada**, e nada é o
+     * estado inicial de qualquer página.
      */
+    await expect(page.getByRole("heading", { name: "Recomendações do Hub" })).toBeVisible();
     const sugestoes = page.getByText(/\d+ membros?$/);
     await expect(sugestoes.first()).toBeVisible();
-    await expect(page.getByText("Hubverso")).toHaveCount(0);
 
-    // E o estado vazio não termina em "Você está em dia": não há o que estar
-    // em dia quando não se acompanha nada.
-    await expect(page.getByText("Você está em dia.")).toHaveCount(0);
+    // F12.1: nenhuma sugestão diz "Hubverso".
+    await expect(page.getByText("Hubverso")).toHaveCount(0);
+  });
+
+  test("com comunidade e semana quieta: a outra frase, que não chama de vazio", async ({
+    page,
+  }) => {
+    await entrarNoApp(page, "quieta");
+
+    /*
+     * **Membro das três comunidades do onboarding, sem seguir nenhuma.**
+     *
+     * Só os `follows` saem; os membros ficam. É o estado de quem participa e
+     * teve uma semana parada — e foi preciso montá-lo à mão porque a conta
+     * nova **não** nasce assim: o onboarding segue o que você escolhe, e as
+     * comunidades do seed têm conteúdo, então o Início de quem acaba de
+     * entrar já vem cheio. Isso é bom para o produto e inútil para este
+     * teste.
+     */
+    await consultar(`
+      WITH eu AS (
+        SELECT id FROM profiles WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 1
+      )
+      DELETE FROM follows WHERE follower_id = (SELECT id FROM eu)`);
+
+    await page.goto("/inicio");
+    await expect(page.getByText("Semana quieta nas suas comunidades.")).toBeVisible();
+    await expect(page.getByText("Seu Início ainda está vazio.")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Recomendações do Hub" })).toBeVisible();
   });
 });
 
 test.describe("com conteúdo", () => {
-  /** Uma comunidade minha, um tópico, e o ciclo virado em cima dele. */
-  async function cenarioComDestaque(page: Page) {
+  /**
+   * Uma comunidade minha, um tópico seguido com contribuição nova, e o ciclo
+   * virado em cima dele — o que faz o item aparecer no feed **e** ser o
+   * destaque da janela.
+   */
+  async function cenarioComFeed(page: Page, opcoes: { comDestaque?: boolean } = {}) {
     await preencherNovaComunidade(page, `Início ${Date.now()}`, "Comunidade do teste do Início.");
     await page.waitForURL(/\/c\/[^/]+$/);
     const comunidade = new URL(page.url()).pathname;
@@ -143,32 +194,298 @@ test.describe("com conteúdo", () => {
       INSERT INTO answers (id, topic_id, author_id, text, created_at)
       SELECT gen_random_uuid(), alvo.id, gente.id, 'contribuicao da janela', ${NA_JANELA_QUE_FECHOU}
         FROM alvo, gente`);
-    await consultar(`SELECT hub_virar_ciclo(hub_ciclo_anterior(now()))`);
+
+    /*
+      Seguir a comunidade direto no banco: entrar nela já aconteceu ao
+      criá-la, mas **seguir é outra coisa** (RN18) e é o que põe os tópicos
+      dela no feed. Pela tela isso é jornada da F12.
+    */
+    await consultar(`
+      INSERT INTO follows (id, follower_id, target, community_id, created_at)
+      SELECT gen_random_uuid(), p.id, 'community', c.id, now()
+        FROM profiles p, communities c
+       WHERE p.deleted_at IS NULL AND c.deleted_at IS NULL
+       ORDER BY p.created_at DESC, c.created_at DESC
+       LIMIT 1
+      ON CONFLICT DO NOTHING`);
+
+    /*
+      Virar o ciclo é opcional **porque o destaque muda o cartão**: ele sai
+      no cartão escuro (`HotTopicCard`), que por desenho não tem o selo de
+      "N novas" — o selo é do cartão comum do feed. Um teste de selo com o
+      ciclo virado reprova com os dois lados certos.
+    */
+    if (opcoes.comDestaque !== false) {
+      await consultar(`SELECT hub_virar_ciclo(hub_ciclo_anterior(now()))`);
+    }
 
     return comunidade;
   }
 
-  test("o destaque aparece no topo e leva ao tópico", async ({ page }) => {
+  test("o destaque entra no feed, no cartão escuro, com a explicação embaixo", async ({ page }) => {
     await entrarNoApp(page, "destaque");
-    await cenarioComDestaque(page);
-
+    await cenarioComFeed(page);
     await page.goto("/inicio");
 
-    await expect(page.getByRole("heading", { name: "Em destaque" })).toBeVisible();
-    await expect(page.getByText("A pergunta que vai virar destaque.")).toBeVisible();
+    // O cartão escuro é o mesmo da comunidade: quem lê lá reconhece a forma.
+    const cartao = page.locator("article", { hasText: "EM DESTAQUE" });
+    await expect(cartao).toBeVisible();
+    await expect(cartao).toContainText("A pergunta que vai virar destaque.");
 
     /*
-      O cartão inteiro leva ao tópico desde 12 de novembro de 2026 — antes
-      só o botão "Contribuir" no canto. O botão saiu junto: âncora dentro
-      de âncora é HTML inválido.
+      E o fragmento da última contribuição, que o Início nunca mostrou: a
+      prop existe no componente desde o protótipo v6 e ficava nula aqui.
     */
+    await expect(cartao).toContainText("contribuicao da janela");
+
+    // A linha explicativa fica **fora** do link: dentro dele, tocar na
+    // explicação abriria o tópico.
+    await expect(
+      page.getByText(/O tópico com mais pessoas contribuindo nas suas comunidades/),
+    ).toBeVisible();
+  });
+
+  test("o cartão leva ao tópico", async ({ page }) => {
+    await entrarNoApp(page, "levaao");
+    await cenarioComFeed(page);
+    await page.goto("/inicio");
+
     await page.getByText("A pergunta que vai virar destaque.").click();
     await esperarTopicoNoPainel(page, "assunto-do-inicio");
   });
 
+  test("os chips ficam presos no topo ao rolar", async ({ page }) => {
+    await entrarNoApp(page, "chips");
+    const comunidade = await cenarioComFeed(page);
+
+    /*
+      **Uma página que role de verdade.**
+
+      A primeira versão deste teste rolava 600 px com um item só no feed, e
+      a página inteira só tinha 80 px de rolagem: os chips desciam 80 px e
+      nunca chegavam ao topo, onde o `sticky` começa a valer. O teste
+      reprovava com o `sticky` funcionando — ele media uma situação em que
+      não havia nada para medir.
+
+      Oito tópicos com contribuição resolvem, e direto no banco porque criar
+      oito pela tela são oito jornadas dentro de uma.
+
+      **Oito e não doze**: a RN07 limita a 10 tópicos por pessoa por dia em
+      cada comunidade, e o gatilho barrou a primeira tentativa com doze — a
+      regra funcionando, e de quebra uma confirmação de que o ciclo de 4
+      horas não a transformou em "10 por 4 horas".
+    */
+    const slug = comunidade.replace("/c/", "");
+    await consultar(`
+      WITH c AS (SELECT id FROM communities WHERE slug = '${slug}' LIMIT 1),
+      quem AS (SELECT id FROM profiles WHERE deleted_at IS NULL LIMIT 1),
+      criados AS (
+        -- Nem topics nem answers têm updated_at: conferido em
+        -- information_schema. Escrever o id à mão é obrigatório, porque
+        -- nenhum default do Prisma existe no banco.
+        INSERT INTO topics (id, community_id, author_id, name, slug, description, cycle_date, created_at)
+        SELECT gen_random_uuid(), c.id, quem.id, 'assunto ' || g, 'assunto-extra-' || g,
+               'Abertura do assunto ' || g || '.', hub_cycle_date(now()), now()
+          FROM c, quem, generate_series(1, 8) g
+        RETURNING id
+      )
+      INSERT INTO answers (id, topic_id, author_id, text, created_at)
+      SELECT gen_random_uuid(), criados.id, quem.id, 'contribuicao', now()
+        FROM criados, quem`);
+
+    await page.goto("/inicio");
+
+    const chips = page.getByRole("group", { name: "Filtrar o feed" });
+    await expect(chips).toBeVisible();
+
+    const antes = await chips.boundingBox();
+    expect(antes, "os chips não têm caixa").not.toBeNull();
+
+    // Até o fim da página: é o maior deslocamento possível.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const rolou = await page.evaluate(() => window.scrollY);
+    expect(rolou, "a página não rolou, e sem rolar não há o que medir").toBeGreaterThan(300);
+
+    /*
+      Medido, não suposto: `toBeVisible` passa com os chips rolando para fora
+      da tela. O que prova "preso" é a caixa continuar no alto da janela
+      depois de a página ter rolado centenas de pixels.
+    */
+    await expect(chips).toBeVisible();
+    const depois = await chips.boundingBox();
+    expect(depois!.y, "os chips rolaram com a página").toBeLessThan(antes!.y);
+    expect(depois!.y, "os chips saíram do alto da janela").toBeLessThanOrEqual(8);
+    expect(depois!.y).toBeGreaterThanOrEqual(0);
+  });
+
+  test("só um chip ativo, e tocar no ativo volta para Tudo", async ({ page }) => {
+    await entrarNoApp(page, "umchip");
+    await cenarioComFeed(page);
+    await page.goto("/inicio");
+
+    const tudo = page.getByRole("button", { name: "Tudo" });
+    const topicos = page.getByRole("button", { name: "Tópicos" });
+
+    await expect(tudo).toHaveAttribute("aria-pressed", "true");
+    await expect(topicos).toHaveAttribute("aria-pressed", "false");
+
+    await topicos.click();
+    await expect(page).toHaveURL(/filtro=topico/);
+    await expect(topicos).toHaveAttribute("aria-pressed", "true");
+    await expect(tudo).toHaveAttribute("aria-pressed", "false");
+
+    // Tocar no ativo volta para Tudo, e o endereço fica limpo.
+    await topicos.click();
+    await expect(page).toHaveURL(/\/inicio$/);
+    await expect(tudo).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("o filtro sobrevive ao recarregar", async ({ page }) => {
+    await entrarNoApp(page, "recarrega");
+    await cenarioComFeed(page);
+    await page.goto("/inicio?filtro=evento");
+
+    await expect(page.getByRole("button", { name: "Eventos" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Eventos" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  test("filtrar não apaga os outros parâmetros da busca", async ({ page }) => {
+    await entrarNoApp(page, "params");
+    await cenarioComFeed(page);
+
+    /*
+      Um parâmetro estranho na URL. Hoje o Início não tem outro — e é
+      exatamente por isso que o atalho de montar o endereço do zero tenta: o
+      décimo quinto parâmetro nasce na feature seguinte, e aí o apagão é
+      silencioso.
+    */
+    await page.goto("/inicio?lembrete=teste");
+    await page.getByRole("button", { name: "Tópicos" }).click();
+
+    await expect(page).toHaveURL(/lembrete=teste/);
+    await expect(page).toHaveURL(/filtro=topico/);
+  });
+
+  test("cada filtro sem resultado mostra a frase dele", async ({ page }) => {
+    await entrarNoApp(page, "vaziofiltro");
+    await cenarioComFeed(page);
+
+    // O cenário tem tópico e não tem evento nem post.
+    await page.goto("/inicio?filtro=evento");
+    await expect(page.getByText(/Nenhum encontro movimentado por quem você segue/)).toBeVisible();
+
+    await page.goto("/inicio?filtro=blog");
+    await expect(page.getByText(/Ninguém que você segue publicou no blog/)).toBeVisible();
+
+    // E com resultado, a frase não aparece.
+    await page.goto("/inicio?filtro=topico");
+    await expect(page.getByText(/Nenhum encontro movimentado/)).toHaveCount(0);
+    await expect(page.locator("article", { hasText: "EM DESTAQUE" })).toBeVisible();
+  });
+
+  test("as Recomendações nunca vêm antes do fim do feed", async ({ page }) => {
+    await entrarNoApp(page, "ordemrec");
+    await cenarioComFeed(page);
+    await page.goto("/inicio");
+
+    const fim = page.getByText("Você está em dia.");
+    const recomendacoes = page.getByRole("heading", { name: "Recomendações do Hub" });
+
+    await expect(fim).toBeVisible();
+    await expect(recomendacoes).toBeVisible();
+
+    /*
+      Medido pela posição vertical, não pela ordem no HTML: o que a pessoa vê
+      é a ordem na tela. O feed é o que ela escolheu; a recomendação é o que o
+      Hub oferece, e a ordem diz qual dos dois manda.
+    */
+    const caixaDoFim = await fim.boundingBox();
+    const caixaDasRec = await recomendacoes.boundingBox();
+    expect(caixaDoFim!.y).toBeLessThan(caixaDasRec!.y);
+  });
+
+  test("o divisor separa o que chegou desde a sua última visita", async ({ page }) => {
+    await entrarNoApp(page, "divisor");
+    const comunidade = await cenarioComFeed(page, { comDestaque: false });
+    const slug = comunidade.replace("/c/", "");
+
+    /*
+      **Esta visita é o que cria a marca.** A página lê a última visita antes
+      de gravar a de agora, então é a partir daqui que "desde a sua última
+      visita" começa a querer dizer algo.
+    */
+    await page.goto("/inicio");
+    await expect(page.locator("article").first()).toBeVisible();
+
+    /*
+      A primeira versão deste teste afirmava aqui que **não** havia divisor,
+      e reprovou: havia. O onboarding termina no `/inicio`, então esta já é a
+      segunda visita, e o que a conta criou depois da primeira é legitimamente
+      novo — o divisor estava certo e a minha premissa, errada.
+
+      O que este teste prova é a **posição** do divisor, e isso não depende de
+      quantas visitas houve antes.
+    */
+
+    // Agora um tópico novo, depois da visita.
+    await consultar(`
+      WITH c AS (SELECT id FROM communities WHERE slug = '${slug}' LIMIT 1),
+      quem AS (SELECT id FROM profiles WHERE deleted_at IS NULL LIMIT 1),
+      novo AS (
+        INSERT INTO topics (id, community_id, author_id, name, slug, description, cycle_date, created_at)
+        SELECT gen_random_uuid(), c.id, quem.id, 'chegou depois', 'chegou-depois',
+               'Abertura do que chegou depois.', hub_cycle_date(now()), now()
+          FROM c, quem
+        RETURNING id
+      )
+      INSERT INTO answers (id, topic_id, author_id, text, created_at)
+      SELECT gen_random_uuid(), novo.id, quem.id, 'contribuicao nova', now()
+        FROM novo, quem`);
+
+    await page.reload();
+
+    const divisor = page.getByText("Mais cedo nesta semana");
+    await expect(divisor).toBeVisible();
+
+    /*
+      Medido pela posição vertical: o que chegou depois fica **acima** do
+      divisor, e o que já estava, abaixo. A ordem no HTML diria o mesmo, mas
+      o que a pessoa lê é a ordem na tela.
+    */
+    const novoCartao = page.locator("article", { hasText: "chegou depois" });
+    /*
+      Pelo **nome** do tópico, não pela abertura dele.
+
+      A primeira versão procurava "A pergunta que vai virar destaque." e
+      reprovou: o cartão comum do feed **não mostra a abertura**. Só o cartão
+      escuro do destaque mostra — e é o desenho certo, porque no cartão comum
+      quem ocupa esse lugar é o fragmento da última contribuição, que diz o
+      que está sendo falado agora em vez do que foi perguntado no começo.
+    */
+    const antigo = page.locator("article", { hasText: "assunto do inicio" });
+    await expect(novoCartao).toBeVisible();
+    await expect(antigo).toBeVisible();
+
+    const caixaDoNovo = await novoCartao.boundingBox();
+    const caixaDoDivisor = await divisor.boundingBox();
+    const caixaDoAntigo = await antigo.boundingBox();
+
+    expect(caixaDoNovo!.y).toBeLessThan(caixaDoDivisor!.y);
+    expect(caixaDoDivisor!.y).toBeLessThan(caixaDoAntigo!.y);
+  });
+
   test("abrir o tópico zera as novas", async ({ page }) => {
     await entrarNoApp(page, "zera");
-    const comunidade = await cenarioComDestaque(page);
+    // Sem destaque: o selo "N novas" é do cartão comum, não do cartão escuro.
+    const comunidade = await cenarioComFeed(page, { comDestaque: false });
 
     await page.goto(`${comunidade}/assunto-do-inicio`);
     await page.getByRole("button", { name: /^Seguir o tópico/ }).click();
@@ -179,19 +496,18 @@ test.describe("com conteúdo", () => {
        WHERE t.slug = 'assunto-do-inicio' AND f.target = 'topic'`);
 
     /*
-     * Sair da página do tópico antes de a resposta chegar: enquanto a
+     * Sair da página do tópico antes de a contribuição chegar: enquanto a
      * pessoa está lá, cada carregamento marca o tópico como visto, e a
-     * resposta nasceria já lida.
+     * contribuição nasceria já lida.
      */
     await page.goto("/inicio");
 
-    // Uma resposta nova chega depois de a pessoa ter seguido.
     await consultar(`
       WITH alvo AS (
         SELECT id FROM topics WHERE slug = 'assunto-do-inicio' ORDER BY created_at DESC LIMIT 1
       ), quem AS (
-        -- Outra pessoa, de propósito: a própria resposta nunca é novidade
-        -- para quem a escreveu.
+        -- Outra pessoa, de propósito: a própria contribuição nunca é
+        -- novidade para quem a escreveu.
         SELECT p.id FROM profiles p, alvo
          WHERE p.deleted_at IS NULL
            AND p.id <> (SELECT author_id FROM topics WHERE id = alvo.id)
@@ -209,93 +525,69 @@ test.describe("com conteúdo", () => {
     await expect(page.getByText("1 nova")).toHaveCount(0);
   });
 
-  test("suas últimas interações mostram o que veio depois da sua", async ({ page }) => {
-    await entrarNoApp(page, "depois");
-    const comunidade = await cenarioComDestaque(page);
+  test("nada sai pela borda direita, a 1280 e a 800 px", async ({ page }) => {
+    await entrarNoApp(page, "borda");
+    await cenarioComFeed(page);
 
-    await page.goto(`${comunidade}/assunto-do-inicio`);
-    await campoDeContribuicao(page).fill("minha resposta");
-    await botaoDeContribuir(page).click();
-    // No painel: o cartão de destaque da comunidade repete o texto.
-    await expect(
-      page
-        .getByRole("complementary", { name: /Tópico/ })
-        .locator("article")
-        .filter({ hasText: "minha resposta" }),
-    ).toBeVisible();
+    for (const largura of [1280, 800]) {
+      await page.setViewportSize({ width: largura, height: 900 });
+      await page.goto("/inicio");
+      await expect(page.locator("article").first()).toBeVisible();
 
-    await consultar(`
-      WITH alvo AS (
-        SELECT id FROM topics WHERE slug = 'assunto-do-inicio' ORDER BY created_at DESC LIMIT 1
-      ), gente AS (SELECT id FROM profiles WHERE deleted_at IS NULL LIMIT 2)
-      INSERT INTO answers (id, topic_id, author_id, text, created_at)
-      SELECT gen_random_uuid(), alvo.id, gente.id, 'veio depois', now() + interval '1 second'
-        FROM alvo, gente`);
-
-    await page.goto("/inicio");
-    await expect(page.getByRole("heading", { name: "Suas últimas interações" })).toBeVisible();
-    await expect(page.getByText(/2 depois da sua/)).toBeVisible();
-  });
-  /**
-   * O que saiu do Início (pedido do PO, 12 de novembro de 2026).
-   *
-   * Aqui dentro porque é aqui que mora `cenarioComDestaque`, que deixa a
-   * pessoa seguindo um tópico — sem isso a seção nem é desenhada.
-   */
-  test('"Ver coleção" não existe mais', async ({ page }) => {
-    await entrarNoApp(page, "semcolecao");
-    const comunidade = await cenarioComDestaque(page);
-
-    /*
-      Seguir o tópico: a seção "Tópicos que você segue" só é desenhada
-      quando há algum, e `cenarioComDestaque` cria o tópico sem segui-lo.
-    */
-    await page.goto(`${comunidade}/assunto-do-inicio`);
-    await page.getByRole("button", { name: /^Seguir o tópico/ }).click();
-    await expect(page.getByRole("button", { name: /^Seguindo o tópico/ })).toBeVisible();
-
-    /*
-     * **Esperar o banco antes de navegar.**
-     *
-     * O botão do olho troca de estado numa transição do React, e o rótulo
-     * "Seguindo o tópico" aparece **antes** de a Server Action terminar de
-     * gravar. Sem esta espera, o `goto` partia na frente: o Início montava
-     * sem o seguido, a seção "Tópicos que você segue" não era desenhada — ela
-     * só existe quando há algum — e o teste reprovava na barreira positiva.
-     *
-     * Medido, e os dois lados: sem a espera, passou numa rodada em 4,1 s e
-     * reprovou na seguinte em 9,1 s — com o filtro da conversa de evento
-     * instalado nas duas, o que descarta o predicado como causa (predicado
-     * errado reprova **sempre**, e falha que alterna é temporização). Com a
-     * espera, 4 de 4 verdes.
-     *
-     * A mesma espera já existe em `e2e/comunidades.spec.ts`, com o mesmo
-     * motivo escrito.
-     */
-    await esperarNoBanco(
-      `SELECT 1 FROM follows f
-         JOIN topics t ON t.id = f.topic_id
-        WHERE f.target = 'topic' AND t.slug = 'assunto-do-inicio'`,
-    );
-
-    await page.goto("/inicio");
-
-    // Positivo primeiro: a seção de que o link saiu está na tela.
-    await expect(page.getByRole("heading", { name: "Tópicos que você segue" })).toBeVisible();
-
-    await expect(page.getByRole("link", { name: "Ver coleção" })).toHaveCount(0);
+      const medida = await page.evaluate(() => ({
+        rolagem: document.documentElement.scrollWidth,
+        janela: window.innerWidth,
+      }));
+      expect(medida.rolagem, `estourou em ${largura} px`).toBeLessThanOrEqual(medida.janela + 1);
+    }
   });
 
-  test("o Início continua terminando em 'Você está em dia'", async ({ page }) => {
-    await entrarNoApp(page, "emdia");
-    await cenarioComDestaque(page);
+  test("as três linhas do Início antigo não existem mais", async ({ page }) => {
+    await entrarNoApp(page, "semlinhas");
+    await cenarioComFeed(page);
     await page.goto("/inicio");
 
-    // A janela de 7 dias pode esvaziar "Novas no Hub"; o fim da tela não
-    // depende dela.
-    await expect(page.getByText("Você está em dia.")).toBeVisible();
+    // Positivo primeiro: o feed está na tela.
+    await expect(page.locator("article", { hasText: "EM DESTAQUE" })).toBeVisible();
+
+    for (const titulo of [
+      "Hot Topics",
+      "Tópicos que você segue",
+      "Pessoas que você segue",
+      "Suas últimas interações",
+      "Novas no Hub",
+    ]) {
+      await expect(page.getByRole("heading", { name: titulo })).toHaveCount(0);
+    }
   });
 });
+
+/**
+ * **O feed medido no navegador, nos dois temas.**
+ *
+ * A galeria já é varrida assim, e o Início precisa da sua própria varredura
+ * por um motivo concreto: os três fundos tingidos do cartão (`cartaoTopico`,
+ * `cartaoEvento`, `cartaoBlog`) só existem aqui, e o tingimento muda de
+ * direção entre os temas — ele aproxima o cartão da página no claro e o
+ * afasta no escuro.
+ *
+ * Foi uma varredura assim que achou a etiqueta "GIF" a 1,86:1 no claro
+ * passando a 6,05 no escuro: a pior forma de errar contraste, porque metade
+ * das revisões não vê.
+ */
+for (const tema of TEMAS_DA_TELA) {
+  test(`no Início, nenhum texto reprova o contraste no tema ${tema}`, async ({ page }) => {
+    await entrarNoApp(page, `contraste${tema}`);
+    await page.goto("/inicio");
+
+    // Positivo primeiro: o feed está desenhado antes de medir o que ele tem.
+    await expect(page.locator("article").first()).toBeVisible();
+
+    await aplicarTemaNaTela(page, tema);
+    const reprovados = await textosQueReprovamContraste(page);
+    expect(reprovados, JSON.stringify(reprovados, null, 2)).toEqual([]);
+  });
+}
 
 test.describe("o sino", () => {
   test("ganha o ponto quando há notificação não lida", async ({ page }) => {

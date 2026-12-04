@@ -2,7 +2,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
   CartaoDoFeed,
-  ActivityRow,
   AnswerCard,
   Avatar,
   BottomSheet,
@@ -19,7 +18,6 @@ import {
   FollowButton,
   RoundIconButton,
   ControleDeslizante,
-  HomeRow,
   HotTopicCard,
   LevelMark,
   MidiaDaContribuicao,
@@ -29,7 +27,6 @@ import {
   Segmented,
   Skeleton,
   SuccessMessage,
-  SuggestionRow,
   Switch,
   SwitchRow,
   Tabs,
@@ -329,32 +326,6 @@ const cases: Array<[string, React.ReactElement]> = [
     />,
   ],
   ["foto de perfil, nome de uma palavra só", <Avatar nome="Jo" />],
-  // F11: as linhas do Início.
-  [
-    "linha do Início, com novas",
-    <HomeRow
-      nome="filmes que ninguém viu"
-      href="/c/terror/filmes"
-      detalhe="Terror. 19 pessoas, 27 respostas"
-      destaque="3 novas"
-    />,
-  ],
-  [
-    "linha do Início, sem destaque",
-    <HomeRow nome="serra" href="/c/paisagem/serra" detalhe="Fotografia. 12 pessoas" />,
-  ],
-  [
-    "o que quem você segue fez",
-    <ActivityRow
-      handle="liasouza"
-      oQueFez="respondeu"
-      topico="primeira festa"
-      href="/c/musica/primeira-festa"
-      comunidade="Música Eletrônica"
-      quando="há 20 min"
-    />,
-  ],
-  ["comunidade sugerida", <SuggestionRow nome="Vinil" membros={2100} href="/c/vinil" />],
   [
     "mídia da contribuição",
     <MidiaDaContribuicao

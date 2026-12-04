@@ -76,5 +76,4 @@ export { Select, type OpcaoDoSelect } from "./select";
 export { StarButton } from "./star-button";
 export { TopicName } from "./topic-name";
 export { TopicOpening } from "./topic-opening";
-export { ActivityRow, HomeRow, SuggestionRow } from "./home-rows";
 export { PerfilLinks, ProfileHeader, type LinkDoPerfil } from "./profile-header";

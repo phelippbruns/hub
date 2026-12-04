@@ -428,3 +428,130 @@ export async function sair(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Sair" }).click();
   await expect(page).toHaveURL(/\/$/);
 }
+
+/**
+ * Os textos de uma tela que **reprovam** o contraste do WCAG, medidos no
+ * navegador.
+ *
+ * Mora aqui porque duas specs o usam: a galeria, em `design-system.spec.ts`,
+ * e o Início, em `inicio.spec.ts`. Duplicar sessenta linhas de medição
+ * garantiria que uma das duas ficaria para trás na primeira correção.
+ *
+ * Duas escolhas que valem estar escritas:
+ *
+ * - **o tema é aplicado depois do carregamento.** O Next reescreve o `class`
+ *   do `<html>` na hidratação, e uma classe posta num `addInitScript`
+ *   desaparece sem aviso: a rodada fica verde medindo o claro duas vezes. Foi
+ *   medido — o fundo do corpo continuava `#F1EEFF` com a classe "aplicada";
+ * - **o fundo é o primeiro ancestral opaco**, não o do próprio elemento.
+ *   Quase todo texto do Hub está num elemento sem fundo próprio.
+ *
+ * O limite é o do WCAG: 4,5:1, ou 3:1 quando o texto é grande (24 px, ou
+ * 18,66 px em negrito). A tolerância de 0,05 cobre o arredondamento da cor
+ * computada.
+ */
+export const TEMAS_DA_TELA = ["claro", "escuro"] as const;
+
+export async function aplicarTemaNaTela(page: Page, tema: "claro" | "escuro") {
+  await page.evaluate(
+    (t) => document.documentElement.classList.toggle("escuro", t === "escuro"),
+    tema,
+  );
+
+  /*
+    O tema aplicou de verdade? Sem esta conferência, a medida fica satisfeita
+    pelo claro medido duas vezes — e passa verde com o escuro quebrado.
+  */
+  const fundo = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const esperado = tema === "escuro" ? "rgb(14, 12, 24)" : "rgb(241, 238, 255)";
+  if (fundo !== esperado) {
+    throw new Error(`o tema ${tema} não aplicou: o fundo do corpo é ${fundo}`);
+  }
+}
+
+export async function textosQueReprovamContraste(page: Page) {
+  return page.evaluate(() => {
+    function luminancia(cor: string) {
+      const canais = (cor.match(/[\d.]+/g) ?? []).map(Number).slice(0, 3);
+      const [r, g, b] = canais.map((v) => {
+        const c = v / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    }
+
+    /** O primeiro ancestral com fundo opaco: é ele que o olho vê. */
+    function fundoEfetivo(elemento: Element) {
+      let no: Element | null = elemento;
+      while (no && no !== document.documentElement) {
+        const cor = getComputedStyle(no).backgroundColor;
+        const canais = cor.match(/[\d.]+/g);
+        if (canais && (canais.length < 4 || Number(canais[3]) > 0.5)) return cor;
+        no = no.parentElement;
+      }
+      return getComputedStyle(document.body).backgroundColor;
+    }
+
+    const ruins: {
+      classe: string;
+      texto: string;
+      razao: number;
+      frente: string;
+      fundo: string;
+    }[] = [];
+
+    for (const elemento of document.querySelectorAll("body *")) {
+      const temTexto = [...elemento.childNodes].some(
+        (no) => no.nodeType === Node.TEXT_NODE && (no.textContent ?? "").trim().length > 1,
+      );
+      if (!temTexto) continue;
+
+      const estilo = getComputedStyle(elemento);
+      if (estilo.visibility === "hidden" || estilo.display === "none") continue;
+      if (Number(estilo.opacity) < 0.3) continue;
+      if (!elemento.getClientRects().length) continue;
+      // Texto só para leitor de tela não tem contraste a cumprir.
+      if (elemento.closest(".sr-only")) continue;
+      /*
+          A capa é a exceção medida, e é exceção da **medida**, não da regra.
+          O que fica atrás do título é o degradê do véu, que é
+          `background-image` e não `background-color`: a subida de ancestrais
+          não o vê e encontra o `bg-lavender` da capa. Medido com um pixel em
+          30 de novembro de 2026, o fundo real atrás do título é #3F3A64 e o
+          branco sobre ele dá cerca de 10:1.
+        */
+      if (elemento.closest(".min-h-cover")) continue;
+      /*
+          A faixa de controles do ajuste de imagem, pelo mesmo motivo: o que
+          está atrás do rótulo é o degradê do véu, que é `background-image`, e
+          a subida de ancestrais não o vê.
+
+          Eu cheguei a registrar isto como defeito — o rótulo fica no alto da
+          faixa, onde o degradê já é quase transparente — e o PO conferiu na
+          tela em 30 de novembro de 2026: **está certo**. A exceção é da
+          medida, não da regra, e a pendência saiu da lista.
+        */
+      if (elemento.closest("[data-controles]")) continue;
+
+      const frente = estilo.color;
+      const fundo = fundoEfetivo(elemento);
+      const [claro, escuro] = [luminancia(frente), luminancia(fundo)].sort((a, b) => b - a);
+      const razao = (claro! + 0.05) / (escuro! + 0.05);
+
+      const tamanho = Number.parseFloat(estilo.fontSize);
+      const grande = tamanho >= 24 || (tamanho >= 18.66 && Number(estilo.fontWeight) >= 700);
+      const limite = grande ? 3 : 4.5;
+
+      if (razao < limite - 0.05)
+        ruins.push({
+          classe: String(elemento.className).slice(0, 110),
+          texto: (elemento.textContent ?? "").trim().slice(0, 40),
+          razao: Number(razao.toFixed(2)),
+          frente,
+          fundo,
+        });
+    }
+
+    return ruins;
+  });
+}
