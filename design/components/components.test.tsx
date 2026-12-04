@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
+  CartaoDoFeed,
   ActivityRow,
   AnswerCard,
   Avatar,
@@ -64,6 +65,61 @@ const cases: Array<[string, React.ReactElement]> = [
   ["marca de tópico", <LevelMark level="topic" />],
   ["porta da comunidade, visitante", <CommunityDoor member={false} />],
   ["porta da comunidade, membro", <CommunityDoor member />],
+  [
+    "cartão do feed, tópico",
+    <CartaoDoFeed
+      tipo="topico"
+      comunidade="RPG"
+      titulo="A pior decisão da campanha"
+      quando="há 8 min"
+      fragmento={{
+        texto: "A gente deixou o bardo negociar com o dragão.",
+        autorNome: "Davi Prates",
+        autorHandle: "davi",
+        avatarUrl: null,
+      }}
+      novas={4}
+      rodape="7 pessoas · 23 contribuições"
+    />,
+  ],
+  [
+    "cartão do feed, evento",
+    <CartaoDoFeed
+      tipo="evento"
+      comunidade="Jogos de Tabuleiro"
+      titulo="Noite de Catan"
+      data={{ semana: "SÁB", dia: "6", mes: "DEZ" }}
+      linha="Sábado, 19h · Joinville"
+      quando="há 25 min"
+      rodape="11 confirmados · 3 que você segue"
+    />,
+  ],
+  [
+    "cartão do feed, post",
+    <CartaoDoFeed
+      tipo="blog"
+      autor={{ nome: "Davi Prates", avatarUrl: null }}
+      titulo="Terminei sem abrir o mapa"
+      resumo="Foram 41 horas e duas crises existenciais."
+      quando="há 1 h"
+    />,
+  ],
+  [
+    "cartão do feed, só mídia no fragmento",
+    <CartaoDoFeed
+      tipo="topico"
+      comunidade="Retrô"
+      titulo="O console que você nunca esqueceu"
+      quando="há 3 h"
+      fragmento={{
+        texto: "",
+        autorNome: "Theo Lima",
+        autorHandle: "theo",
+        avatarUrl: null,
+        midia: "GIF",
+      }}
+    />,
+  ],
   [
     "cartão de Hot Topic",
     <HotTopicCard
@@ -405,6 +461,47 @@ describe("texto de gente nunca fura o cartão", () => {
       <HotTopicCard topic="Tópico" opening={PALAVRA} people={4} answers={9} />,
     ],
     ["nome da comunidade na capa", <CommunityCover name={PALAVRA} coverUrl={null} />],
+    [
+      "título do tópico no feed",
+      <CartaoDoFeed tipo="topico" comunidade="RPG" titulo={PALAVRA} quando="há 8 min" />,
+    ],
+    [
+      "fragmento no feed",
+      <CartaoDoFeed
+        tipo="topico"
+        comunidade="RPG"
+        titulo="curto"
+        quando="há 8 min"
+        fragmento={{
+          texto: PALAVRA,
+          autorNome: "Davi",
+          autorHandle: PALAVRA,
+          avatarUrl: null,
+        }}
+      />,
+    ],
+    [
+      "título do evento no feed",
+      <CartaoDoFeed
+        tipo="evento"
+        comunidade="Tabuleiro"
+        titulo={PALAVRA}
+        data={{ semana: "SÁB", dia: "6", mes: "DEZ" }}
+        linha={PALAVRA}
+        quando="há 25 min"
+      />,
+    ],
+    [
+      "resumo do post no feed",
+      <CartaoDoFeed
+        tipo="blog"
+        autor={{ nome: PALAVRA, avatarUrl: null }}
+        titulo={PALAVRA}
+        resumo={PALAVRA}
+        quando="há 1 h"
+      />,
+    ],
+    ["nota do fim da lista", <EndOfList nota={PALAVRA} />],
     ["nome do tópico na linha", <TopicRow name={PALAVRA} people={1} answers={1} />],
     [
       "título do post no blog",

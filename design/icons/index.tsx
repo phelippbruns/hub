@@ -334,6 +334,27 @@ export function ClockIcon(props: IconProps) {
   );
 }
 
+/**
+ * Calendário: o tipo "evento" no feed do Início.
+ *
+ * Ele não existia até 3 de dezembro de 2026, e a falta tinha explicação: a
+ * linha de dados do encontro (RN38) diz **quando** com o relógio e **onde**
+ * com o globo ou o alfinete, e nenhuma tela precisava de um símbolo para "é
+ * um encontro". O feed precisa, porque ali os três tipos convivem e a
+ * pastilha é o que distingue.
+ *
+ * A argola em cima, e não um quadrado liso: é o que o faz ler como
+ * calendário num quadrado de 15 px, que é o tamanho dentro da pastilha.
+ */
+export function CalendarIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <rect x="3.5" y="5.5" width="17" height="15" rx="3" />
+      <path d="M8 3v4M16 3v4M3.5 10.5h17" />
+    </IconBase>
+  );
+}
+
 export function GlobeIcon(props: IconProps) {
   return (
     <IconBase {...props}>

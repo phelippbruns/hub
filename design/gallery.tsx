@@ -31,6 +31,7 @@ import {
   RoundIconButton,
   CommunityRow,
   EmptyState,
+  CartaoDoFeed,
   EndOfList,
   ErrorState,
   CommunityChip,
@@ -468,8 +469,11 @@ export function DesignGallery() {
             />
           </Card>
 
-          <Card title="Fim da lista">
-            <EndOfList />
+          <Card title="Fim da lista" wide>
+            <div className="flex w-full flex-col gap-3">
+              <EndOfList />
+              <EndOfList nota="A próxima descoberta pode estar aqui embaixo. Ou em algum lugar bem longe da tela." />
+            </div>
           </Card>
 
           <Card title="Convite pendente">
@@ -1168,6 +1172,87 @@ export function DesignGallery() {
               }}
             />
             <TopicCard name="ninguém respondeu ainda" people={0} answers={0} ultima={null} />
+          </div>
+        </Card>
+
+        <Card title="Cartão do feed" wide>
+          {/*
+            Os três tipos juntos, de propósito: o que distingue um do outro é
+            a pastilha e o corpo, e o tingimento do fundo é tão sutil no claro
+            que só se vê com os três lado a lado. No escuro ele é o dobro —
+            use o interruptor de tema aqui em cima para comparar.
+          */}
+          <div className="flex w-full flex-col gap-2">
+            <CartaoDoFeed
+              tipo="topico"
+              comunidade="RPG"
+              titulo="Qual a pior decisão que seu grupo já tomou numa campanha"
+              quando="há 8 min"
+              fragmento={{
+                texto:
+                  "A gente deixou o bardo negociar com o dragão. Ele ofereceu o próprio alaúde como pagamento, e o dragão aceitou.",
+                autorNome: "Davi Prates",
+                autorHandle: "davi",
+                avatarUrl: null,
+              }}
+              rostos={[
+                { nome: "Lia Souza", avatarUrl: null },
+                { nome: "Davi Prates", avatarUrl: null },
+              ]}
+              gatilho={
+                <>
+                  <b className="text-ink font-semibold">Lia</b> e{" "}
+                  <b className="text-ink font-semibold">Davi</b> contribuíram
+                </>
+              }
+              novas={4}
+              rodape="7 pessoas · 23 contribuições"
+            />
+
+            <CartaoDoFeed
+              tipo="evento"
+              comunidade="Jogos de Tabuleiro"
+              titulo="Noite de Catan no Café Cardume"
+              data={{ semana: "SÁB", dia: "6", mes: "DEZ" }}
+              linha="Sábado, 19h · Joinville"
+              quando="há 25 min"
+              rostos={[{ nome: "Marina Alves", avatarUrl: null }]}
+              gatilho={
+                <>
+                  <b className="text-ink font-semibold">Marina</b> confirmou presença
+                </>
+              }
+              citacao="Vou levar o setup com a TV de tubo, alguém traz cabo RCA?"
+              rodape="11 confirmados · 3 que você segue"
+            />
+
+            <CartaoDoFeed
+              tipo="blog"
+              autor={{ nome: "Davi Prates", avatarUrl: null }}
+              titulo="Terminei Hollow Knight sem abrir o mapa"
+              resumo="Foram 41 horas e duas crises existenciais em Deepnest. Escrevi o que aprendi sobre me perder de propósito."
+              quando="há 1 h"
+            />
+
+            {/*
+              Contribuição só com mídia: a etiqueta é o item inteiro. Subir
+              para uma contribuição mais antiga mostraria algo que quem
+              escreveu já não vê na tela.
+            */}
+            <CartaoDoFeed
+              tipo="topico"
+              comunidade="Retrô"
+              titulo="O console que você ganhou e nunca esqueceu"
+              quando="há 3 h"
+              fragmento={{
+                texto: "",
+                autorNome: "Theo Lima",
+                autorHandle: "theo",
+                avatarUrl: null,
+                midia: "GIF",
+              }}
+              rodape="14 pessoas · 31 contribuições"
+            />
           </div>
         </Card>
 

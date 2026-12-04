@@ -8,6 +8,7 @@ import { alternarPresenca } from "./actions";
 import { JanelaDeEntrada, type ParaEntrar } from "@/features/comunidades/janela-de-entrada";
 import type { EventoNaTela } from "@/lib/data/eventos";
 import { enderecoDoEvento } from "@/lib/rotas";
+import { blocoDeData } from "@/lib/tempo";
 
 /**
  * **Um encontro, desenhado inteiro.**
@@ -20,8 +21,6 @@ import { enderecoDoEvento } from "@/lib/rotas";
  *
  * Sendo exportado, entra na galeria `/design`, como manda a regra.
  */
-const MES = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
-const SEMANA = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
 
 export function CartaoDoEvento({
   evento,
@@ -103,9 +102,9 @@ export function CartaoDoEvento({
         aria-hidden="true"
         className="bg-surfacePage w-avatarLg flex shrink-0 flex-col items-center justify-center rounded-sm px-2 py-2"
       >
-        <span className="text-caption text-inkMuted">{SEMANA[dia.getDay()]}</span>
-        <span className="text-subtitle text-ink">{dia.getDate()}</span>
-        <span className="text-caption text-inkMuted">{MES[dia.getMonth()]}</span>
+        <span className="text-caption text-inkMuted">{blocoDeData(dia).semana}</span>
+        <span className="text-subtitle text-ink">{blocoDeData(dia).dia}</span>
+        <span className="text-caption text-inkMuted">{blocoDeData(dia).mes}</span>
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-1">

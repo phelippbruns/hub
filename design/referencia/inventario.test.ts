@@ -56,8 +56,11 @@ describe("o andador de imports", () => {
      * o barril é importado por quase toda tela, e o provedor é o único par
      * cliente que o `app/layout.tsx` precisa antes de tudo — passando por
      * ele, a página de entrada pagaria pelos 63 componentes sem usar nenhum.
+     *
+     * 68 → 69 em 3 de dezembro de 2026: `CartaoDoFeed`, o item do feed do
+     * Início nos três tipos.
      */
-    expect(componentesDoBarril()).toHaveLength(68);
+    expect(componentesDoBarril()).toHaveLength(69);
   });
 
   it("todo arquivo do barril existe", () => {
@@ -175,11 +178,27 @@ describe("o andador de imports", () => {
       .map(([nome]) => nome);
 
     expect(mapa.semTela, "componente que não aparece nem na galeria").toEqual([]);
+
+    /*
+     * **2 → 3 em 3 de dezembro de 2026, e este é um teto que deve voltar a
+     * cair.**
+     *
+     * O terceiro é o `CartaoDoFeed`. Ele entra sozinho, antes da tela que o
+     * usa, porque o design system do feed foi entregue num PR próprio — é
+     * mais fácil revisar um cartão novo sem 400 linhas de tela em volta, e é
+     * a ordem que o PO aprovou.
+     *
+     * Quando o feed do Início existir, o `CartaoDoFeed` passa a ter tela e
+     * este número **tem** de voltar para 2. Se ele ficar em 3, o que sobrou
+     * foi uma peça que o produto não usa — que é exatamente o que este teste
+     * existe para encontrar. Os outros dois hoje são `CommunityRow` e
+     * `TopicRow`.
+     */
     expect(
       soNaGaleria.length,
       `componentes que só a galeria usa: ${soNaGaleria.join(", ")}. ` +
         "Se o número subiu, o design system ganhou peça que o produto não usa.",
-    ).toBeLessThanOrEqual(2);
+    ).toBeLessThanOrEqual(3);
   });
 
   it("para em lib/data, que componente de cliente nem pode importar", () => {
