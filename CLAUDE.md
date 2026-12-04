@@ -136,6 +136,8 @@ Para mudar um valor, mude o JSON e rode `npm run tokens`. Nunca edite `design/to
 
 As medidas de controle (ícone, marca, avatar, miniatura, interruptor, coluna de conteúdo) também são tokens, na seção `size` do JSON, e viram utilitário do Tailwind: `size-mark`, `h-toggleH`, `max-w-contentColumn`. Não existe pixel escrito à mão no código.
 
+**Valor relativo passa, e é a saída quando a medida acompanha o texto.** `size-[1em]` e `size-[0.85em]` não inventam um degrau na escala — eles seguem o `font-size` do contexto, que já é token. É assim que o glifo do botão de entrar mede os 13 px da cápsula `text-label` sem escrever 13 em lugar nenhum. E a varredura lê o arquivo **inteiro, comentário incluído**: escrever a classe proibida para documentá-la reprova igual, e a mensagem do teste aponta o arquivo sem dizer que o achado está num comentário.
+
 **O id de quem está pedindo vem da sessão, nunca do formulário.** `getViewer()` ([lib/auth/session.ts](lib/auth/session.ts)) é a única ponte entre o Supabase Auth e a camada de dados. Server Action que aceitasse um `profileId` do corpo da requisição deixaria qualquer pessoa agir como outra.
 
 **Verificação de idade é plugável e nega por padrão** (RN29). `resolveAgeVerifier()` só devolve o verificador falso com `AGE_VERIFIER=fake`, e [lib/env.ts](lib/env.ts) derruba o build se essa variável aparecer com um Supabase que não é local. Sem provedor configurado, produção **recusa o cadastro** — liberar sem verificar seria descumprir a regra calado.

@@ -553,6 +553,16 @@ O que ele exige, e por que é a peça mais caro do pedido original:
 
 O cartão já existe (`HotTopicCard` com o botão de entrar como `action`), e o
 visual dele é o mesmo do destaque da janela, com o rótulo "DESTAQUE GLOBAL".
+Desde 4 de dezembro o botão também já tem o tom que ele pede
+(`BotaoDeEntrar tom="destaque"`), e o modelo aprovado mostra o cartão montado:
+`docs/design-system/proposta/telas/inicio-feed-aprovado.html`.
+
+**A proposta está escrita e espera aprovação:**
+[docs/prompts/destaque-global.md](prompts/destaque-global.md). Ela responde as
+quatro perguntas do PO — a regra de eleição, a espera entre vitórias da mesma
+comunidade com seis janelas por dia, o que fazer quando o vencedor é de uma
+comunidade de que a pessoa já é membro, e as três telas em que ele entra — e
+termina em três decisões que dependem dele.
 
 ### 4.16 O divisor do Início — **resolvido na F25**
 

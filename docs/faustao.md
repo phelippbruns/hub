@@ -703,6 +703,57 @@ tempo: o objeto custava uma ida e volta a mais. **Só desmontei a hipótese
 quando medi as duas formas lado a lado, na mesma página.** É o mesmo erro da
 seção 6.0: causa escrita antes da medida.
 
+### A asserção que afirmava a lista de classes inteira
+
+O cartão do feed tem um link esticado e um × dentro. Entre dois elementos
+posicionados quem vem depois pinta por cima, e o link vem primeiro no HTML —
+então o × precisa de `relative`, senão o clique nele abre o item **em
+silêncio**. O teste que guarda isso fazia:
+
+```ts
+expect(html).toContain('class="relative"');
+```
+
+Em 4 de dezembro de 2026 o embrulho do × ganhou `grid` ao lado, para colar o
+botão na quina do cartão. O atributo passou a ser `class="relative grid"`, e o
+teste reprovou — **com o comportamento intacto**: o `relative` estava lá, o
+clique no × continuava dispensando, e nada na tela havia mudado para pior.
+
+*Como resolvi:* o teste procura o elemento que envolve o `<button>` e confere
+`relative` **na lista de classes** dele. A barreira continua inteira; o que
+saiu foi a exigência de que aquele elemento tenha exatamente uma classe.
+
+**Regra:** teste de estrutura afirma **a propriedade**, nunca a lista de
+classes de um elemento. `class="x"` exato transforma qualquer acréscimo de
+estilo em teste vermelho, e teste que reprova sem defeito nenhum é teste que a
+próxima pessoa aprende a desligar — foi o que quase aconteceu aqui, porque a
+primeira coisa que me passou pela cabeça foi tirar o `grid`.
+
+🔒 **Barrado** — a asserção nova, em `design/components/components.test.tsx`.
+
+### A varredura de pixel pegou o comentário que a explicava
+
+`design/tokens.test.ts` varre `design/` e reprova valor arbitrário em px numa
+classe do Tailwind. O modelo de 4 de dezembro pedia o glifo do botão de entrar
+a 13 px, que é valor arbitrário — então a saída foi `1em`, já que a cápsula é
+`text-label` e `1em` ali **é** 13 px.
+
+E eu escrevi, no comentário que explica a troca, a classe proibida por extenso
+para dizer "não use isto". A varredura lê o arquivo inteiro: ela achou a classe
+dentro do comentário e reprovou. A correção certa é fácil — descrever a classe
+em palavras em vez de escrevê-la —, mas o caminho até ela não é óbvio, porque a
+mensagem do teste aponta o arquivo e a classe, e a classe está num comentário
+dez linhas acima daquela que o código usa.
+
+**Regra:** varredura por texto não distingue código de comentário, e isso vale
+nos dois sentidos. Nunca escreva o padrão proibido dentro do arquivo varrido,
+nem para documentá-lo; e ao ler o relatório de uma varredura, confira **em que
+linha** o padrão está antes de mexer no código.
+
+🔒 **Barrado** — o próprio teste, que reprova o comentário como reprovaria a
+classe. O comentário no arquivo agora diz que foi assim que a primeira versão
+dele reprovou.
+
 ---
 
 ## 3. Português e produto
@@ -3678,8 +3729,10 @@ comparadas entre si, a caixa própria de toda âncora de menu — medida na
 tela e varrida no código —, o endereço do cartão de destaque, medido no
 `href` antes do clique, o espaço reservado da coluna, que não afirma o que
 ainda não sabe, a porta de toda tela nova — uma jornada que começa onde a
-pessoa começa, não num `page.goto` —, e o slug de conversa de encontro, que
-estoura se chegar à função de endereço de tópico.
+pessoa começa, não num `page.goto` —, o slug de conversa de encontro, que
+estoura se chegar à função de endereço de tópico, e o `relative` do controle
+sob o link esticado, conferido **na lista de classes** e não na string
+inteira.
 
 O resto é 👁 — protegido só por esta página. **Cada um desses é uma dívida**, e
 a pergunta a fazer em cada revisão é: dá para virar teste?
