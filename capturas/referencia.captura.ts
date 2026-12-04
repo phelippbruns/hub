@@ -174,7 +174,7 @@ async function capturar(page: Page, id: string, ancora: () => Promise<void>) {
    * Uma âncora que não casa dá um tempo esgotado e nada mais: dá para saber
    * que a tela não era a esperada, e não dá para saber o que ela era. Isto
    * custou três rodadas de dois minutos adivinhando rótulo — "Hot Topic" que
-   * na tela é "DESTAQUE DO DIA", "Nome da comunidade" que é só "Nome". Um
+   * na tela é "EM DESTAQUE", "Nome da comunidade" que é só "Nome". Um
    * retrato da falha responde na primeira.
    */
   try {
@@ -386,9 +386,13 @@ test.describe.serial("páginas de referência", () => {
 
     await capturar(c, "inicio-vazio", async () => {
       await c.goto("/inicio");
-      // Texto exato, e nao alternancia: `Explorar comunidades` casa o titulo
-      // **e** o botao, e o modo estrito do Playwright reprova em dois.
-      await expect(c.getByText("Suas comunidades aparecem aqui")).toBeVisible();
+      /*
+        O texto mudou com o feed (3 de dezembro de 2026): era "Suas
+        comunidades aparecem aqui" e virou uma de **duas** frases, conforme a
+        pessoa já tenha comunidade ou não. Aqui ela não tem, então é a da
+        instrucao.
+      */
+      await expect(c.getByText("Seu Início ainda está vazio.")).toBeVisible();
     });
 
     await capturar(c, "notificacoes-vazia", async () => {
@@ -479,8 +483,8 @@ test.describe.serial("páginas de referência", () => {
     // ------------------------------------------------------------- início
     await capturar(a, "inicio-cheio", async () => {
       await a.goto("/inicio");
-      // "DESTAQUE DO DIA" é o rótulo na tela; "Hot Topic" é só nome interno.
-      await expect(a.locator("article", { hasText: "DESTAQUE DO DIA" }).first()).toBeVisible({
+      // "EM DESTAQUE" é o rótulo na tela; "Hot Topic" é só nome interno.
+      await expect(a.locator("article", { hasText: "EM DESTAQUE" }).first()).toBeVisible({
         timeout: 20_000,
       });
     });
@@ -541,7 +545,7 @@ test.describe.serial("páginas de referência", () => {
     // -------------------------------------------------------- comunidade
     await capturar(a, "comunidade-cheia", async () => {
       await a.goto(`/c/${slug}`);
-      await expect(a.locator("article", { hasText: "DESTAQUE DO DIA" })).toBeVisible({
+      await expect(a.locator("article", { hasText: "EM DESTAQUE" })).toBeVisible({
         timeout: 20_000,
       });
     });

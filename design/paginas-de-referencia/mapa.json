@@ -1,6 +1,6 @@
 {
-  "geradoEm": "2026-11-30",
-  "commit": "ce9a183",
+  "geradoEm": "2026-12-04",
+  "commit": "7405dba",
   "ressalva": "Cada tela lista os componentes **no caminho da rota**, não os visíveis naquele estado: um ramo condicional pode não estar na tela capturada. Para mexer em algo, a lista é suficiente; para afirmar que algo aparece, confira o retrato.",
   "telas": [
     {
@@ -343,11 +343,13 @@
         "features/comunidades/formulario-nova.tsx",
         "features/descoberta/actions.ts",
         "features/descoberta/linhas.tsx",
+        "features/inicio/feed.tsx",
+        "features/inicio/filtros.tsx",
+        "features/inicio/shared.ts",
         "features/topicos/actions.ts",
         "features/topicos/formulario-novo.tsx"
       ],
       "componentes": [
-        "ActivityRow",
         "AjusteDeImagem",
         "AppShell",
         "Avatar",
@@ -357,6 +359,9 @@
         "BottomSheet",
         "Button",
         "CampoDeBusca",
+        "CartaoDoFeed",
+        "Chip",
+        "CommunityChip",
         "CommunityCover",
         "ContentColumn",
         "ControleDeslizante",
@@ -367,7 +372,6 @@
         "ErrorState",
         "EscolherGif",
         "FollowButton",
-        "HomeRow",
         "HotTopicCard",
         "Input",
         "Janela",
@@ -385,7 +389,6 @@
         "Select",
         "Skeleton",
         "SuccessMessage",
-        "SuggestionRow",
         "TextField",
         "TopicName"
       ]
@@ -414,11 +417,13 @@
         "features/comunidades/formulario-nova.tsx",
         "features/descoberta/actions.ts",
         "features/descoberta/linhas.tsx",
+        "features/inicio/feed.tsx",
+        "features/inicio/filtros.tsx",
+        "features/inicio/shared.ts",
         "features/topicos/actions.ts",
         "features/topicos/formulario-novo.tsx"
       ],
       "componentes": [
-        "ActivityRow",
         "AjusteDeImagem",
         "AppShell",
         "Avatar",
@@ -428,6 +433,9 @@
         "BottomSheet",
         "Button",
         "CampoDeBusca",
+        "CartaoDoFeed",
+        "Chip",
+        "CommunityChip",
         "CommunityCover",
         "ContentColumn",
         "ControleDeslizante",
@@ -438,7 +446,6 @@
         "ErrorState",
         "EscolherGif",
         "FollowButton",
-        "HomeRow",
         "HotTopicCard",
         "Input",
         "Janela",
@@ -456,7 +463,6 @@
         "Select",
         "Skeleton",
         "SuccessMessage",
-        "SuggestionRow",
         "TextField",
         "TopicName"
       ]
@@ -2808,7 +2814,6 @@
         "features/perfil/fundos.ts"
       ],
       "componentes": [
-        "ActivityRow",
         "AjusteDeImagem",
         "AlcaDoPainel",
         "AnswerCard",
@@ -2818,6 +2823,7 @@
         "BottomSheet",
         "Button",
         "CampoDeBusca",
+        "CartaoDoFeed",
         "Checkbox",
         "Chip",
         "CodeInput",
@@ -2834,7 +2840,6 @@
         "ErrorState",
         "FollowButton",
         "HandleLink",
-        "HomeRow",
         "HotTopicCard",
         "Input",
         "Janela",
@@ -2860,7 +2865,6 @@
         "StarButton",
         "Steps",
         "SuccessMessage",
-        "SuggestionRow",
         "Switch",
         "SwitchRow",
         "Tabs",
@@ -2873,14 +2877,6 @@
     }
   ],
   "componentes": {
-    "ActivityRow": {
-      "arquivo": "design/components/home-rows.tsx",
-      "telas": [
-        "inicio-vazio",
-        "inicio-cheio",
-        "design-galeria"
-      ]
-    },
     "AjusteDeImagem": {
       "arquivo": "design/components/ajuste-de-imagem.tsx",
       "telas": [
@@ -3218,6 +3214,14 @@
         "design-galeria"
       ]
     },
+    "CartaoDoFeed": {
+      "arquivo": "design/components/cartao-do-feed.tsx",
+      "telas": [
+        "inicio-vazio",
+        "inicio-cheio",
+        "design-galeria"
+      ]
+    },
     "Checkbox": {
       "arquivo": "design/components/checkbox.tsx",
       "telas": [
@@ -3231,6 +3235,8 @@
       "telas": [
         "boas-vindas-primeiro-card",
         "boas-vindas-comunidades",
+        "inicio-vazio",
+        "inicio-cheio",
         "comunidade-vazia",
         "comunidade-cheia",
         "comunidade-enquetes",
@@ -3255,6 +3261,8 @@
     "CommunityChip": {
       "arquivo": "design/components/community-chip.tsx",
       "telas": [
+        "inicio-vazio",
+        "inicio-cheio",
         "comunidade-vazia",
         "comunidade-cheia",
         "comunidade-enquetes",
@@ -3685,14 +3693,6 @@
         "convite-comunidade",
         "moderar-denuncias",
         "moderar-membros",
-        "design-galeria"
-      ]
-    },
-    "HomeRow": {
-      "arquivo": "design/components/home-rows.tsx",
-      "telas": [
-        "inicio-vazio",
-        "inicio-cheio",
         "design-galeria"
       ]
     },
@@ -4363,14 +4363,6 @@
         "notificacoes-vazia",
         "notificacoes-cheia",
         "configuracoes",
-        "design-galeria"
-      ]
-    },
-    "SuggestionRow": {
-      "arquivo": "design/components/home-rows.tsx",
-      "telas": [
-        "inicio-vazio",
-        "inicio-cheio",
         "design-galeria"
       ]
     },
