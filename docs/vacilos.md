@@ -1188,3 +1188,56 @@ diff, não aparece no teste e só aparece na fatura.
 **Estado:** 📌 Fixado. A separação dos dois relógios está na RN09, no
 `CLAUDE.md`, no comentário das duas funções no banco e num teste que mede a
 duração de cada uma.
+
+---
+
+## 25. O Início virou feed, e o Princípio 1 teve de ceder
+
+### "O conteúdo de pessoas não define o Início" — até definir
+
+Em 3 de dezembro de 2026 o PO pediu o Início como **feed cronológico**, com
+tópicos, encontros e **posts de blog de quem a pessoa segue**, um item por
+objeto. Era quatro seções com teto desde a F11.
+
+Eu levantei o conflito antes de implementar, e ele decidiu: **faz como o
+protótipo.** Então o post ficou.
+
+*O que isso custou:* dois princípios reescritos, a RN19 inteira, e a linha de
+"fora do escopo" que dizia, desde o começo do projeto, que o Hub **não** teria
+feed de publicações de pessoas seguidas. Em código foi mais barato do que em
+documento.
+
+*Por que não apareceu antes:* o Princípio 1 — "comunidades são o centro, o
+conteúdo de pessoas não define o Início" — nasceu contra um inimigo concreto:
+a rede onde a pessoa com mais seguidores ocupa a tela de todo mundo. Post de
+blog no Hub não é isso: ele é de quem **você** escolheu seguir, não de quem
+tem mais audiência, e o blog existe dentro do perfil desde a F22. O princípio
+proibia uma categoria para impedir um comportamento, e a categoria entrou sem
+o comportamento vir junto.
+
+Isso só fica visível quando alguém pede a categoria. Até lá, o princípio
+parece uma regra sobre conteúdo, e ele é uma regra sobre **poder na tela**.
+
+*Como ficou:* o Princípio 1 deixou de proibir conteúdo de pessoas e passou a
+dizer de onde o Hub parte. O Princípio 4 deixou de dizer "organizado pelas
+comunidades" e passou a dizer "ordenado pelo tempo" — com a conta ao lado:
+três das seis fontes do feed são tópico, uma é post.
+
+**O que segura o princípio de virar frase vazia** são quatro coisas, e elas
+são a verdadeira linha entre isto e uma rede de performance:
+
+1. teto de **40 itens**;
+2. janela de no máximo **30 dias**;
+3. **nenhuma paginação** — não há "carregar mais";
+4. **nenhuma recomendação antes do fim** do feed.
+
+Se qualquer uma cair, o Hub tem um feed social e o Princípio 3 é decoração.
+As quatro têm jornada medindo.
+
+**Regra:** princípio que proíbe uma **categoria** merece a pergunta "qual
+comportamento isso existia para impedir?" antes de ser invocado contra um
+pedido. Se o comportamento não vem com a categoria, o princípio está mal
+escrito — e reescrevê-lo é mais honesto do que vetar o pedido citando-o.
+
+**Estado:** 📌 Fixado. Os dois princípios reescritos, a RN19 nova, e as quatro
+travas do fim da lista com jornada cada.

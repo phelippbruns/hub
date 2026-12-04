@@ -512,6 +512,41 @@ pendências para de ser lida.
 
 ---
 
+### 4.15 O Destaque global, que ficou para pedido próprio
+
+**Decisão do PO em 3 de dezembro de 2026**, no plano do Início como feed: o
+Destaque global entra depois, sozinho. O Início novo saiu completo sem ele —
+as Recomendações do Hub mostram a lista de comunidades, que já existia.
+
+O que ele exige, e por que é a peça mais caro do pedido original:
+
+- **tabela nova.** `hot_topics` tem chave `(community_id, cycle_start)`, e um
+  vencedor global não tem comunidade. Não há campo "global" para reaproveitar;
+- **eleição entre comunidades.** `hub_virar_ciclo` faz `DISTINCT ON
+  (community_id)` — ela elege um por comunidade e nunca comparou comunidades
+  entre si;
+- **"uma comunidade não pode vencer dois dias seguidos"**, que é uma regra
+  nova: a RN10 fala de **tópico** e de **ciclo**, não de comunidade e de dia;
+- **o filtro de denúncia aberta**, que a eleição de hoje **não** faz. E aqui o
+  risco muda de tamanho: o destaque de uma comunidade alcança os membros dela,
+  o global alcança o Hub inteiro. É a única tela do Hub que mostra a mesma
+  coisa para todo mundo.
+
+O cartão já existe (`HotTopicCard` com o botão de entrar como `action`), e o
+visual dele é o mesmo do destaque da janela, com o rótulo "DESTAQUE GLOBAL".
+
+### 4.16 O divisor do Início desaparece ao recarregar — **e tem conserto decidido**
+
+Levantado em 3 de dezembro de 2026, e o PO decidiu o conserto no mesmo dia: a
+marca de visita passa a ser **uma por dia**, no primeiro acesso. Entra com a
+F25, a fila do Início.
+
+O que acontece hoje: a página lê a última visita e grava a de agora, a cada
+carregamento. Então recarregar o Início apaga o divisor "Mais cedo nesta
+semana", porque depois de recarregar nada é novo. É a leitura literal da RN19
+e é incômodo no uso — o Início é a tela onde se cai ao voltar de qualquer
+lugar, e cada volta apaga a marca de onde a pessoa parou.
+
 ## 5. Fila de features
 
 Feito: **F00 a F16**, contando a F12.1. Faltam 5 — e o Web Push, que saiu da
