@@ -217,6 +217,53 @@ test.describe("com conteúdo", () => {
     */
     if (opcoes.comDestaque !== false) {
       await consultar(`SELECT hub_virar_ciclo(hub_ciclo_anterior(now()))`);
+
+      /*
+        **E a janela seguinte também.**
+
+        Com o ciclo de 4 horas a borda passa seis vezes por dia, e a suíte
+        leva 27 minutos: montar o cenário sob uma janela e afirmar sob a
+        próxima deixou de ser raro. A CI pegou às 03h59 de Brasília — o
+        destaque estava gravado para a janela das 00h e a tela procurava a
+        das 04h.
+
+        Com o ciclo diário isso podia acontecer uma vez por dia. Com 4 horas,
+        seis. Por isso a correção não é rodar de novo: é eleger as duas
+        janelas, para o destaque existir de qualquer lado da borda.
+
+        A segunda leva é datada **dentro da janela atual, no passado** — e
+        não em now(). Em now() ela viraria a última contribuição do tópico e
+        roubaria o fragmento do cartão de quem o teste acabou de escrever;
+        três jornadas reprovaram assim antes desta linha existir.
+      */
+      await consultar(`
+        WITH alvo AS (
+          SELECT id FROM topics WHERE slug = 'assunto-do-inicio'
+           ORDER BY created_at DESC LIMIT 1
+        ), gente AS (SELECT id FROM profiles WHERE deleted_at IS NULL LIMIT 3)
+        INSERT INTO answers (id, topic_id, author_id, text, created_at)
+        SELECT gen_random_uuid(), alvo.id, gente.id, 'contribuicao da janela', greatest(hub_ciclo_atual(now()), now() - interval '1 minute')
+          FROM alvo, gente`);
+      await consultar(`SELECT hub_virar_ciclo(hub_ciclo_atual(now()))`);
+
+      /*
+        **A barreira que torna a correção verificável.**
+
+        Sem ela eu estaria só rodando de novo e torcendo para a borda não
+        passar — e uma rodada verde não provaria nada, porque a falha só
+        aparece em seis minutos de cada 24 horas. O que prova é a tabela ter
+        destaque para a janela atual **e** para a seguinte.
+      */
+      const janelas = await consultar<{ janelas: string }>(`
+        SELECT count(*)::text AS janelas FROM hot_topics
+         WHERE cycle_start IN (
+           hub_ciclo_atual(now()),
+           hub_ciclo_atual(now()) + hub_ciclo_duracao()
+         )`);
+      expect(
+        Number(janelas[0]?.janelas ?? 0),
+        "o destaque não cobre as duas janelas: a borda vai derrubar esta jornada",
+      ).toBeGreaterThanOrEqual(2);
     }
 
     /*
