@@ -172,6 +172,20 @@ export async function leaveCommunity(
     });
 
     /*
+     * **Sair para de seguir.** Decisão do PO em 4 de dezembro de 2026.
+     *
+     * Participação e acompanhamento eram independentes, e a consequência não
+     * aparecia na tela da comunidade: aparecia no Início. Quem saía continuava
+     * recebendo até 3 tópicos por janela daquela comunidade, para sempre, sem
+     * nenhum lugar onde desligar isso — a tela de onde se tira o seguir é a da
+     * comunidade de que a pessoa acabou de sair.
+     *
+     * `deleteMany` e não `delete`: quem nunca seguiu também sai daqui, e
+     * `delete` estouraria por não achar a linha.
+     */
+    await tx.follow.deleteMany({ where: { followerId: me, communityId } });
+
+    /*
      * RN35. A contagem é feita **dentro da transação e depois do delete**:
      * a coluna `members_count` é mantida por gatilho e pode não ter sido
      * atualizada ainda nesta visão, e duas pessoas saindo ao mesmo tempo

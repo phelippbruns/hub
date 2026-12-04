@@ -24,6 +24,7 @@ import {
 } from "./moderacao";
 import { createAnswer, createTopic, topicoPorEndereco } from "./topics";
 import { joinCommunity } from "./communities";
+import { followCommunity } from "./follows";
 import { viewerFor } from "./viewer";
 import { getProfileByAuthId } from "./profiles";
 
@@ -271,6 +272,25 @@ describe("remover e banir membro", () => {
     await expect(
       createAnswer(viewerFor(rafa.id), { topicId: topico.id, text: "ainda aqui?", media: null }),
     ).rejects.toThrow();
+  });
+
+  // Dois testes, e não um laço: `cenario()` usa @ fixo, e dois cenários no
+  // mesmo teste colidiriam no índice único do handle.
+  it.each([false, true])("removido (banido: %s) para de seguir a comunidade", async (banir) => {
+    /*
+     * A mesma decisão de "sair para de seguir", pelo lado da moderação — e
+     * aqui ela pesa mais: sem isso, quem foi expulso continuaria recebendo os
+     * tópicos daquela comunidade no Início, e a única tela onde se desliga o
+     * seguir é a da comunidade de que ela foi expulsa.
+     */
+    const { lia, rafa, comunidade } = await cenario();
+    await followCommunity(viewerFor(rafa.id), comunidade.id);
+
+    await removerMembro(viewerFor(lia.id), comunidade.id, rafa.id, banir);
+
+    expect(
+      await db.follow.count({ where: { followerId: rafa.id, communityId: comunidade.id } }),
+    ).toBe(0);
   });
 
   it("quem criou a comunidade não é removido", async () => {

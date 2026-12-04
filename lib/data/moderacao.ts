@@ -507,6 +507,14 @@ export async function removerMembro(
     throw new ForbiddenError("Para sair da comunidade, use a tela dela");
   }
 
+  /*
+   * Em qualquer um dos dois caminhos, **quem deixa de participar deixa de
+   * seguir** (decisão do PO em 4 de dezembro de 2026, a mesma de sair pela
+   * tela da comunidade). Aqui ela não é só coerência: sem ela, a pessoa
+   * banida continuaria recebendo os tópicos daquela comunidade no Início
+   * dela, e sem nenhuma tela onde desligar — a comunidade de que ela foi
+   * expulsa.
+   */
   if (banir) {
     // Banido continua como linha, com a data: é o que impede a volta. Como
     // a linha fica, o gatilho `memberships_count_sync` não vê saída nenhuma
@@ -520,12 +528,16 @@ export async function removerMembro(
         where: { id: communityId },
         data: { membersCount: { decrement: 1 } },
       });
+      await tx.follow.deleteMany({ where: { followerId: profileId, communityId } });
     });
   } else {
     // Aqui, não: apagar a linha dispara o gatilho, e descontar também
     // tiraria duas pessoas da conta a cada remoção.
-    await prisma.membership.delete({
-      where: { communityId_profileId: { communityId, profileId } },
+    await prisma.$transaction(async (tx) => {
+      await tx.membership.delete({
+        where: { communityId_profileId: { communityId, profileId } },
+      });
+      await tx.follow.deleteMany({ where: { followerId: profileId, communityId } });
     });
   }
 

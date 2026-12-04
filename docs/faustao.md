@@ -1236,6 +1236,38 @@ subir acima do que a plataforma aceita receber.
 
 ## 4. Ambiente e operação
 
+### Nove testes vermelhos que eram a máquina, não o código
+
+**4 de dezembro de 2026.** `npm run verificar` reprovou com 9 testes em 4
+arquivos, depois de uma rodada verde uma hora antes com as mesmas mudanças
+no lugar. A tentação era óbvia: as mudanças da hora anterior quebraram
+alguma coisa.
+
+*O que a medida disse:* **nenhuma das 9 era asserção.** Oito eram tempo
+esgotado, e a nona — `expected '/v1/gifs/search' to contain '/trending'` —
+era o pedido vazado do teste anterior, que havia estourado o tempo no meio
+do voo. O número que fechou o caso estava no próprio relatório do Vitest:
+os 42 trabalhadores levaram **8,12 s cada** para subir, contra **311 ms** na
+rodada verde. O `eslint`, que leva dois minutos, levou vinte. Carga da
+máquina: **82**, com 707 mil páginas trocadas para o disco, numa máquina de
+8 GB com o Chrome em 180% de CPU somando três processos.
+
+*Como confirmei, em vez de deduzir:* desliguei o Supabase local (750 MB),
+esperei a carga cair, e rodei os mesmos arquivos de novo. Sobrou um. Rodei
+esse **sozinho**: passou em 5,16 s. Depois a suíte inteira: 2449 verdes em
+7,46 s, trabalhadores em 226 ms.
+
+*A armadilha que fica:* o teste `uma foto de 4 MB vira menos de 1% dela como
+foto de perfil` tem teto de **5 segundos** e gasta **5,16 s** em condições
+boas. Ele passa por pouco, e fica vermelho em qualquer rodada disputada —
+inclusive na CI. Está 👁, sem barreira.
+
+**Regra:** antes de procurar a causa de uma suíte vermelha, **separe
+asserção de tempo esgotado**. Se não há nenhuma asserção falhando, a
+suspeita número um é a máquina, e o jeito de confirmar é rodar o arquivo
+sozinho — não ler o diff procurando o que mudou. Ler o diff sempre acha algo
+plausível, e aí a causa inventada entra no lugar da medida.
+
 ### "Funciona na minha máquina" com IPv6
 
 Configurei `DIRECT_URL` com a conexão direta do Supabase. Funcionava aqui e

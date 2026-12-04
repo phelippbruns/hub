@@ -1241,3 +1241,42 @@ escrito — e reescrevê-lo é mais honesto do que vetar o pedido citando-o.
 
 **Estado:** 📌 Fixado. Os dois princípios reescritos, a RN19 nova, e as quatro
 travas do fim da lista com jornada cada.
+
+---
+
+## 26. Sair da comunidade não parava de segui-la, e a conta só aparecia no Início
+
+**4 de dezembro de 2026.** O PO abriu o Início em produção e viu a tela
+vazia. Ao destrinchar por quê, apareceu uma pergunta que estava em aberto
+desde a F25 e que eu tinha deixado com ele: *sair de uma comunidade deveria
+parar de segui-la?* Ele decidiu: **sim.**
+
+*O que estava acontecendo:* participar e seguir são duas linhas diferentes no
+banco — `memberships` e `follows`. Sair apagava a primeira e deixava a
+segunda. Ninguém reclamava, porque **na tela da comunidade nada mudava**: a
+pessoa saía, o botão virava "Participar", e pronto.
+
+*Onde a conta chegava:* no Início. O feed traz até 3 tópicos por janela de
+cada comunidade **seguida** (RN19), e o seguir sobrevivente continuava
+trazendo os de uma comunidade de que a pessoa tinha saído. Para sempre, e sem
+lugar onde desligar — a tela de onde se tira o seguir é a da comunidade de
+que ela acabou de sair.
+
+*Por que não apareceu antes:* porque até a F24 o Início mostrava comunidades
+em seções com teto, e um seguir a mais se perdia no meio. O feed cronológico
+é que transformou "seguir" numa **cota de tela**: três cartões por janela,
+tomados de quem não deveria estar lá.
+
+*O que mais veio junto:* a mesma falta valia para quem a moderação **remove
+ou bane** — e ali ela pesa mais, porque quem foi expulso continuava
+recebendo os tópicos daquela comunidade. Os dois caminhos passaram a apagar
+o seguir, na mesma transação da saída.
+
+**Regra:** quando duas tabelas representam dois lados de um mesmo vínculo,
+pergunte onde a divergência entre elas **aparece** — e aceite que a resposta
+pode ser uma tela que ainda não existe. Esta ficou invisível por meses e
+nasceu visível no dia em que o Início virou feed.
+
+**Estado:** 📌 Fixado. `leaveCommunity` e `removerMembro` apagam o seguir na
+mesma transação, com três testes de banco — sair, sair sem nunca ter seguido,
+e os dois caminhos da moderação.

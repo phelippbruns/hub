@@ -64,6 +64,25 @@ Ligado a isto: **quem modera as comunidades da plataforma.** Hoje a resposta é
 "a conta do Phelipp", o que é um remendo — toda denúncia nas 19 cai no seu
 colo. Precisa virar um papel de equipe.
 
+### 1.3.1 Produção está vazia de conteúdo, e isso parece defeito do Início
+
+Medido em 4 de dezembro de 2026: as 19 comunidades existem, a Música
+Eletrônica tem 4 membros e **o Hub inteiro tem zero tópicos**. Como o Início é
+um feed do que as pessoas que você segue fizeram, ele mostra "Semana quieta
+nas suas comunidades" — a tela certa, sem nada para mostrar. Foi assim que o
+PO abriu o Início novo e viu uma tela em branco.
+
+`npm run conteudo:demo -- --remoto --para <@>` resolve para conferir: cria uma
+conta de teste que escreve nas comunidades que esse `@` já tem, e passa a se
+seguir com ele. A conta não entra no Hub e sai com `--remover`.
+
+**Mas isso é andaime, não lançamento.** Hub que abre vazio é Hub que a
+primeira pessoa abandona na primeira tela — e a conta de teste não resolve
+isso, porque conteúdo de mentira some no dia em que gente de verdade chega. O
+que falta decidir é **como as primeiras conversas nascem**: se é a equipe
+escrevendo, se é um grupo convidado antes da abertura, ou se o Hub abre só
+quando houver gente suficiente para a tela se sustentar sozinha.
+
 ### 1.4 O corte de membros está desligado
 
 A RN05 diz que comunidade com menos de 20 membros não aparece em Explorar nem
@@ -535,17 +554,17 @@ O que ele exige, e por que é a peça mais caro do pedido original:
 O cartão já existe (`HotTopicCard` com o botão de entrar como `action`), e o
 visual dele é o mesmo do destaque da janela, com o rótulo "DESTAQUE GLOBAL".
 
-### 4.16 O divisor do Início desaparece ao recarregar — **e tem conserto decidido**
+### 4.16 O divisor do Início — **resolvido na F25**
 
-Levantado em 3 de dezembro de 2026, e o PO decidiu o conserto no mesmo dia: a
-marca de visita passa a ser **uma por dia**, no primeiro acesso. Entra com a
-F25, a fila do Início.
+Levantado em 3 de dezembro de 2026 e fechado em 4 de dezembro, com a fila do
+Início. A marca de visita (`profiles.inicio_visto_em`) passou a ser gravada
+**uma vez por dia**, no primeiro acesso, e não a cada carregamento — antes,
+recarregar o Início apagava o divisor "Mais cedo nesta semana", porque depois
+de recarregar nada era novo.
 
-O que acontece hoje: a página lê a última visita e grava a de agora, a cada
-carregamento. Então recarregar o Início apaga o divisor "Mais cedo nesta
-semana", porque depois de recarregar nada é novo. É a leitura literal da RN19
-e é incômodo no uso — o Início é a tela onde se cai ao voltar de qualquer
-lugar, e cada volta apaga a marca de onde a pessoa parou.
+Fica registrado o que **não** mudou junto, porque a confusão é fácil: a tela
+continua dinâmica. A marca posiciona o divisor e **não** decide o que a
+consulta busca; conteúdo novo aparece a cada carregamento, como sempre.
 
 ## 5. Fila de features
 
