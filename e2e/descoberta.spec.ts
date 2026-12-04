@@ -224,14 +224,20 @@ test.describe("clicar na comunidade abre a comunidade", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   });
 
-  test("no Início, a comunidade de Novas no Hub abre", async ({ page }) => {
+  test("no Início, a comunidade recomendada abre", async ({ page }) => {
     await entrarNoApp(page, "clicainicio");
     await page.goto("/inicio");
-    await expect(page.getByRole("heading", { name: "Hoje" })).toBeVisible();
+    /*
+      O título é "Início" desde o feed (3 de dezembro de 2026) — era "Hoje",
+      que vinha do protótipo. E a seção "Novas no Hub" virou "Recomendações do
+      Hub", que é o que ela sempre foi: a única janela para fora do que a
+      pessoa segue.
+    */
+    await expect(page.getByRole("heading", { name: "Início", level: 1 })).toBeVisible();
 
-    const secao = page.getByRole("heading", { name: "Novas no Hub" });
+    const secao = page.getByRole("heading", { name: "Recomendações do Hub" });
     if ((await secao.count()) === 0) {
-      // Sem comunidade nova no Hub, não há o que clicar — e a seção some.
+      // Sem comunidade para recomendar, não há o que clicar — e a seção some.
       test.skip();
       return;
     }
