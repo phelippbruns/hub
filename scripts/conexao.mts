@@ -13,7 +13,15 @@
  */
 import { createInterface } from "node:readline";
 
-const PLACEHOLDER = /\[YOUR-PASSWORD\]|\[SUA-SENHA\]/i;
+/*
+ * O Supabase **troca o nome do espaço reservado** sem avisar: era
+ * `[YOUR-PASSWORD]` e hoje a aba Session pooler mostra
+ * `[YOUR-DATABASE-PASSWORD]`. Casar o nome exato fazia o script recusar uma
+ * linha correta, e a recusa chegava ao PO como erro do zsh — porque, depois
+ * da saída, o que ele colava caía no prompt do terminal, onde `[` é curinga.
+ * Por isso o padrão aceita qualquer coisa entre colchetes que fale de senha.
+ */
+const PLACEHOLDER = /\[[A-Z-]*(?:PASSWORD|SENHA)[A-Z-]*\]/i;
 
 type ReadlineInterno = { _writeToOutput: (texto: string) => void };
 
@@ -70,8 +78,8 @@ export function encerrar(codigo = 0): never {
 
 export const INSTRUCOES = `
 No Supabase: botão Connect no topo, aba "Session pooler", e copie a linha que
-termina em :5432/postgres — com o [YOUR-PASSWORD] ainda no meio, sem trocar
-nada.
+termina em :5432/postgres — com o [YOUR-DATABASE-PASSWORD] ainda no meio,
+sem trocar nada.
 
 Use o pooler de sessão, não a conexão direta \`db.PROJETO.supabase.co\`: a
 direta só responde em IPv6, e vários ambientes são IPv4.
@@ -89,7 +97,7 @@ export async function pedirConexao(): Promise<{ url: string; host: string }> {
   }
   if (!PLACEHOLDER.test(modelo)) {
     console.error(
-      "\nNão encontrei [YOUR-PASSWORD] na conexão.\n" +
+      "\nNão encontrei o espaço da senha na conexão.\n" +
         "Cole a linha como o Supabase mostra, sem substituir a senha —\n" +
         "o script faz a substituição com a codificação certa.",
     );
