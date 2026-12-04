@@ -54,6 +54,18 @@ describe("tabela de cor do design system", () => {
     },
   );
 
+  /*
+   * Piso de 3:1, e **nenhum teto**: ao contrário de `texto-grande`, aqui
+   * passar no AA de texto não é defeito nenhum. Um ícone que contrasta como
+   * texto só se vê melhor; o que a tabela promete é o piso.
+   */
+  it.each(pairs.filter((p) => p.usage === "sinal-grafico"))(
+    "$foreground sobre $background se vê como componente gráfico (1.4.11)",
+    (pair) => {
+      expect(ratioFor(pair)).toBeGreaterThanOrEqual(AA_TEXTO_GRANDE);
+    },
+  );
+
   it.each(pairs.filter((p) => p.usage === "nao-e-sinal-unico"))(
     "$foreground sobre $background não carrega estado sozinho no claro",
     (pair) => {
@@ -186,13 +198,14 @@ describe("as cores de fundo do perfil aguentam o texto do perfil", () => {
   /*
    * **E a troca vale só no claro.**
    *
-   * No escuro ela inverte: `surfacePage` recua para #0E0C18 e `fundoBranco`
+   * No escuro ela inverte: `surfacePage` recua para #14111F e `fundoBranco`
    * para #101012, que são 1,02:1 — o cartão ficaria um fio mais escuro que a
    * página e a lista de posts viraria texto corrido. O `paper` escuro dá
-   * 1,08:1 ali, a mesma separação sutil que ele tem nos outros sete fundos.
+   * 1,12:1 ali, a mesma separação sutil que ele tem nos outros sete fundos.
    *
-   * Medido em 30 de novembro de 2026, e é o motivo de a tela trocar de
-   * cartão só quando o tema é claro.
+   * Medido em 30 de novembro de 2026 e remedido em 4 de dezembro, quando o
+   * escuro subiu um degrau. É o motivo de a tela trocar de cartão só quando o
+   * tema é claro.
    */
   it("no escuro a troca se inverte: ali o cartão é paper nos oito fundos", () => {
     const paperEscuro = colorDark.paper!;
@@ -273,6 +286,19 @@ describe("tema escuro", () => {
       "$foreground sobre $background continua separação sutil",
       (pair) => {
         expect(ratioNoEscuro(pair)).toBeLessThan(AA_TEXTO_GRANDE);
+      },
+    );
+
+    /*
+     * O piso do glifo viaja, e é aqui que ele tem chance de cair: no escuro
+     * `lavenderStrong` e `lavenderSoft` são a mesma lavanda do claro trocada
+     * de lado, e uma paleta escura que aproximasse os dois apagaria a
+     * pastilha do tipo sem apagar texto nenhum — ninguém reclamaria.
+     */
+    it.each(pairs.filter((p) => p.usage === "sinal-grafico"))(
+      "$foreground sobre $background continua se vendo no escuro",
+      (pair) => {
+        expect(ratioNoEscuro(pair)).toBeGreaterThanOrEqual(AA_TEXTO_GRANDE);
       },
     );
   });

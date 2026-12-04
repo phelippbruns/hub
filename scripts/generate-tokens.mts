@@ -567,7 +567,7 @@ const GRUPOS_DE_MEDIDA: { nome: string; escala: number; nota?: string; medidas: 
     nome: "Marca",
     escala: 1,
     nota: "A chave, a cerquilha e o asterisco, e a palavra “hub” ao lado da marca.",
-    medidas: ["palavraNav", "mark", "markNav", "markCover", "markLg"],
+    medidas: ["palavraNav", "chipFeed", "mark", "markNav", "markCover", "markLg"],
   },
   {
     nome: "Controle",

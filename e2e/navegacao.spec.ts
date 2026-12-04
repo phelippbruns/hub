@@ -223,9 +223,9 @@ test.describe("a barra recolhe e expande", () => {
     return Math.round(caixa!.x + caixa!.width / 2);
   }
 
-  test("84 px recolhida, 232 px com o mouse em cima", async ({ page }) => {
+  test("68 px recolhida, 232 px com o mouse em cima", async ({ page }) => {
     await entrarNoApp(page, "largura");
-    expect(await largura(page)).toBe(84);
+    expect(await largura(page)).toBe(68);
 
     await page.getByRole("navigation", { name: "Navegação principal" }).hover();
     await expect.poll(() => largura(page)).toBe(232);
@@ -246,7 +246,7 @@ test.describe("a barra recolhe e expande", () => {
 
   test("o teclado abre a barra, sem mouse nenhum", async ({ page }) => {
     await entrarNoApp(page, "teclado");
-    expect(await largura(page)).toBe(84);
+    expect(await largura(page)).toBe(68);
 
     // Quem navega por Tab não tem hover: sem isto, a barra ficaria com os
     // rótulos escondidos justamente para quem mais precisa deles.
@@ -258,8 +258,9 @@ test.describe("a barra recolhe e expande", () => {
     await entrarNoApp(page, "eixo");
 
     const recolhida = await eixoDoIcone(page, "Início");
-    // Metade da barra recolhida: é o eixo que a referência pede.
-    expect(recolhida).toBe(42);
+    // 8 px de respiro mais metade do `navItemBox` de 52: é o eixo que a
+    // referência pede, e o mesmo com a barra aberta.
+    expect(recolhida).toBe(34);
 
     await page.getByRole("navigation", { name: "Navegação principal" }).hover();
     await expect.poll(() => largura(page)).toBe(232);
@@ -314,7 +315,7 @@ test.describe("a barra fecha sozinha", () => {
     // Tira o ponteiro de cima e confere: sem o `focus-visible`, o foco que
     // ficou no link a manteria aberta.
     await page.mouse.move(900, 400);
-    await expect.poll(async () => Math.round((await barra.boundingBox())!.width)).toBe(84);
+    await expect.poll(async () => Math.round((await barra.boundingBox())!.width)).toBe(68);
   });
 
   test("os dois botões do rodapé têm ícones do mesmo tamanho", async ({ page }) => {

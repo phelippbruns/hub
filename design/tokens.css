@@ -39,14 +39,15 @@
   --c-fillPrimary: #1e1a33;
   --c-onPrimary: #ffffff;
   --c-fillGray: #e9e5fa;
-  --c-destaque: #1e1a33;
+  --c-destaque: #2a2046;
   --c-onDestaque: #ffffff;
   --c-onDestaqueMuted: #cfc9ee;
   --c-destaqueLine: #3a3456;
-  --c-avatar: #1e1a33;
-  --c-onAvatar: #ffffff;
+  --c-avatar: #dcd6fa;
+  --c-onAvatar: #1e1a33;
   --c-lavender: #a69cfb;
   --c-lavenderSoft: #e4dfff;
+  --c-lavenderStrong: #6c5ce0;
   --c-sun: #ffd95e;
   --c-onAccent: #1e1a33;
   --c-veu: #1e1a33;
@@ -103,8 +104,8 @@ html.escuro {
 
   --c-ink: #f3f1ff;
   --c-inkMuted: #a9a3c9;
-  --c-paper: #1a1729;
-  --c-surfacePage: #0e0c18;
+  --c-paper: #1e1a2d;
+  --c-surfacePage: #14111f;
   --c-surfaceNeutral: #221f33;
   --c-surfaceOwn: #332d55;
   --c-fillPrimary: #f3f1ff;
@@ -118,21 +119,22 @@ html.escuro {
   --c-onAvatar: #f3f1ff;
   --c-lavender: #a69cfb;
   --c-lavenderSoft: #2a2545;
+  --c-lavenderStrong: #a69cfb;
   --c-sun: #ffd95e;
   --c-onAccent: #1e1a33;
   --c-veu: #1e1a33;
   --c-onVeu: #ffffff;
-  --c-vidro: rgb(26 23 41 / 0.72);
-  --c-vidroPage: rgb(14 12 24 / 0.78);
+  --c-vidro: rgb(30 26 45 / 0.72);
+  --c-vidroPage: rgb(20 17 31 / 0.78);
   --c-line: #2f2a47;
   --c-error: #f97066;
   --c-success: #47cd89;
   --c-dica: #3a3456;
   --c-onDica: #f3f1ff;
   --c-onDicaMuted: #cfc9ee;
-  --c-cartaoTopico: #1a1729;
-  --c-cartaoEvento: #221f36;
-  --c-cartaoBlog: #292640;
+  --c-cartaoTopico: #1e1a2d;
+  --c-cartaoEvento: #25213a;
+  --c-cartaoBlog: #2c2844;
   --c-fundoLavanda: #0e0c18;
   --c-fundoBranco: #101012;
   --c-fundoVerde: #0a1510;
@@ -157,8 +159,8 @@ html.escuro {
   }
 
   html.escuro {
-    --c-vidro: #1a1729;
-    --c-vidroPage: #0e0c18;
+    --c-vidro: #1e1a2d;
+    --c-vidroPage: #14111f;
   }
 }
 
@@ -180,9 +182,9 @@ html.escuro {
   --text-brand--line-height: 80px;
   --text-brand--font-weight: 800;
   --text-brand--letter-spacing: -0.04em;
-  --text-title: 28px;
-  --text-title--line-height: 32px;
-  --text-title--font-weight: 800;
+  --text-title: 34px;
+  --text-title--line-height: 40px;
+  --text-title--font-weight: 700;
   --text-title--letter-spacing: -0.02em;
   --text-coverTitle: 40px;
   --text-coverTitle--line-height: 46px;
@@ -209,6 +211,10 @@ html.escuro {
   --text-bodyStrong: 16px;
   --text-bodyStrong--line-height: 22px;
   --text-bodyStrong--font-weight: 600;
+  --text-bodySm: 14px;
+  --text-bodySm--line-height: 20px;
+  --text-bodySm--font-weight: 400;
+  --text-bodySm--letter-spacing: 0em;
   --text-label: 13px;
   --text-label--line-height: 18px;
   --text-label--font-weight: 600;
@@ -224,6 +230,7 @@ html.escuro {
   --spacing-5: 32px;
 
   --spacing-iconSm: 16px;
+  --spacing-chipFeed: 26px;
   --spacing-icon: 22px;
   --spacing-iconNav: 24px;
   --spacing-iconTool: 20px;
@@ -243,7 +250,7 @@ html.escuro {
   --spacing-checkbox: 20px;
   --spacing-contentColumn: 720px;
   --spacing-authColumn: 420px;
-  --spacing-navRail: 84px;
+  --spacing-navRail: 68px;
   --spacing-navRailOpen: 232px;
   --spacing-navItemBox: 52px;
   --spacing-navItem: 44px;
@@ -363,6 +370,7 @@ html.escuro {
   --color-onAvatar: var(--c-onAvatar);
   --color-lavender: var(--c-lavender);
   --color-lavenderSoft: var(--c-lavenderSoft);
+  --color-lavenderStrong: var(--c-lavenderStrong);
   --color-sun: var(--c-sun);
   --color-onAccent: var(--c-onAccent);
   --color-veu: var(--c-veu);

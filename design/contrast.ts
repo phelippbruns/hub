@@ -51,6 +51,21 @@ export type Usage =
    */
   | "superficie-sutil"
   /**
+   * Glifo que carrega sentido sem ser texto — piso de 3:1 **nos dois temas**,
+   * que é o que a WCAG 1.4.11 pede para componente gráfico.
+   *
+   * É a pastilha do tipo no cartão do feed e o ícone de cada filtro do
+   * Início: quem olha a tela sabe que aquele cartão é de evento pelo
+   * desenho do calendário, então o desenho tem de se ver.
+   *
+   * Ele existe porque o uso vizinho passaria no número e publicaria uma
+   * mentira. `lavenderStrong` sobre `lavenderSoft` dá 3,8:1, que cabe em
+   * `texto-grande` — e `texto-grande` promete que aquilo é texto de 24 px,
+   * que ninguém vai escrever ali. A tabela é o que se lê antes de desenhar,
+   * e nome errado nela custa mais do que número errado.
+   */
+  | "sinal-grafico"
+  /**
    * Preenchimento contra a página, que não pode ser o único sinal de estado —
    * teto **só no claro**.
    *

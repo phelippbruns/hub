@@ -36,12 +36,15 @@ export function BotaoDeEntrar({
   membro,
   oQue,
   onToggle,
+  tom = "padrao",
   className,
 }: {
   membro: boolean;
   /** Nome da comunidade: dez botões "Entrar" não ajudam ninguém a escolher. */
   oQue: string;
   onToggle?: () => void;
+  /** `destaque`: dentro do cartão escuro do destaque, o fundo vira um véu claro. */
+  tom?: "padrao" | "destaque";
   className?: string;
 }) {
   return (
@@ -51,7 +54,10 @@ export function BotaoDeEntrar({
       aria-label={membro ? `Membro de ${oQue}. Toque para sair` : `Entrar em ${oQue}`}
       onClick={onToggle}
       className={cn(
-        "bg-fillGray text-ink hover:bg-lavenderSoft text-label rounded-pill h-controlXs relative inline-flex shrink-0 cursor-pointer items-center gap-2 pr-3 pl-1 font-semibold",
+        tom === "destaque"
+          ? "bg-onDestaque/15 text-onDestaque hover:bg-onDestaque/25"
+          : "bg-fillGray text-ink hover:bg-lavenderSoft",
+        "text-label rounded-pill h-controlXs relative inline-flex shrink-0 cursor-pointer items-center gap-2 pr-3 pl-1 font-semibold",
         /*
           36 px de cápsula, 44 de alvo: o `after` estende a área de toque para
           além do desenho, como a `CommunityDoor` já faz. Crescer a cápsula até
@@ -69,7 +75,7 @@ export function BotaoDeEntrar({
       <span
         aria-hidden="true"
         className={cn(
-          "rounded-pill size-avatar grid place-items-center",
+          "rounded-pill size-chipFeed grid place-items-center",
           membro
             ? // Contornado: "isto está feito". A borda é de 2 px como as
               // outras marcas do sistema, onde a borda é o corpo e não a
@@ -78,7 +84,18 @@ export function BotaoDeEntrar({
             : "bg-lavender text-onAccent",
         )}
       >
-        <CommunityHash encaixe="marca" className="size-iconSm" />
+        {/*
+          O glifo no encaixe solto, com `1em` do rótulo — a cápsula é
+          `text-label`, então ele mede 13 px dentro do disco de 26.
+
+          Relativo, e não o pixel, porque pixel escrito à mão não existe no
+          Hub: `design/tokens.test.ts` varre `design/` e reprova valor
+          arbitrário em px — **inclusive escrito dentro deste comentário**,
+          que foi como a primeira versão dele reprovou. Valor relativo passa
+          de propósito: ele não inventa um degrau na escala, acompanha o
+          texto ao lado.
+        */}
+        <CommunityHash className="size-[1em]" />
       </span>
       {membro ? "Membro" : "Entrar"}
     </button>
