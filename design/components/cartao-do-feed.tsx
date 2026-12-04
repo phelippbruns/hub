@@ -1,0 +1,304 @@
+import type { ReactNode } from "react";
+import { Avatar } from "./avatar";
+import { CommunityChip } from "./community-chip";
+import { CalendarIcon, PostIcon, TopicStar } from "../icons";
+
+/**
+ * O cartão do feed do Início: um item por objeto, nos três tipos.
+ *
+ * ## Por que é componente novo, e não o `TopicCard` crescido
+ *
+ * O `TopicCard` é a lista da comunidade — a tela mais usada do Hub. Ele não
+ * tem pastilha de tipo, nem bloco de data, nem foto de post, e as três
+ * coisas são exatamente o que distingue um item de feed do outro. Crescer
+ * nele seria pôr a lista da comunidade em risco para ganhar três props que
+ * ela nunca usa.
+ *
+ * O que **é** reaproveitado está aqui dentro: `CommunityChip` (a pílula com
+ * a marca `#` traçada), `Avatar`, `TopicStar`, `CalendarIcon` e `PostIcon`.
+ *
+ * ## Um componente com três formas, e não três componentes
+ *
+ * Os três dividem a moldura inteira — fundo tingido, pastilha, pílula da
+ * comunidade, o "quando" na direita e o rodapé. O que muda é o corpo. Três
+ * componentes dividiriam a moldura por herança ou por cópia, e cópia de
+ * moldura é a coisa que diverge na primeira correção de espaçamento.
+ *
+ * ## Nenhuma âncora aqui dentro
+ *
+ * Quem compõe o feed envolve o cartão num `<Link>`, como a comunidade já faz
+ * com o `TopicCard`. Então o `@` é texto, não `HandleLink`, e a pílula da
+ * comunidade vem sem `href`: âncora dentro de âncora é HTML inválido, o
+ * navegador desfaz do jeito dele, e há teste contando profundidade de `<a>`.
+ *
+ * ## O fundo diz o tipo, e no claro quase não se vê
+ *
+ * `cartaoTopico`, `cartaoEvento` e `cartaoBlog` são lavanda em três graus.
+ * Medido em 3 de dezembro de 2026: contra a página, no claro, 1,14 → 1,11 →
+ * 1,09 — o tingimento **aproxima** o cartão do fundo, porque a página do Hub
+ * já é lavanda. No escuro vai 1,10 → 1,22 → 1,33, e ali ele afasta.
+ *
+ * Por isso o tipo não depende da cor: **a pastilha com o ícone é o sinal**, e
+ * ela é a mesma em qualquer tema. O PO escolheu manter o tingimento nos dois
+ * temas com esses números na mão, e a decisão está no `vacilos.md`.
+ */
+
+/** O ícone e o nome de cada tipo, num lugar só. */
+const TIPOS = {
+  topico: { Icone: TopicStar, nome: "Tópico" },
+  evento: { Icone: CalendarIcon, nome: "Evento" },
+  blog: { Icone: PostIcon, nome: "Post" },
+} as const;
+
+/*
+ * As classes de fundo são **literais**, uma por tipo.
+ *
+ * `bg-cartao${tipo}` não existe: o Tailwind lê o código em busca de classes
+ * escritas, e uma montada em tempo de execução nunca entra no CSS gerado. O
+ * cartão sairia sem fundo nenhum, sem erro em lugar algum.
+ */
+const FUNDO = {
+  topico: "bg-cartaoTopico",
+  evento: "bg-cartaoEvento",
+  blog: "bg-cartaoBlog",
+} as const;
+
+export type Fragmento = {
+  texto: string;
+  autorNome: string;
+  autorHandle: string;
+  avatarUrl: string | null;
+  /**
+   * "GIF" ou "Imagem", quando a contribuição tem mídia.
+   *
+   * Vem como etiqueta e não como a imagem: o feed é uma lista para percorrer,
+   * e baixar a mídia de vinte itens para mostrar vinte miniaturas custaria
+   * vinte idas ao depósito. Quando a contribuição **só** tem mídia, a
+   * etiqueta é o item inteiro — e é mais honesto do que subir para uma
+   * contribuição mais antiga, que quem escreveu já não vê na tela.
+   */
+  midia?: "GIF" | "Imagem" | null;
+};
+
+type Rosto = { nome: string; avatarUrl: string | null };
+
+type Comum = {
+  /** "há 8 min", já formatado por quem compõe. */
+  quando: string;
+  /** As caras de quem participou, para o rodapé. Decorativas. */
+  rostos?: Rosto[];
+  /** "Lia e Davi contribuíram", montado por quem compõe. */
+  gatilho?: ReactNode;
+  /** A linha de números: "7 pessoas · 23 contribuições". */
+  rodape?: string;
+};
+
+type DoTopico = Comum & {
+  tipo: "topico";
+  comunidade: string;
+  titulo: string;
+  fragmento?: Fragmento | null;
+  /** Quantas contribuições chegaram desde a sua última visita. */
+  novas?: number;
+};
+
+type DoEvento = Comum & {
+  tipo: "evento";
+  comunidade: string;
+  titulo: string;
+  /** Já formatado: use `blocoDeData` de `lib/tempo`. */
+  data: { semana: string; dia: string; mes: string };
+  /** "Sábado, 19h · Joinville". */
+  linha: string;
+  /** A contribuição citada, quando o gatilho foi uma contribuição. */
+  citacao?: string | null;
+};
+
+type DoBlog = Comum & {
+  tipo: "blog";
+  autor: { nome: string; avatarUrl: string | null };
+  titulo: string;
+  resumo: string;
+  /** A prévia da foto do post, à direita. */
+  capaUrl?: string | null;
+};
+
+export type ItemDoFeed = DoTopico | DoEvento | DoBlog;
+
+export function CartaoDoFeed(item: ItemDoFeed) {
+  const { Icone, nome } = TIPOS[item.tipo];
+
+  return (
+    <article
+      className={`${FUNDO[item.tipo]} hover:ring-lavender flex flex-col gap-2 rounded-sm p-3 hover:ring-2 hover:ring-inset`}
+    >
+      <div className="flex min-w-0 items-center gap-2">
+        {item.tipo === "blog" ? (
+          /*
+            No post, quem identifica é a **cara de quem escreveu**, com o selo
+            de blog no canto — a pastilha de ícone sozinha diria "post" e
+            esconderia a única coisa que faz alguém abrir um texto de autor,
+            que é saber de quem ele é.
+          */
+          <span className="relative shrink-0">
+            <Avatar nome={item.autor.nome} url={item.autor.avatarUrl} tamanho="lg" />
+            <span
+              aria-hidden="true"
+              className="bg-lavender text-onAccent ring-paper size-iconSm rounded-pill absolute -right-1 -bottom-1 grid place-items-center ring-2"
+            >
+              <PostIcon decorative className="size-iconSm" />
+            </span>
+          </span>
+        ) : (
+          <span
+            aria-hidden="true"
+            /*
+              `bg-lavender text-onAccent`, e **não** lavanda sobre
+              lavanderSoft — que é o que o protótipo faz e o que eu copiei.
+              Medido: 1,86:1 no claro e 6,05:1 no escuro. Passava no escuro e
+              reprovava no claro, que é a pior forma de errar contraste,
+              porque metade das revisões não vê.
+
+              A pastilha carrega o tipo do item (RN38 e RN39 convivem no
+              feed), então ela é conteúdo não-textual e a WCAG 1.4.11 pede
+              3:1. Em `lavender` com `onAccent` dá 7:1 nos dois temas, e é o
+              mesmo par do disco do `#` no botão de entrar.
+            */
+            className="bg-lavender text-onAccent size-mark grid shrink-0 place-items-center rounded-sm"
+          >
+            <Icone decorative className="size-iconSm" />
+          </span>
+        )}
+
+        {item.tipo === "blog" ? (
+          <span className="text-bodyStrong text-ink min-w-0 truncate">{item.autor.nome}</span>
+        ) : (
+          <CommunityChip nome={item.comunidade} />
+        )}
+
+        {/*
+          O "quando" vai na direita com `ml-auto`, e o leitor de tela recebe
+          o nome do tipo aqui — é o único lugar em que ele cabe sem virar
+          texto repetido na tela, já que a pastilha é decorativa.
+        */}
+        <span className="text-caption text-inkMuted ml-auto shrink-0">
+          <span className="sr-only">{nome}, </span>
+          {item.quando}
+        </span>
+      </div>
+
+      {item.tipo === "topico" ? (
+        <>
+          <h3 className="text-bodyStrong text-ink wrap-anywhere">{item.titulo}</h3>
+          {item.fragmento ? <TrechoDaContribuicao {...item.fragmento} /> : null}
+        </>
+      ) : null}
+
+      {item.tipo === "evento" ? (
+        <>
+          <div className="flex items-center gap-3">
+            {/*
+              Decorativo: a data completa está escrita na linha ao lado, e um
+              leitor de tela lendo "SÁB 6 DEZ" soltos não diria data nenhuma.
+              É a mesma decisão do cartão de encontro da comunidade.
+            */}
+            <div
+              aria-hidden="true"
+              className="bg-surfacePage w-avatarLg flex shrink-0 flex-col items-center justify-center rounded-sm px-2 py-2"
+            >
+              <span className="text-caption text-inkMuted">{item.data.semana}</span>
+              <span className="text-subtitle text-ink">{item.data.dia}</span>
+              <span className="text-caption text-inkMuted">{item.data.mes}</span>
+            </div>
+            <div className="flex min-w-0 flex-col gap-1">
+              <h3 className="text-bodyStrong text-ink wrap-anywhere">{item.titulo}</h3>
+              <p className="text-caption text-inkMuted wrap-anywhere">{item.linha}</p>
+            </div>
+          </div>
+          {item.citacao ? (
+            <p className="bg-surfacePage text-body text-ink rounded-sm px-3 py-2 wrap-anywhere">
+              {item.citacao}
+            </p>
+          ) : null}
+        </>
+      ) : null}
+
+      {item.tipo === "blog" ? (
+        <div className="flex gap-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <h3 className="text-bodyStrong text-ink wrap-anywhere">{item.titulo}</h3>
+            <p className="text-caption text-inkMuted line-clamp-2 wrap-anywhere">{item.resumo}</p>
+          </div>
+          {item.capaUrl ? (
+            /*
+              `alt` vazio, e não o título do post: ele está escrito ao lado,
+              em texto. Repeti-lo faria o leitor de tela anunciar o mesmo
+              título duas vezes seguidas.
+            */
+            // eslint-disable-next-line @next/next/no-img-element -- endereço assinado de validade curta: o otimizador do Next não o alcança.
+            <img
+              src={item.capaUrl}
+              alt=""
+              className="size-postThumb shrink-0 rounded-sm object-cover"
+            />
+          ) : null}
+        </div>
+      ) : null}
+
+      {item.gatilho || (item.tipo === "topico" && item.novas) ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {item.rostos && item.rostos.length > 0 ? (
+            <span aria-hidden="true" className="flex shrink-0">
+              {item.rostos.map((rosto, i) => (
+                <Avatar
+                  key={i}
+                  nome={rosto.nome}
+                  url={rosto.avatarUrl}
+                  tamanho="sm"
+                  className={i > 0 ? "-ml-2" : undefined}
+                />
+              ))}
+            </span>
+          ) : null}
+          {item.gatilho ? (
+            <span className="text-caption text-inkMuted min-w-0 wrap-anywhere">{item.gatilho}</span>
+          ) : null}
+          {item.tipo === "topico" && item.novas ? (
+            <span className="bg-sun text-onAccent text-caption rounded-pill ml-auto shrink-0 px-2 py-1">
+              {item.novas} {item.novas === 1 ? "nova" : "novas"}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+
+      {item.rodape ? <p className="text-caption text-inkMuted">{item.rodape}</p> : null}
+    </article>
+  );
+}
+
+/**
+ * O trecho da última contribuição, com a cara e o `@` de quem escreveu.
+ *
+ * Duas linhas no máximo: é prévia, não conteúdo. E o `@` aqui **não é
+ * link** — o cartão inteiro já é um.
+ */
+function TrechoDaContribuicao({ texto, autorNome, autorHandle, avatarUrl, midia }: Fragmento) {
+  return (
+    <div className="bg-surfacePage flex min-w-0 items-start gap-2 rounded-sm px-3 py-2">
+      <Avatar nome={autorNome} url={avatarUrl} tamanho="sm" className="shrink-0" />
+      <p className="text-body text-ink line-clamp-2 min-w-0 wrap-anywhere">
+        <span className="text-bodyStrong">@{autorHandle}</span> {texto}
+        {midia ? (
+          /*
+            A etiqueta é texto, e texto pede 4,5:1. `ink` sobre
+            `lavenderSoft` dá 13:1 nos dois temas; a lavanda que estava aqui
+            dava 1,86 no claro.
+          */
+          <span className="bg-lavenderSoft text-ink text-caption ml-1 rounded-sm px-2 py-1">
+            {midia}
+          </span>
+        ) : null}
+      </p>
+    </div>
+  );
+}

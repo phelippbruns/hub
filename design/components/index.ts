@@ -9,6 +9,7 @@ export { PasswordInput } from "./password-input";
 export { CodeInput } from "./code-input";
 export { Steps } from "./steps";
 export { CommunityChip } from "./community-chip";
+export { CartaoDoFeed, type ItemDoFeed, type Fragmento } from "./cartao-do-feed";
 export { LevelMark, type Level, type LevelMarkSize } from "./level-mark";
 export { MidiaDaContribuicao } from "./midia-da-contribuicao";
 export { Paginador } from "./paginador";

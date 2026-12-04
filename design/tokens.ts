@@ -63,6 +63,12 @@ export const color = {
   onDica: "#FFFFFF",
   /** Texto da Dica quando ela tem título: o título fica em onDica e o corpo recua para cá. 10,6:1 no claro e 7,3:1 no escuro. */
   onDicaMuted: "#CFC9EE",
+  /** Fundo do cartão de tópico no feed do Início. Igual a paper nos dois temas, e declarado à parte porque é o primeiro degrau de uma escala de três: tingir o cartão por tipo é decisão de produto, e a escala inteira tem de poder mudar num lugar só. */
+  cartaoTopico: "#FFFFFF",
+  /** Fundo do cartão de evento no feed. Lavanda a 3% sobre paper no claro, 6% no escuro. Contra surfacePage dá 1,11:1 no claro — menos que o paper puro, que dá 1,14 — e 1,22:1 no escuro, que é MAIS que o paper puro: tingir afasta o cartão da página no escuro e o aproxima no claro. É o preço aceito pelo PO em 3 de dezembro de 2026, com a medida na mão. */
+  cartaoEvento: "#FCFCFF",
+  /** Fundo do cartão de post no feed, o degrau mais tingido. Lavanda a 6% sobre paper no claro, 11% no escuro. Contra surfacePage: 1,09:1 no claro e 1,33:1 no escuro. No claro quem carrega o tipo é a pastilha do ícone, não este fundo. */
+  cartaoBlog: "#FAF9FF",
 } as const;
 
 export type ColorName = keyof typeof color;
@@ -157,6 +163,12 @@ export const colorUsage: Record<string, string> = {
   onDica: "Texto da Dica, e o título dela quando tem. 16,8:1 no claro e 10,4:1 no escuro.",
   onDicaMuted:
     "Texto da Dica quando ela tem título: o título fica em onDica e o corpo recua para cá. 10,6:1 no claro e 7,3:1 no escuro.",
+  cartaoTopico:
+    "Fundo do cartão de tópico no feed do Início. Igual a paper nos dois temas, e declarado à parte porque é o primeiro degrau de uma escala de três: tingir o cartão por tipo é decisão de produto, e a escala inteira tem de poder mudar num lugar só.",
+  cartaoEvento:
+    "Fundo do cartão de evento no feed. Lavanda a 3% sobre paper no claro, 6% no escuro. Contra surfacePage dá 1,11:1 no claro — menos que o paper puro, que dá 1,14 — e 1,22:1 no escuro, que é MAIS que o paper puro: tingir afasta o cartão da página no escuro e o aproxima no claro. É o preço aceito pelo PO em 3 de dezembro de 2026, com a medida na mão.",
+  cartaoBlog:
+    "Fundo do cartão de post no feed, o degrau mais tingido. Lavanda a 6% sobre paper no claro, 11% no escuro. Contra surfacePage: 1,09:1 no claro e 1,33:1 no escuro. No claro quem carrega o tipo é a pastilha do ícone, não este fundo.",
   fundoLavanda: "Padrão. O mesmo surfacePage do resto do Hub.",
   fundoBranco:
     "Com ele os cartões passam a usar surfacePage: cartão paper sobre fundo paper seria invisível.",
@@ -171,14 +183,14 @@ export const colorUsage: Record<string, string> = {
 };
 
 /**
- * As mesmas 37 cores no tema escuro — decidido.
+ * As mesmas 40 cores no tema escuro — decidido.
  *
  * Mapa vazio enquanto ninguém preencheu o campo `dark` no JSON, e por isso
  * o tipo é `Record`, não um objeto literal: o teste de contraste olha o
  * tamanho para saber se tem o que medir, em vez de o `typecheck` quebrar no
  * dia em que alguém decidir.
  *
- * O gerador só aceita 0 ou 37 — tema pela metade deixa a cor
+ * O gerador só aceita 0 ou 40 — tema pela metade deixa a cor
  * esquecida com o valor claro, e vira texto claro sobre fundo claro num canto
  * que ninguém abre.
  */
@@ -212,6 +224,9 @@ export const colorDark: Record<string, string> = {
   dica: "#3A3456",
   onDica: "#F3F1FF",
   onDicaMuted: "#CFC9EE",
+  cartaoTopico: "#1A1729",
+  cartaoEvento: "#221F36",
+  cartaoBlog: "#292640",
   fundoLavanda: "#0E0C18",
   fundoBranco: "#101012",
   fundoVerde: "#0A1510",
@@ -493,4 +508,23 @@ export const contrastPairs = [
   { foreground: "destaqueLine", background: "destaque", expected: 1.4, usage: "superficie-sutil" },
   { foreground: "line", background: "surfacePage", expected: 1.3, usage: "superficie-sutil" },
   { foreground: "lavender", background: "surfacePage", expected: 2.1, usage: "nao-e-sinal-unico" },
+  { foreground: "ink", background: "cartaoTopico", expected: 16.8, usage: "qualquer-texto" },
+  { foreground: "inkMuted", background: "cartaoTopico", expected: 7.5, usage: "qualquer-texto" },
+  { foreground: "ink", background: "cartaoEvento", expected: 16.4, usage: "qualquer-texto" },
+  { foreground: "inkMuted", background: "cartaoEvento", expected: 7.3, usage: "qualquer-texto" },
+  { foreground: "ink", background: "cartaoBlog", expected: 16, usage: "qualquer-texto" },
+  { foreground: "inkMuted", background: "cartaoBlog", expected: 7.1, usage: "qualquer-texto" },
+  {
+    foreground: "cartaoTopico",
+    background: "surfacePage",
+    expected: 1.1,
+    usage: "superficie-sutil",
+  },
+  {
+    foreground: "cartaoEvento",
+    background: "surfacePage",
+    expected: 1.1,
+    usage: "superficie-sutil",
+  },
+  { foreground: "cartaoBlog", background: "surfacePage", expected: 1.1, usage: "superficie-sutil" },
 ] as const;

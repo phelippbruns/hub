@@ -61,6 +61,31 @@ a tabela é cobrada nos dois. Os pares não falam mais de cores: falam de
 Hot Topic, `avatar` é o fundo do avatar sem foto — três coisas que `ink` fazia
 ao mesmo tempo e que no escuro pedem valores diferentes.
 
+### Os três fundos do cartão do feed, e por que a cor não é o sinal
+
+`cartaoTopico`, `cartaoEvento` e `cartaoBlog` são lavanda em três graus, e
+existem para o feed do Início distinguir os tipos de item. **A medida importa
+mais que a intenção**, e ela foi feita em 3 de dezembro de 2026, contra a
+página (`surfacePage`):
+
+| | claro | escuro |
+|---|---|---|
+| `cartaoTopico` (= `paper`) | 1,14:1 | 1,10:1 |
+| `cartaoEvento` (3% / 6% de lavanda) | 1,11:1 | 1,22:1 |
+| `cartaoBlog` (6% / 11%) | 1,09:1 | 1,33:1 |
+
+A página do Hub **já é lavanda**, então tingir o cartão de lavanda o
+**aproxima** do fundo no claro e o **afasta** no escuro. Os números vão para
+lados opostos, e no claro o degrau mais forte separa menos que o cartão branco
+puro.
+
+Por isso **quem diz o tipo é a pastilha do ícone**, não o fundo: o asterisco
+para tópico, o calendário para evento, a folha para post. O tingimento é
+textura, e a regra do princípio 4 vale aqui inteira — cor nunca é sinal único.
+
+O PO escolheu manter o tingimento nos dois temas com esses números na mão, e a
+decisão está no `docs/vacilos.md`.
+
 | Par | Claro | Escuro | Uso permitido |
 |---|---|---|---|
 | `ink` sobre `surfacePage` | 14,7:1 | 17,4:1 | qualquer texto |
@@ -74,6 +99,12 @@ ao mesmo tempo e que no escuro pedem valores diferentes.
 | `inkMuted` sobre `surfaceNeutral` | 6,8:1 | 6,7:1 | qualquer texto |
 | `inkMuted` sobre `surfaceOwn` | 6,6:1 | 5,3:1 | qualquer texto |
 | `inkMuted` sobre `fillGray` | 6,1:1 | 6,1:1 | qualquer texto |
+| `ink` sobre `cartaoTopico` | 16,8:1 | 15,7:1 | qualquer texto |
+| `ink` sobre `cartaoEvento` | 16,4:1 | 14,3:1 | qualquer texto |
+| `ink` sobre `cartaoBlog` | 16,0:1 | 13,0:1 | qualquer texto |
+| `inkMuted` sobre `cartaoTopico` | 7,5:1 | 7,3:1 | qualquer texto |
+| `inkMuted` sobre `cartaoEvento` | 7,3:1 | 6,7:1 | qualquer texto |
+| `inkMuted` sobre `cartaoBlog` | 7,1:1 | 6,1:1 | qualquer texto |
 | `onAccent` sobre `lavender` | 7,0:1 | 7,0:1 | qualquer texto |
 | `onAccent` sobre `sun` | 12,3:1 | 12,3:1 | qualquer texto |
 | `onPrimary` sobre `fillPrimary` | 16,8:1 | 15,1:1 | qualquer texto |

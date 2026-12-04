@@ -117,11 +117,55 @@ export function EmptyState({
   );
 }
 
-/** A lista termina. Toda lista do Início acaba aqui. */
-export function EndOfList({ children = "Você está em dia." }: { children?: ReactNode }) {
+/**
+ * A lista termina. Toda lista do Início acaba aqui.
+ *
+ * **A `nota` é prop e não `children`** porque ela é um segundo parágrafo, e
+ * a raiz daqui é um `<p>`: `<p>` dentro de `<p>` é HTML inválido, e o
+ * navegador não reclama — ele fecha o primeiro sozinho e entrega uma árvore
+ * diferente da que o React renderizou, o que é hidratação quebrada sem erro
+ * no console. Com a prop, a raiz vira um `<div>` só quando há nota.
+ */
+export function EndOfList({
+  children = "Você está em dia.",
+  nota,
+}: {
+  children?: ReactNode;
+  /**
+   * A linha secundária embaixo do fim, em texto mais fraco.
+   *
+   * No feed do Início ela é "A próxima descoberta pode estar aqui embaixo.
+   * Ou em algum lugar bem longe da tela." — o fim da lista é o único lugar
+   * do Hub que convida a sair dele, e isso é proposital.
+   */
+  nota?: ReactNode;
+}) {
+  /*
+   * Sem nota, o componente é **exatamente** o que era: um `<p>` só.
+   *
+   * Não é economia de código — é que quatro telas já o desenham (Início,
+   * tópico, perfil e Cabines), e trocar a raiz por um `<div>` em todas elas
+   * mudaria quatro snapshots e qualquer seletor de estrutura, por uma prop
+   * que elas não usam.
+   */
+  if (!nota) {
+    return (
+      <p className="border-line text-caption text-inkMuted border-t border-dashed py-1 text-center">
+        {children}
+      </p>
+    );
+  }
+
+  /*
+   * As duas linhas são `inkMuted`, e não uma mais fraca que a outra: o Hub
+   * tem **duas** cores de texto sobre fundo claro, `ink` e `inkMuted`, e
+   * usar `ink` no fim da lista o deixaria mais forte que o conteúdo acima
+   * dele. A hierarquia aqui vem da ordem e do tamanho da frase.
+   */
   return (
-    <p className="border-line text-caption text-inkMuted border-t border-dashed py-1 text-center">
-      {children}
-    </p>
+    <div className="border-line flex flex-col gap-1 border-t border-dashed py-2 text-center">
+      <p className="text-caption text-inkMuted wrap-anywhere">{children}</p>
+      <p className="text-caption text-inkMuted wrap-anywhere">{nota}</p>
+    </div>
   );
 }

@@ -124,3 +124,42 @@ export function domingoMaisRecente(agora: Date = new Date(), fuso = FUSO_DO_CICL
     fuso,
   );
 }
+
+/**
+ * Mês e dia da semana abreviados, em pt-BR e em caixa alta.
+ *
+ * Moram aqui, e não na feature de encontros, porque **dois lugares desenham
+ * o mesmo bloco de data**: o cartão do encontro na comunidade e o cartão de
+ * evento no feed do Início. Uma feature não importa de outra, então a cópia
+ * era o caminho fácil — e lista de nome de mês copiada é a coisa que
+ * divergeria em silêncio num acento.
+ *
+ * Caixa alta no dado, e não por CSS: `text-transform` não muda o que um
+ * leitor de tela anuncia, e aqui o bloco é decorativo de qualquer forma —
+ * a data completa aparece escrita na linha ao lado.
+ */
+export const MES_CURTO = [
+  "JAN",
+  "FEV",
+  "MAR",
+  "ABR",
+  "MAI",
+  "JUN",
+  "JUL",
+  "AGO",
+  "SET",
+  "OUT",
+  "NOV",
+  "DEZ",
+] as const;
+
+export const SEMANA_CURTA = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"] as const;
+
+/** O bloco de data de um encontro, já formatado para a tela. */
+export function blocoDeData(quando: Date): { semana: string; dia: string; mes: string } {
+  return {
+    semana: SEMANA_CURTA[quando.getDay()] ?? "",
+    dia: String(quando.getDate()),
+    mes: MES_CURTO[quando.getMonth()] ?? "",
+  };
+}

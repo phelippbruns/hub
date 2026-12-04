@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { AnswerCard, HotTopicCard, TopicCard, TopicOpening, TopicRow } from "./index";
+import { AnswerCard, CartaoDoFeed, HotTopicCard, TopicCard, TopicOpening, TopicRow } from "./index";
 
 /**
  * "Contribuição" tem um sentido só, e a tela não diz "resposta".
@@ -26,6 +26,34 @@ import { AnswerCard, HotTopicCard, TopicCard, TopicOpening, TopicRow } from "./i
  */
 describe("a tela não diz resposta", () => {
   const casos: [string, React.ReactElement][] = [
+    [
+      "cartão do feed, tópico",
+      <CartaoDoFeed
+        tipo="topico"
+        comunidade="Fotografia"
+        titulo="Qual foi a primeira foto que te orgulhou?"
+        quando="há 8 min"
+        fragmento={{
+          texto: "A da chuva na janela do ônibus.",
+          autorNome: "Lia Souza",
+          autorHandle: "lia",
+          avatarUrl: null,
+        }}
+        novas={2}
+        rodape="7 pessoas · 23 contribuições"
+      />,
+    ],
+    [
+      "cartão do feed, uma só",
+      <CartaoDoFeed
+        tipo="topico"
+        comunidade="Fotografia"
+        titulo="t"
+        quando="agora"
+        novas={1}
+        rodape="1 pessoa · 1 contribuição"
+      />,
+    ],
     [
       "cartão do Hot Topic",
       <HotTopicCard
