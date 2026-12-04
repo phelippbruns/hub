@@ -203,6 +203,16 @@ a rodada testa a tela de antes da mudança, toda verde. Antes de confiar numa
 rodada local, confira que nada escuta a porta (`lsof -ti:3000`). Aconteceu, e
 está no Faustão.
 
+**Jornada nunca escreve o valor de um token.** Ela importa de
+[design/tokens.ts](design/tokens.ts), como `e2e/autenticacao.spec.ts` já
+importa `MINIMUM_AGE`. O fundo da página em cada tema sai de `fundoDaPagina()`
+([e2e/apoio-tela.ts](e2e/apoio-tela.ts)). O valor copiado é uma segunda fonte
+da mesma verdade: `"rgb(14, 12, 24)"` escrito à mão derrubou **seis jornadas**
+quando o tema escuro subiu um degrau, duas delas as varreduras de contraste do
+escuro — que param na conferência de entrada e, naquela rodada, **não mediram
+contraste nenhum**. Varredura que reprova na entrada diz "reprovou", nunca
+"não mediu".
+
 **As jornadas rodam em série.** Elas compartilham um banco, um servidor Next e um Supabase com limite de autenticação de verdade; em paralelo falham por 429 ou tempo esgotado, nunca pelo que queriam verificar. `playwright.config.ts` fixa `workers: 1`.
 
 **O ciclo roda no banco, a cada 4 horas, conferido de hora em hora.** A RN09
