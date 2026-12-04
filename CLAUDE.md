@@ -243,6 +243,36 @@ conversa de encontro, ao contrário das outras três fontes de tópico. E o
 destaque mostra, porque no comum quem ocupa esse lugar é o fragmento da última
 contribuição.
 
+**Participar e seguir são duas linhas, e sair apaga as duas.** Decisão do PO
+em 4 de dezembro de 2026. `memberships` e `follows` são tabelas diferentes, e
+até aqui sair apagava só a primeira — na tela da comunidade isso não mudava
+nada, e a conta chegava no **Início**: o feed traz até 3 tópicos por janela de
+cada comunidade **seguida**, e o seguir sobrevivente continuava gastando essa
+cota com uma comunidade de que a pessoa saiu, sem lugar onde desligar. Quem
+apaga é `leaveCommunity` ([lib/data/communities.ts](lib/data/communities.ts)) e
+`removerMembro` ([lib/data/moderacao.ts](lib/data/moderacao.ts)), **na mesma
+transação** da saída — e a segunda pesa mais, porque quem foi banido
+continuaria recebendo os tópicos de onde foi expulso.
+
+**Produção nasce sem conteúdo, e isso parece defeito do feed.** O Início é
+cronológico e só mostra o que as pessoas que você segue fizeram, então num Hub
+sem tópico nenhum ele mostra "Semana quieta nas suas comunidades" — a tela
+certa, sem nada para mostrar. `npm run conteudo:inicial` cria as comunidades;
+`npm run conteudo:demo -- --para <@>` cria **uma conta de teste** que escreve
+nas comunidades que esse `@` já participa ou segue, e passa a se seguir com
+ele. A conta não entra no Hub (`encrypted_password` vazio) e é marcada por um
+email em `@demo.hub`, invisível em tela — é por ele que `--remover` acha tudo
+de volta. Rodar de novo não duplica: ele apaga o que criou antes.
+
+Dois detalhes do comando custaram tempo e valem como regra. O ajudante
+`scripts/conexao.mts` é importado **só no caminho remoto**: ele abre a leitura
+do teclado assim que o arquivo é lido, e fora de um terminal fica esperando
+uma entrada que nunca termina — o comando local pendura para sempre, sem erro
+nenhum. E a eleição do ciclo roda **fora** da transação e só sobre a janela que
+acabou de fechar: eleger a atual congelaria o destaque das próximas 4 horas a
+partir de uma janela pela metade, e `hub_virar_ciclo` é idempotente, então o
+`pg_cron` não corrigiria depois.
+
 **O Início é uma fila que se consome (RN42), e a marca é gravada no destino.**
 O cartão sai do feed quando a página do tópico, do encontro ou do post
 **carrega** — nunca no clique, porque clique que não chega a lugar nenhum não

@@ -20,7 +20,7 @@ import {
   leaveCommunity,
 } from "./communities";
 import { createAnswer, createTopic } from "./topics";
-import { followTopic } from "./follows";
+import { followCommunity, followTopic } from "./follows";
 import { prisma } from "./prisma";
 import { viewerFor } from "./viewer";
 
@@ -184,6 +184,42 @@ describe("RN06: a comunidade nunca fica sem moderador", () => {
       where: { communityId_profileId: { communityId: comunidade.id, profileId: membro.id } },
     });
     expect(dele.role).toBe("member");
+  });
+
+  it("sair da comunidade também para de segui-la", async () => {
+    /*
+     * Decisão do PO em 4 de dezembro de 2026. A consequência de errar isso
+     * não aparece aqui, e sim no Início: o seguir sobrevivente continuaria
+     * mandando até 3 tópicos por janela de uma comunidade de que a pessoa
+     * saiu, e a tela onde se desliga o seguir é a da comunidade.
+     */
+    const dona = await makeProfile();
+    const outra = await makeProfile();
+    const universo = await makeUniverse("Música");
+    const comunidade = await criar(universo.id, "Com Seguidora", dona);
+
+    await joinCommunity(viewerFor(outra.id), comunidade.id);
+    await followCommunity(viewerFor(outra.id), comunidade.id);
+    expect(
+      await db.follow.count({ where: { followerId: outra.id, communityId: comunidade.id } }),
+    ).toBe(1);
+
+    await leaveCommunity(viewerFor(outra.id), comunidade.id);
+
+    expect(
+      await db.follow.count({ where: { followerId: outra.id, communityId: comunidade.id } }),
+    ).toBe(0);
+  });
+
+  it("sair sem nunca ter seguido não estoura", async () => {
+    const dona = await makeProfile();
+    const outra = await makeProfile();
+    const universo = await makeUniverse("Música");
+    const comunidade = await criar(universo.id, "Sem Seguir", dona);
+
+    await joinCommunity(viewerFor(outra.id), comunidade.id);
+
+    await expect(leaveCommunity(viewerFor(outra.id), comunidade.id)).resolves.not.toThrow();
   });
 
   it("a última pessoa pode sair, e a comunidade fica sem ninguém", async () => {
