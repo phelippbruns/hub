@@ -754,6 +754,47 @@ linha** o padrão está antes de mexer no código.
 classe. O comentário no arquivo agora diz que foi assim que a primeira versão
 dele reprovou.
 
+### A cor do token copiada para dentro da jornada
+
+O tema escuro subiu um degrau em 4 de dezembro de 2026 — `surfacePage` de
+#0E0C18 para #14111F — e **seis jornadas** reprovaram. Todas pela mesma linha,
+copiada em dois arquivos:
+
+```ts
+const ESCURO = "rgb(14, 12, 24)";
+```
+
+Era o `surfacePage` do escuro, escrito à mão como prova de que o tema havia
+aplicado. A mensagem que elas davam era "o tema escuro não aplicou", que é o
+contrário do que estava acontecendo: ele aplicou, e aplicou o valor novo.
+
+*E duas das seis eram as varreduras de contraste do tema escuro.* Elas
+começam conferindo o fundo da página — com razão, porque sem isso a medida
+fica satisfeita pelo claro medido duas vezes. O literal as fazia parar ali, e
+então **nenhum contraste foi medido**: uma mudança de paleta reprovou a
+varredura que existe para julgar mudanças de paleta, sem chegar a julgar. Se
+a paleta nova tivesse comprometido texto de verdade, essa é exatamente a
+rodada em que eu não teria descoberto.
+
+*Como resolvi:* `fundoDaPagina(tema)` em `e2e/apoio-tela.ts` lê `color` e
+`colorDark` de `design/tokens.ts`, que é gerado do JSON. O irmão claro,
+`#F1EEFF`, foi junto — ele estava no mesmo arquivo e morderia na mudança
+seguinte.
+
+**Regra:** jornada nunca escreve o valor de um token. Ela importa de
+`design/tokens.ts`, como já importa `MINIMUM_AGE` de `lib/idade.ts`. Valor de
+token copiado é uma segunda fonte da mesma verdade, e a segunda envelhece
+calada — até reprovar um teste que não fala daquilo.
+
+**E a regra mais larga, que é a que me pegou:** quando uma varredura reprova
+na **conferência de entrada** dela, o relatório diz "reprovou" e não diz "não
+mediu". Antes de confiar numa varredura verde depois de consertá-la, confira
+que ela chegou a medir algo — foi o que mostrou que a paleta escura nova não
+compromete texto nenhum.
+
+🔒 **Barrado** — `fundoDaPagina()`, e o `grep` por `rgb(` em `e2e/` que não
+acha mais nenhum valor de paleta.
+
 ---
 
 ## 3. Português e produto
