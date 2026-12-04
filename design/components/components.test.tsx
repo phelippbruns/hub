@@ -418,8 +418,19 @@ describe("o link esticado do cartão do feed", () => {
       link vem primeiro no HTML. Sem `relative` no controle, o clique no ×
       abriria o item **em silêncio**: nada quebra, a pessoa só deixa de
       conseguir dispensar.
+
+      A conferência é por `relative` **na lista de classes**, e não pela
+      classe sozinha: ela era `class="relative"` exata e passou a reprovar quando o
+      embrulho do × ganhou `grid` ao lado, em 4 de dezembro de 2026. Afirmar a
+      string inteira é afirmar a lista de classes de um elemento, que muda por
+      qualquer motivo — e um teste que reprova por motivo nenhum é um teste
+      que a próxima pessoa aprende a ignorar.
     */
-    expect(html).toContain('class="relative"');
+    const abreOBotao = html.indexOf("<button");
+    const embrulho = html.slice(html.lastIndexOf("<span ", abreOBotao), abreOBotao);
+    const classes = /class="([^"]*)"/.exec(embrulho)?.[1]?.split(" ") ?? [];
+
+    expect(classes, "o botão de dispensar não está num elemento `relative`").toContain("relative");
   });
 });
 

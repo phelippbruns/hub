@@ -163,7 +163,27 @@ export function EndOfList({
    * dele. A hierarquia aqui vem da ordem e do tamanho da frase.
    */
   return (
-    <div className="border-line flex flex-col gap-1 border-t border-dashed py-2 text-center">
+    <div className="border-line flex flex-col items-center gap-1 border-t border-dashed pt-3 pb-2 text-center">
+      {/*
+        O disco em `sun` com o tique, e ele é **decorativo**: a frase ao lado
+        já diz "Você está em dia", e um ícone rotulado faria o leitor de tela
+        anunciar a mesma coisa duas vezes.
+
+        O traço é de 3 e não dos 2 px da grade dos ícones. Dentro de um disco
+        de 32 px o tique de 16 em traço fino lê como risco, não como marca —
+        é o único lugar do Hub que foge da grade, e foge por estar sozinho num
+        preenchimento.
+
+        Só na versão com nota, que é a do Início: ali o fim da lista é o fim
+        do dia e merece uma recompensa. No tópico, no perfil e nas Cabines o
+        fim é só o fim da lista, e um selo de prêmio ali seria enfeite.
+      */}
+      <span
+        aria-hidden="true"
+        className="bg-sun text-onAccent size-mark rounded-pill mb-1 grid place-items-center"
+      >
+        <ConfirmedIcon decorative className="size-iconSm" strokeWidth={3} />
+      </span>
       <p className="text-caption text-inkMuted wrap-anywhere">{children}</p>
       <p className="text-caption text-inkMuted wrap-anywhere">{nota}</p>
     </div>

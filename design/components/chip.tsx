@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "../cn";
 
 type ChipProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -14,6 +14,24 @@ type ChipProps = ButtonHTMLAttributes<HTMLButtonElement> & {
    */
   formato?: "traco" | "pilula";
   label: string;
+  /**
+   * Ícone decorativo antes do rótulo. Nos filtros do Início ele é o mesmo
+   * desenho da pastilha do cartão — é o que liga o filtro ao que ele filtra
+   * antes de alguém tocar nele.
+   *
+   * Decorativo porque o rótulo ao lado já diz tudo: um ícone com nome faria o
+   * leitor de tela anunciar "Eventos, eventos".
+   */
+  icone?: ReactNode;
+  /**
+   * Fundo da pílula **não** selecionada. `cinza` é o padrão, `fillGray`.
+   *
+   * `papel` existe para chip que fica sobre `surfacePage` com uma barra de
+   * vidro por baixo, como os filtros do Início: ali `fillGray` e a página são
+   * duas lavandas quase iguais, e a pílula desaparecia enquanto o chip
+   * escolhido continuava saltando — a pessoa via um chip onde há quatro.
+   */
+  fundo?: "cinza" | "papel";
 };
 
 /**
@@ -32,6 +50,8 @@ export function Chip({
   tone = "lavender",
   formato = "traco",
   label,
+  icone,
+  fundo = "cinza",
   className,
   ...props
 }: ChipProps) {
@@ -45,7 +65,11 @@ export function Chip({
         pilula
           ? cn(
               "rounded-pill min-h-controlSm px-3 py-1",
-              selected ? "bg-fillPrimary text-onPrimary" : "bg-fillGray text-ink",
+              selected
+                ? "bg-fillPrimary text-onPrimary"
+                : fundo === "papel"
+                  ? "bg-paper text-ink"
+                  : "bg-fillGray text-ink",
             )
           : cn(
               "rounded-sm px-2 py-1",
@@ -60,6 +84,11 @@ export function Chip({
       {...props}
     >
       {selected && !pilula ? <span aria-hidden="true">✓</span> : null}
+      {icone ? (
+        <span aria-hidden="true" className="inline-flex">
+          {icone}
+        </span>
+      ) : null}
       {label}
     </button>
   );

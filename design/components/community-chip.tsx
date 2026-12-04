@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LevelMark } from "./level-mark";
+import { CommunityHash } from "../icons/marks";
 
 /*
  * A forma é uma string só, usada pelos dois elementos — e o `hover` fica
@@ -12,6 +13,18 @@ import { LevelMark } from "./level-mark";
  */
 const FORMA =
   "bg-surfacePage text-ink hover:bg-lavenderSoft h-btnRound rounded-pill inline-flex min-w-0 items-center gap-2 py-0 pr-3 pl-1 no-underline";
+
+/*
+ * A forma compacta, que é a do cartão do feed: 26 px de altura, o mesmo
+ * `chipFeed` da pastilha de tipo ao lado, para as duas marcas do cabeçalho
+ * assentarem na mesma linha de base.
+ *
+ * Ela **não tem `hover`**: no cartão do feed o realce é o anel do cartão
+ * inteiro, e uma pílula que acendesse por conta própria prometeria um
+ * destino próprio que ela não tem.
+ */
+const FORMA_COMPACTA =
+  "bg-surfacePage text-ink h-chipFeed rounded-pill inline-flex min-w-0 items-center gap-1 px-2 no-underline";
 
 /**
  * A comunidade de onde o tópico veio, em pílula, no alto da tela dele
@@ -30,8 +43,37 @@ const FORMA =
  * dele, e o teste de profundidade de `<a>` da galeria reprova. A forma é a
  * mesma nos dois casos, de propósito: quem vê não tem como saber que uma é
  * clicável e a outra não, porque nos dois o clique leva ao mesmo lugar.
+ *
+ * ## `compacto`, e por que é uma variante e não um componente
+ *
+ * No cartão do feed a pílula divide o cabeçalho com a pastilha do tipo e com
+ * a hora, e a forma cheia — 44 px de altura, a marca traçada, o nome em
+ * `bodyStrong` — era a coisa mais pesada de um cartão que é resumo. A
+ * compacta tem a altura da pastilha, o `#` do tamanho das maiúsculas do nome
+ * e o texto em `label`.
+ *
+ * É prop e não componente novo porque as duas dizem a mesma coisa e levam ao
+ * mesmo lugar: duas pílulas de comunidade divergiriam na primeira correção
+ * de espaçamento, e aí o Hub teria dois jeitos de nomear uma comunidade.
+ * **Sem a prop nada muda** — o painel do tópico continua byte a byte igual.
  */
-export function CommunityChip({ nome, href }: { nome: string; href?: string }) {
+export function CommunityChip({
+  nome,
+  href,
+  compacto = false,
+}: {
+  nome: string;
+  href?: string;
+  compacto?: boolean;
+}) {
+  if (compacto) {
+    return (
+      <span className={FORMA_COMPACTA}>
+        <CommunityHash className="text-inkMuted size-[0.85em] shrink-0" />
+        <span className="text-label truncate">{nome}</span>
+      </span>
+    );
+  }
   const conteudo = (
     <>
       <LevelMark level="community" />

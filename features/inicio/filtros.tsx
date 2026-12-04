@@ -1,7 +1,9 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Chip } from "@/design/components";
+import { CalendarIcon, PostIcon, TopicStar } from "@/design/icons";
 import { OPCOES_DO_FEED, type FiltroDoFeed } from "@/features/inicio/shared";
 
 /**
@@ -16,6 +18,23 @@ import { OPCOES_DO_FEED, type FiltroDoFeed } from "@/features/inicio/shared";
  * filtro exige achar o chip "Tudo" — e num conjunto de quatro a pessoa tenta
  * desmarcar o que marcou antes de procurar o outro.
  */
+/*
+ * O ícone de cada filtro — o mesmo desenho que a pastilha do cartão usa, que é
+ * o que liga o filtro ao que ele filtra antes de alguém tocar nele. "Tudo" não
+ * tem: ele não filtra tipo nenhum.
+ *
+ * `Map` e não objeto indexado: `ICONES[valor]` é injeção em objeto para o
+ * `eslint-plugin-security`, e a regra está certa em princípio mesmo com a
+ * chave tipada — um `Record` acessado por variável é o padrão que, com uma
+ * chave vinda de fora, devolve `constructor` ou `__proto__`. `Map.get` não
+ * tem essa porta, e aqui não custa nada.
+ */
+const ICONES = new Map<FiltroDoFeed, ReactNode>([
+  ["topico", <TopicStar key="topico" className="text-lavenderStrong size-iconSm" />],
+  ["evento", <CalendarIcon key="evento" decorative className="text-lavenderStrong size-iconSm" />],
+  ["blog", <PostIcon key="blog" decorative className="text-lavenderStrong size-iconSm" />],
+]);
+
 export function FiltrosDoFeed({ filtro }: { filtro: FiltroDoFeed }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -56,6 +75,8 @@ export function FiltrosDoFeed({ filtro }: { filtro: FiltroDoFeed }) {
         <Chip
           key={valor}
           formato="pilula"
+          fundo="papel"
+          icone={ICONES.get(valor)}
           label={rotulo}
           selected={filtro === valor}
           onClick={() => escolher(valor)}
