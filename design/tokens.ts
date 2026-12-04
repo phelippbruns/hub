@@ -9,7 +9,7 @@ export const color = {
   ink: "#1E1A33",
   /** Texto secundário, metadados, glifos de canal (#) e tópico (*). 6,6:1 sobre surfacePage no claro e 8,1:1 no escuro; 7,5:1 e 7,3:1 sobre paper. Nunca sobre lavender nem sun — ali o texto é onAccent. */
   inkMuted: "#565170",
-  /** Superfície elevada: cartão, campo de formulário, painel do tópico, menu. No escuro recua para #1A1729 e continua 1,1:1 contra surfacePage — separação sutil nos dois temas. */
+  /** Superfície elevada: cartão, campo de formulário, painel do tópico, menu. No escuro recua para #1E1A2D e continua 1,1:1 contra surfacePage — separação sutil nos dois temas. */
   paper: "#FFFFFF",
   /** Fundo de página em todas as telas. No escuro é a base mais funda: tudo que importa fica acima dela. */
   surfacePage: "#F1EEFF",
@@ -23,22 +23,24 @@ export const color = {
   onPrimary: "#FFFFFF",
   /** Preenchimento neutro sem contorno: campo de busca, botão secundário tingido, filtro NÃO selecionado. ink sobre ele dá 13,6:1 no claro e 13,0:1 no escuro. */
   fillGray: "#E9E5FA",
-  /** Cartão do Hot Topic e abertura do tópico. No escuro não vira preto: fica numa lavanda funda e ganha o filete de shadow.fileteDestaque no topo, senão se dissolveria em surfacePage. */
-  destaque: "#1E1A33",
-  /** Texto sobre destaque. 16,8:1 no claro e 12,7:1 no escuro. */
+  /** Cartão do Hot Topic e abertura do tópico. Lavanda funda nos dois temas: era `ink` no claro até 4 de dezembro de 2026, e um cartão preto no meio de uma página lavanda lia como buraco, não como destaque. No escuro ele ganha o filete de shadow.fileteDestaque no topo, senão se dissolveria em surfacePage. */
+  destaque: "#2A2046",
+  /** Texto sobre destaque. 15,1:1 no claro e 12,7:1 no escuro. */
   onDestaque: "#FFFFFF",
-  /** Texto secundário sobre destaque: "abriu este tópico" e a contagem. 10,6:1 no claro e 8,9:1 no escuro. Era inkMutedOnDark, cujo nome dizia o meio e não o papel. */
+  /** Texto secundário sobre destaque: "abriu este tópico" e a contagem. 9,5:1 no claro e 8,9:1 no escuro. Era inkMutedOnDark, cujo nome dizia o meio e não o papel. */
   onDestaqueMuted: "#CFC9EE",
-  /** Filete dentro do cartão de destaque, separando o rodapé. 1,4:1 contra destaque: é divisor decorativo, nunca borda de controle nem texto. Era inkLine. */
+  /** Filete dentro do cartão de destaque, separando o rodapé. 1,3:1 contra destaque: é divisor decorativo, nunca borda de controle nem texto. Era inkLine. */
   destaqueLine: "#3A3456",
-  /** Fundo do avatar de iniciais, quando a pessoa não tem foto. Separado de fillPrimary porque no escuro um avatar claro viraria mancha: ele recua, enquanto o botão avança. */
-  avatar: "#1E1A33",
-  /** Iniciais sobre avatar. 16,8:1 no claro e 10,4:1 no escuro. Dentro do cartão de destaque o avatar vira sun com onAccent, senão as iniciais somem no cartão escuro. */
-  onAvatar: "#FFFFFF",
+  /** Fundo do avatar de iniciais, quando a pessoa não tem foto. Separado de fillPrimary porque o avatar recua e o botão avança — e isso o leva para lados opostos nos dois temas: no claro ele é uma lavanda pálida com as iniciais escuras, no escuro um roxo fundo com as iniciais claras. Com a cor do botão primário, uma lista de cinquenta membros viraria uma parede de discos pretos. */
+  avatar: "#DCD6FA",
+  /** Iniciais sobre avatar. 12,0:1 no claro e 10,4:1 no escuro. Dentro do cartão de destaque o avatar vira sun com onAccent, senão as iniciais somem no cartão escuro. */
+  onAvatar: "#1E1A33",
   /** Igual nos dois temas. Chip selecionado, botão de ícone, marca de comunidade, miniatura. Texto sobre ela é sempre onAccent. Contra surfacePage dá 2,1:1 no claro, então estado selecionado precisa de um segundo sinal além da cor (o ✓ do chip). */
   lavender: "#A69CFB",
   /** Hover e espaço reservado de mídia. ink sobre ele dá 13,0:1 nos dois temas. É também o fundo do bloco de carregando, que no escuro não pode ser lavanda a 40% — acenderia a tela. */
   lavenderSoft: "#E4DFFF",
+  /** Ícone lavanda sobre lavenderSoft: a pastilha do tipo no feed e o ícone dos filtros. 3,8:1 no claro e 6,0:1 no escuro, acima dos 3:1 que a WCAG 1.4.11 pede para ícone que carrega sentido. */
+  lavenderStrong: "#6C5CE0",
   /** Igual nos dois temas. Destaque do ciclo: selo Em destaque, botão Responder dentro do cartão de destaque, avatar dentro do destaque, aviso pendente. Um por tela. Texto sobre ela é onAccent. */
   sun: "#FFD95E",
   /** FIXO nos dois temas. Texto e glifo sobre lavender e sobre sun: 7,0:1 e 12,3:1, iguais no claro e no escuro, porque as duas cores de acento não mudam. É o princípio 5 do design system depois do tema escuro. */
@@ -65,9 +67,9 @@ export const color = {
   onDicaMuted: "#CFC9EE",
   /** Fundo do cartão de tópico no feed do Início. Igual a paper nos dois temas, e declarado à parte porque é o primeiro degrau de uma escala de três: tingir o cartão por tipo é decisão de produto, e a escala inteira tem de poder mudar num lugar só. */
   cartaoTopico: "#FFFFFF",
-  /** Fundo do cartão de evento no feed. Lavanda a 3% sobre paper no claro, 6% no escuro. Contra surfacePage dá 1,11:1 no claro — menos que o paper puro, que dá 1,14 — e 1,22:1 no escuro, que é MAIS que o paper puro: tingir afasta o cartão da página no escuro e o aproxima no claro. É o preço aceito pelo PO em 3 de dezembro de 2026, com a medida na mão. */
+  /** Fundo do cartão de evento no feed. Lavanda a 3% sobre paper no claro, 6% no escuro. Contra surfacePage dá 1,11:1 no claro — menos que o paper puro, que dá 1,14 — e 1,20:1 no escuro, que é MAIS que o paper puro: tingir afasta o cartão da página no escuro e o aproxima no claro. É o preço aceito pelo PO em 3 de dezembro de 2026, com a medida na mão. */
   cartaoEvento: "#FCFCFF",
-  /** Fundo do cartão de post no feed, o degrau mais tingido. Lavanda a 6% sobre paper no claro, 11% no escuro. Contra surfacePage: 1,09:1 no claro e 1,33:1 no escuro. No claro quem carrega o tipo é a pastilha do ícone, não este fundo. */
+  /** Fundo do cartão de post no feed, o degrau mais tingido. Lavanda a 6% sobre paper no claro, 11% no escuro. Contra surfacePage: 1,09:1 no claro e 1,32:1 no escuro. No claro quem carrega o tipo é a pastilha do ícone, não este fundo. */
   cartaoBlog: "#FAF9FF",
 } as const;
 
@@ -118,7 +120,7 @@ export const colorUsage: Record<string, string> = {
   inkMuted:
     "Texto secundário, metadados, glifos de canal (#) e tópico (*). 6,6:1 sobre surfacePage no claro e 8,1:1 no escuro; 7,5:1 e 7,3:1 sobre paper. Nunca sobre lavender nem sun — ali o texto é onAccent.",
   paper:
-    "Superfície elevada: cartão, campo de formulário, painel do tópico, menu. No escuro recua para #1A1729 e continua 1,1:1 contra surfacePage — separação sutil nos dois temas.",
+    "Superfície elevada: cartão, campo de formulário, painel do tópico, menu. No escuro recua para #1E1A2D e continua 1,1:1 contra surfacePage — separação sutil nos dois temas.",
   surfacePage:
     "Fundo de página em todas as telas. No escuro é a base mais funda: tudo que importa fica acima dela.",
   surfaceNeutral:
@@ -131,20 +133,22 @@ export const colorUsage: Record<string, string> = {
   fillGray:
     "Preenchimento neutro sem contorno: campo de busca, botão secundário tingido, filtro NÃO selecionado. ink sobre ele dá 13,6:1 no claro e 13,0:1 no escuro.",
   destaque:
-    "Cartão do Hot Topic e abertura do tópico. No escuro não vira preto: fica numa lavanda funda e ganha o filete de shadow.fileteDestaque no topo, senão se dissolveria em surfacePage.",
-  onDestaque: "Texto sobre destaque. 16,8:1 no claro e 12,7:1 no escuro.",
+    "Cartão do Hot Topic e abertura do tópico. Lavanda funda nos dois temas: era `ink` no claro até 4 de dezembro de 2026, e um cartão preto no meio de uma página lavanda lia como buraco, não como destaque. No escuro ele ganha o filete de shadow.fileteDestaque no topo, senão se dissolveria em surfacePage.",
+  onDestaque: "Texto sobre destaque. 15,1:1 no claro e 12,7:1 no escuro.",
   onDestaqueMuted:
-    'Texto secundário sobre destaque: "abriu este tópico" e a contagem. 10,6:1 no claro e 8,9:1 no escuro. Era inkMutedOnDark, cujo nome dizia o meio e não o papel.',
+    'Texto secundário sobre destaque: "abriu este tópico" e a contagem. 9,5:1 no claro e 8,9:1 no escuro. Era inkMutedOnDark, cujo nome dizia o meio e não o papel.',
   destaqueLine:
-    "Filete dentro do cartão de destaque, separando o rodapé. 1,4:1 contra destaque: é divisor decorativo, nunca borda de controle nem texto. Era inkLine.",
+    "Filete dentro do cartão de destaque, separando o rodapé. 1,3:1 contra destaque: é divisor decorativo, nunca borda de controle nem texto. Era inkLine.",
   avatar:
-    "Fundo do avatar de iniciais, quando a pessoa não tem foto. Separado de fillPrimary porque no escuro um avatar claro viraria mancha: ele recua, enquanto o botão avança.",
+    "Fundo do avatar de iniciais, quando a pessoa não tem foto. Separado de fillPrimary porque o avatar recua e o botão avança — e isso o leva para lados opostos nos dois temas: no claro ele é uma lavanda pálida com as iniciais escuras, no escuro um roxo fundo com as iniciais claras. Com a cor do botão primário, uma lista de cinquenta membros viraria uma parede de discos pretos.",
   onAvatar:
-    "Iniciais sobre avatar. 16,8:1 no claro e 10,4:1 no escuro. Dentro do cartão de destaque o avatar vira sun com onAccent, senão as iniciais somem no cartão escuro.",
+    "Iniciais sobre avatar. 12,0:1 no claro e 10,4:1 no escuro. Dentro do cartão de destaque o avatar vira sun com onAccent, senão as iniciais somem no cartão escuro.",
   lavender:
     "Igual nos dois temas. Chip selecionado, botão de ícone, marca de comunidade, miniatura. Texto sobre ela é sempre onAccent. Contra surfacePage dá 2,1:1 no claro, então estado selecionado precisa de um segundo sinal além da cor (o ✓ do chip).",
   lavenderSoft:
     "Hover e espaço reservado de mídia. ink sobre ele dá 13,0:1 nos dois temas. É também o fundo do bloco de carregando, que no escuro não pode ser lavanda a 40% — acenderia a tela.",
+  lavenderStrong:
+    "Ícone lavanda sobre lavenderSoft: a pastilha do tipo no feed e o ícone dos filtros. 3,8:1 no claro e 6,0:1 no escuro, acima dos 3:1 que a WCAG 1.4.11 pede para ícone que carrega sentido.",
   sun: "Igual nos dois temas. Destaque do ciclo: selo Em destaque, botão Responder dentro do cartão de destaque, avatar dentro do destaque, aviso pendente. Um por tela. Texto sobre ela é onAccent.",
   onAccent:
     "FIXO nos dois temas. Texto e glifo sobre lavender e sobre sun: 7,0:1 e 12,3:1, iguais no claro e no escuro, porque as duas cores de acento não mudam. É o princípio 5 do design system depois do tema escuro.",
@@ -166,9 +170,9 @@ export const colorUsage: Record<string, string> = {
   cartaoTopico:
     "Fundo do cartão de tópico no feed do Início. Igual a paper nos dois temas, e declarado à parte porque é o primeiro degrau de uma escala de três: tingir o cartão por tipo é decisão de produto, e a escala inteira tem de poder mudar num lugar só.",
   cartaoEvento:
-    "Fundo do cartão de evento no feed. Lavanda a 3% sobre paper no claro, 6% no escuro. Contra surfacePage dá 1,11:1 no claro — menos que o paper puro, que dá 1,14 — e 1,22:1 no escuro, que é MAIS que o paper puro: tingir afasta o cartão da página no escuro e o aproxima no claro. É o preço aceito pelo PO em 3 de dezembro de 2026, com a medida na mão.",
+    "Fundo do cartão de evento no feed. Lavanda a 3% sobre paper no claro, 6% no escuro. Contra surfacePage dá 1,11:1 no claro — menos que o paper puro, que dá 1,14 — e 1,20:1 no escuro, que é MAIS que o paper puro: tingir afasta o cartão da página no escuro e o aproxima no claro. É o preço aceito pelo PO em 3 de dezembro de 2026, com a medida na mão.",
   cartaoBlog:
-    "Fundo do cartão de post no feed, o degrau mais tingido. Lavanda a 6% sobre paper no claro, 11% no escuro. Contra surfacePage: 1,09:1 no claro e 1,33:1 no escuro. No claro quem carrega o tipo é a pastilha do ícone, não este fundo.",
+    "Fundo do cartão de post no feed, o degrau mais tingido. Lavanda a 6% sobre paper no claro, 11% no escuro. Contra surfacePage: 1,09:1 no claro e 1,32:1 no escuro. No claro quem carrega o tipo é a pastilha do ícone, não este fundo.",
   fundoLavanda: "Padrão. O mesmo surfacePage do resto do Hub.",
   fundoBranco:
     "Com ele os cartões passam a usar surfacePage: cartão paper sobre fundo paper seria invisível.",
@@ -183,22 +187,22 @@ export const colorUsage: Record<string, string> = {
 };
 
 /**
- * As mesmas 40 cores no tema escuro — decidido.
+ * As mesmas 41 cores no tema escuro — decidido.
  *
  * Mapa vazio enquanto ninguém preencheu o campo `dark` no JSON, e por isso
  * o tipo é `Record`, não um objeto literal: o teste de contraste olha o
  * tamanho para saber se tem o que medir, em vez de o `typecheck` quebrar no
  * dia em que alguém decidir.
  *
- * O gerador só aceita 0 ou 40 — tema pela metade deixa a cor
+ * O gerador só aceita 0 ou 41 — tema pela metade deixa a cor
  * esquecida com o valor claro, e vira texto claro sobre fundo claro num canto
  * que ninguém abre.
  */
 export const colorDark: Record<string, string> = {
   ink: "#F3F1FF",
   inkMuted: "#A9A3C9",
-  paper: "#1A1729",
-  surfacePage: "#0E0C18",
+  paper: "#1E1A2D",
+  surfacePage: "#14111F",
   surfaceNeutral: "#221F33",
   surfaceOwn: "#332D55",
   fillPrimary: "#F3F1FF",
@@ -212,21 +216,22 @@ export const colorDark: Record<string, string> = {
   onAvatar: "#F3F1FF",
   lavender: "#A69CFB",
   lavenderSoft: "#2A2545",
+  lavenderStrong: "#A69CFB",
   sun: "#FFD95E",
   onAccent: "#1E1A33",
   veu: "#1E1A33",
   onVeu: "#FFFFFF",
-  vidro: "rgb(26 23 41 / 0.72)",
-  vidroPage: "rgb(14 12 24 / 0.78)",
+  vidro: "rgb(30 26 45 / 0.72)",
+  vidroPage: "rgb(20 17 31 / 0.78)",
   line: "#2F2A47",
   error: "#F97066",
   success: "#47CD89",
   dica: "#3A3456",
   onDica: "#F3F1FF",
   onDicaMuted: "#CFC9EE",
-  cartaoTopico: "#1A1729",
-  cartaoEvento: "#221F36",
-  cartaoBlog: "#292640",
+  cartaoTopico: "#1E1A2D",
+  cartaoEvento: "#25213A",
+  cartaoBlog: "#2C2844",
   fundoLavanda: "#0E0C18",
   fundoBranco: "#101012",
   fundoVerde: "#0A1510",
@@ -248,9 +253,9 @@ export const typography = {
   },
   /** Título de tela. */
   title: {
-    fontSize: "28px",
-    lineHeight: "32px",
-    fontWeight: 800,
+    fontSize: "34px",
+    lineHeight: "40px",
+    fontWeight: 700,
     letterSpacing: "-0.02em",
   },
   /** O nome da comunidade sobre a capa. Maior que title porque ali ele é a tela inteira. */
@@ -298,6 +303,13 @@ export const typography = {
     fontSize: "16px",
     lineHeight: "22px",
     fontWeight: 600,
+  },
+  /** Texto corrido secundário dentro de cartão: o fragmento da contribuição no feed. */
+  bodySm: {
+    fontSize: "14px",
+    lineHeight: "20px",
+    fontWeight: 400,
+    letterSpacing: "0em",
   },
   /** Chips, abas, rótulos de seção. */
   label: {
@@ -351,6 +363,8 @@ export const radius = {
 export const size = {
   /** Ícone dentro de mensagem de erro, sucesso ou caixa de seleção. */
   iconSm: "16px",
+  /** Altura da pastilha de tipo e do chip compacto de comunidade no cartão do feed, e o disco do # no botão de entrar. */
+  chipFeed: "26px",
   /** Ícone padrão, ao lado de texto. */
   icon: "22px",
   /** Ícone da barra de navegação. É também a grade em que todos os ícones são desenhados. */
@@ -389,8 +403,8 @@ export const size = {
   contentColumn: "720px",
   /** Coluna das telas de entrada (login, cadastro, recuperação de senha), mais estreita que a de conteúdo. */
   authColumn: "420px",
-  /** Largura da barra de navegação lateral recolhida. A metade dela, 42 px, é o eixo em que todo ícone da barra fica centrado. */
-  navRail: "84px",
+  /** Largura da barra de navegação lateral recolhida. A metade dela, 34 px, é o eixo em que todo ícone da barra fica centrado: 8 px de margem mais a metade de navItemBox. */
+  navRail: "68px",
   /** Largura da barra expandida, com os rótulos. Ela cresce por cima do conteúdo: a coluna do layout continua com navRail. */
   navRailOpen: "232px",
   /** Caixa que abre cada linha da barra. Centrada nela, a marca, o ícone e o botão de criar caem sempre no mesmo eixo, recolhida ou expandida. */
@@ -488,14 +502,9 @@ export const contrastPairs = [
   { foreground: "onAccent", background: "lavender", expected: 7, usage: "qualquer-texto" },
   { foreground: "onAccent", background: "sun", expected: 12.3, usage: "qualquer-texto" },
   { foreground: "onPrimary", background: "fillPrimary", expected: 16.8, usage: "qualquer-texto" },
-  { foreground: "onDestaque", background: "destaque", expected: 16.8, usage: "qualquer-texto" },
-  {
-    foreground: "onDestaqueMuted",
-    background: "destaque",
-    expected: 10.6,
-    usage: "qualquer-texto",
-  },
-  { foreground: "onAvatar", background: "avatar", expected: 16.8, usage: "qualquer-texto" },
+  { foreground: "onDestaque", background: "destaque", expected: 15.1, usage: "qualquer-texto" },
+  { foreground: "onDestaqueMuted", background: "destaque", expected: 9.5, usage: "qualquer-texto" },
+  { foreground: "onAvatar", background: "avatar", expected: 12, usage: "qualquer-texto" },
   { foreground: "onDica", background: "dica", expected: 16.8, usage: "qualquer-texto" },
   { foreground: "onDicaMuted", background: "dica", expected: 10.6, usage: "qualquer-texto" },
   { foreground: "onVeu", background: "veu", expected: 16.8, usage: "qualquer-texto" },
@@ -505,7 +514,7 @@ export const contrastPairs = [
   { foreground: "surfaceNeutral", background: "paper", expected: 1.1, usage: "superficie-sutil" },
   { foreground: "surfaceOwn", background: "paper", expected: 1.1, usage: "superficie-sutil" },
   { foreground: "paper", background: "surfacePage", expected: 1.1, usage: "superficie-sutil" },
-  { foreground: "destaqueLine", background: "destaque", expected: 1.4, usage: "superficie-sutil" },
+  { foreground: "destaqueLine", background: "destaque", expected: 1.3, usage: "superficie-sutil" },
   { foreground: "line", background: "surfacePage", expected: 1.3, usage: "superficie-sutil" },
   { foreground: "lavender", background: "surfacePage", expected: 2.1, usage: "nao-e-sinal-unico" },
   { foreground: "ink", background: "cartaoTopico", expected: 16.8, usage: "qualquer-texto" },
@@ -527,4 +536,10 @@ export const contrastPairs = [
     usage: "superficie-sutil",
   },
   { foreground: "cartaoBlog", background: "surfacePage", expected: 1.1, usage: "superficie-sutil" },
+  {
+    foreground: "lavenderStrong",
+    background: "lavenderSoft",
+    expected: 3.8,
+    usage: "sinal-grafico",
+  },
 ] as const;

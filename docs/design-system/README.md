@@ -365,7 +365,7 @@ inteiro — app, galeria `/design` e páginas de referência — sem recompilar 
 - **o contraste é cobrado nos dois temas**, pelos limites por uso, mais o teto
   de `superficie-sutil`. Paleta ilegível não entra: o teste diz qual par e qual
   número;
-- **só cor tem tema.** Tipografia, espaçamento, raio e as 45 medidas não mudam
+- **só cor tem tema.** Tipografia, espaçamento, raio e as 46 medidas não mudam
   entre claro e escuro — uma troca de design muda o `value` delas.
 
 **Em CSS escrito à mão, use `var(--c-*)`, nunca `var(--color-*)`.** O Tailwind
