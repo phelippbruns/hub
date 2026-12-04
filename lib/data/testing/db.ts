@@ -263,3 +263,49 @@ export async function duasTransacoes<T>(
     await Promise.all([a.end(), b.end(), observador.end()]);
   }
 }
+
+/**
+ * As bordas do ciclo, **perguntadas ao banco** (RN09).
+ *
+ * O ciclo vira a cada 4 horas desde 3 de dezembro de 2026, e nenhum teste
+ * calcula a borda em JavaScript: isso seria uma segunda definição de
+ * "janela", e ela divergiria na primeira vez que a duração ou o fuso
+ * mudassem — exatamente o caso que os testes do ciclo existem para pegar.
+ *
+ * `anterior` é a janela que acabou de fechar: a única cujo vencedor a tela
+ * mostra, porque `destaqueDaJanela` lê `cycle_start = hub_ciclo_atual(now())`
+ * e a eleição grava o resultado na janela seguinte à que contou.
+ */
+export async function janelasDoCiclo(): Promise<{
+  atual: Date;
+  anterior: Date;
+  duracaoMs: number;
+}> {
+  const linhas = await db.$queryRaw<{ atual: Date; anterior: Date; segundos: number }[]>`
+    SELECT hub_ciclo_atual(now()) AS atual,
+           hub_ciclo_anterior(now()) AS anterior,
+           extract(epoch FROM hub_ciclo_duracao())::int AS segundos
+  `;
+  const linha = linhas[0]!;
+  return {
+    atual: linha.atual,
+    anterior: linha.anterior,
+    duracaoMs: Number(linha.segundos) * 1000,
+  };
+}
+
+/** O início da janela que acabou de fechar. */
+export async function janelaQueFechou(): Promise<Date> {
+  return (await janelasDoCiclo()).anterior;
+}
+
+/**
+ * Um instante **dentro** da janela que acabou de fechar, para datar uma
+ * contribuição que deve entrar na eleição desta virada.
+ *
+ * Um minuto depois da borda: dentro da janela em qualquer duração, e longe
+ * o bastante dela para não depender do relógio de quem roda o teste.
+ */
+export async function dentroDaJanelaQueFechou(): Promise<Date> {
+  return new Date((await janelaQueFechou()).getTime() + 60_000);
+}

@@ -36,10 +36,14 @@ export type DestaqueDoInicio = {
 };
 
 /**
- * Os Hot Topics de hoje, só das comunidades de que sou membro.
+ * Os destaques desta janela de 4 horas, só das comunidades de que sou
+ * membro.
  *
  * RN19. O "só das minhas" não é refinamento: sem ele o Início mostraria o
  * destaque de comunidades em que a pessoa nunca entrou.
+ *
+ * RN09: a janela é `hub_ciclo_atual(now())` desde 3 de dezembro de 2026, e
+ * era o dia até então. A lista muda seis vezes por dia.
  */
 export async function hotTopicsParaMim(viewer: Viewer): Promise<DestaqueDoInicio[]> {
   const me = viewerProfileId(viewer);
@@ -75,7 +79,7 @@ export async function hotTopicsParaMim(viewer: Viewer): Promise<DestaqueDoInicio
       JOIN memberships m ON m.community_id = c.id
                         AND m.profile_id = ${me}::uuid
                         AND m.banned_at IS NULL
-     WHERE h.cycle_date = hub_cycle_date(now())
+     WHERE h.cycle_start = hub_ciclo_atual(now())
      ORDER BY h.distinct_respondents DESC, c.name ASC
   `;
 

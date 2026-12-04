@@ -6,7 +6,14 @@
  * ninguém perceber.
  */
 import { beforeEach, describe, expect, it } from "vitest";
-import { db, makeProfile, makeUniverse, resetDatabase } from "./testing/db";
+import {
+  db,
+  dentroDaJanelaQueFechou,
+  janelaQueFechou,
+  makeProfile,
+  makeUniverse,
+  resetDatabase,
+} from "./testing/db";
 import {
   hotTopicsParaMim,
   interacoesDeQuemSigo,
@@ -56,21 +63,14 @@ async function responderam(topicId: string, quantas: number, quando: Date) {
   }
 }
 
-async function diaDoCiclo(quando: Date): Promise<Date> {
-  const linhas = await db.$queryRaw<{ dia: Date }[]>`
-    SELECT hub_cycle_date(${quando}::timestamptz) AS dia
-  `;
-  return linhas[0]!.dia;
-}
-
 describe("RN19: os Hot Topics são das minhas comunidades", () => {
   it("mostra o destaque de uma comunidade em que estou", async () => {
     const eu = await makeProfile();
     const c = await comunidade("Música", eu);
     const t = await topico(eu, c.id, "primeira festa");
 
-    await responderam(t.id, 3, ONTEM());
-    await virarCiclo(await diaDoCiclo(ONTEM()));
+    await responderam(t.id, 3, await dentroDaJanelaQueFechou());
+    await virarCiclo(await janelaQueFechou());
 
     const destaques = await hotTopicsParaMim(viewerFor(eu.id));
     expect(destaques.map((d) => d.topicId)).toEqual([t.id]);
@@ -85,10 +85,11 @@ describe("RN19: os Hot Topics são das minhas comunidades", () => {
 
     const meu = await topico(eu, minha.id, "meu assunto");
     const alheio = await topico(outra, dela.id, "assunto dela");
-    await responderam(meu.id, 2, ONTEM());
-    await responderam(alheio.id, 9, ONTEM());
+    const naJanela = await dentroDaJanelaQueFechou();
+    await responderam(meu.id, 2, naJanela);
+    await responderam(alheio.id, 9, naJanela);
 
-    await virarCiclo(await diaDoCiclo(ONTEM()));
+    await virarCiclo(await janelaQueFechou());
 
     // Sem isso o Início mostraria comunidade em que a pessoa nunca entrou.
     const destaques = await hotTopicsParaMim(viewerFor(eu.id));

@@ -587,7 +587,10 @@ export async function minhasComunidades(
            (m.pinned_at IS NOT NULL) AS fixada,
            (
              -- A disputa em andamento, para a linha "Seu tópico está em 2º".
-             -- Fecha à meia-noite, então este número muda ao longo do dia.
+             -- RN09: a janela é de 4 horas desde 3 de dezembro de 2026, e
+             -- fecha na próxima borda — então este número zera seis vezes
+             -- por dia, não uma. É o irmão de posicaoDoMeuTopico, em
+             -- lib/data/ciclo.ts, e os dois têm de contar a mesma janela.
              SELECT posicao FROM (
                SELECT t.author_id,
                       rank() OVER (
@@ -596,7 +599,7 @@ export async function minhasComunidades(
                  FROM topics t
                  JOIN answers a ON a.topic_id = t.id
                                AND a.deleted_at IS NULL
-                               AND hub_cycle_date(a.created_at) = hub_cycle_date(now())
+                               AND a.created_at >= hub_ciclo_atual(now())
                 WHERE t.community_id = c.id AND t.deleted_at IS NULL
                 GROUP BY t.id, t.author_id, t.created_at
              ) AS disputa

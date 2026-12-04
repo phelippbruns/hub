@@ -13,7 +13,7 @@ import {
 } from "./apoio-tela";
 
 /**
- * O ciclo do Hot Topic (F10), na tela.
+ * O ciclo do destaque (F10), na tela.
  *
  * As regras da eleição — RN09, RN10, o desempate — têm 18 testes contra o
  * banco em `lib/data/ciclo.db.test.ts`. Aqui é o que a pessoa vê depois da
@@ -60,29 +60,35 @@ async function minhaComunidadeComTopico(page: Page, prefixo: string) {
 }
 
 /**
- * Meio-dia de ontem **no fuso do ciclo**, como instante.
+ * Um instante **dentro da janela de ciclo que acabou de fechar**.
  *
- * Nada de "now() menos 20 horas". Era o que estava aqui, e falhava todo dia
- * das 20h à meia-noite: depois das 20h, vinte horas atrás ainda é hoje, o
- * ciclo elegia o dia errado e a comunidade não mostrava destaque nenhum. A
- * CI pegou às 20h01 de Brasília, num PR que só mexia em documento.
+ * O ciclo vira a cada 4 horas desde 3 de dezembro de 2026 (RN09), e isto
+ * era `ONTEM_AO_MEIO_DIA`: ancorado no dia, que é o que a eleição media
+ * antes. Com a janela de 4 horas, meio-dia de ontem cai fora dela e a
+ * eleição não acha nada — sintoma: "o destaque não aparece".
  *
- * Ancorar no dia do ciclo em vez de numa diferença de horas é o que torna o
- * teste igual às três da tarde e às onze da noite.
+ * A borda é **perguntada ao banco**, nunca calculada aqui: uma conta em
+ * JavaScript seria uma segunda definição de janela, e divergiria na
+ * primeira vez que a duração ou o fuso mudassem. Um minuto depois da borda
+ * é dentro da janela em qualquer duração, e longe o bastante dela para a
+ * jornada não depender do relógio — foi o que tornava a versão ancorada em
+ * "24 horas atrás" vermelha às 20h01 de Brasília numa CI que só mexia em
+ * documento.
  */
-const ONTEM_AO_MEIO_DIA = `((hub_cycle_date(now()) - 1) + time '12:00') AT TIME ZONE hub_cycle_timezone()`;
+const NA_JANELA_QUE_FECHOU = `hub_ciclo_anterior(now()) + interval '1 minute'`;
 
 /**
- * Põe respostas de ontem no tópico e vira o ciclo.
+ * Põe contribuições na janela que fechou e vira o ciclo.
  *
  * Direto no banco porque nenhum caminho do produto deixa escolher quando uma
- * resposta aconteceu — e sem respostas de ontem não há o que eleger.
+ * contribuição aconteceu — e sem contribuições na janela não há o que eleger.
  *
- * `hub_virar_ciclo(dia)` conta as respostas de `dia` e grava o vencedor em
- * `dia + 1`: o movimento de ontem é o destaque de hoje. Por isso o dia que
- * entra aqui é **ontem**, e a tela procura hoje.
+ * `hub_virar_ciclo(inicio)` conta a janela que começa em `inicio` e grava o
+ * vencedor na **seguinte**: o movimento da janela que fechou é o destaque da
+ * que está em curso. Por isso o instante que entra aqui é
+ * `hub_ciclo_anterior(now())`, e a tela procura a janela atual.
  */
-async function houveMovimentoOntemEOCicloVirou(slugDoTopico: string, pessoas: number) {
+async function houveMovimentoNaJanelaEOCicloVirou(slugDoTopico: string, pessoas: number) {
   await consultar(`
     WITH alvo AS (
       -- Ordenado pelo mais recente, e não só LIMIT 1: depois do primeiro
@@ -97,11 +103,11 @@ async function houveMovimentoOntemEOCicloVirou(slugDoTopico: string, pessoas: nu
       SELECT id FROM profiles WHERE deleted_at IS NULL LIMIT ${pessoas}
     )
     INSERT INTO answers (id, topic_id, author_id, text, created_at)
-    SELECT gen_random_uuid(), alvo.id, gente.id, 'resposta de ontem', ${ONTEM_AO_MEIO_DIA}
+    SELECT gen_random_uuid(), alvo.id, gente.id, 'contribuicao da janela', ${NA_JANELA_QUE_FECHOU}
       FROM alvo, gente
   `);
 
-  await consultar(`SELECT hub_virar_ciclo(hub_cycle_date(now()) - 1)`);
+  await consultar(`SELECT hub_virar_ciclo(hub_ciclo_anterior(now()))`);
 }
 
 test.describe("depois da virada", () => {
@@ -109,7 +115,7 @@ test.describe("depois da virada", () => {
     await entrarNoApp(page, "virada");
     const { comunidade } = await minhaComunidadeComTopico(page, "Com Virada");
 
-    await houveMovimentoOntemEOCicloVirou("assunto-da-virada", 3);
+    await houveMovimentoNaJanelaEOCicloVirou("assunto-da-virada", 3);
 
     await page.goto(comunidade);
 
@@ -119,7 +125,7 @@ test.describe("depois da virada", () => {
     */
     await expect(page.getByRole("heading", { name: "Hot Topic", exact: true })).toHaveCount(0);
 
-    const cartao = page.locator("article", { hasText: "DESTAQUE DO DIA" });
+    const cartao = page.locator("article", { hasText: "EM DESTAQUE" });
     await expect(cartao).toBeVisible();
     await expect(cartao.getByText("assunto da virada")).toBeVisible();
     await expect(cartao.getByText("A pergunta que vai virar destaque.")).toBeVisible();
@@ -151,11 +157,11 @@ test.describe("depois da virada", () => {
         FROM communities c WHERE c.slug = '${slugDaComunidade}'`);
 
     await page.goto(`${comunidade}?filtro=recentes`);
-    await expect(page.locator("article", { hasText: "DESTAQUE DO DIA" })).toBeVisible();
+    await expect(page.locator("article", { hasText: "EM DESTAQUE" })).toBeVisible();
 
     const posicao = await page.evaluate(() => {
       const destaque = Array.from(document.querySelectorAll("main article")).find((a) =>
-        a.textContent?.includes("DESTAQUE DO DIA"),
+        a.textContent?.includes("EM DESTAQUE"),
       );
       if (!destaque) return "sem destaque";
       /*
@@ -181,12 +187,12 @@ test.describe("depois da virada", () => {
     await entrarNoApp(page, "seguindohot");
     const { comunidade } = await minhaComunidadeComTopico(page, "Com Filtro");
 
-    await houveMovimentoOntemEOCicloVirou("assunto-da-virada", 3);
+    await houveMovimentoNaJanelaEOCicloVirou("assunto-da-virada", 3);
 
     // Sem filtro ele está lá: sem esta linha, o teste abaixo passaria
-    // verde com o Hot Topic quebrado em toda a tela.
+    // verde com o destaque quebrado em toda a tela.
     await page.goto(comunidade);
-    await expect(page.locator("article", { hasText: "DESTAQUE DO DIA" })).toBeVisible();
+    await expect(page.locator("article", { hasText: "EM DESTAQUE" })).toBeVisible();
 
     /*
       Eu criei o tópico mas não o sigo — criar não segue. Fixar o
@@ -195,7 +201,7 @@ test.describe("depois da virada", () => {
     */
     await page.goto(`${comunidade}?filtro=seguindo`);
     await expect(page.getByText("Você não segue nenhum tópico aqui")).toBeVisible();
-    await expect(page.locator("article", { hasText: "DESTAQUE DO DIA" })).toHaveCount(0);
+    await expect(page.locator("article", { hasText: "EM DESTAQUE" })).toHaveCount(0);
   });
 
   test("o cartão mostra a última contribuição, que é o que faz entrar", async ({ page }) => {
@@ -212,10 +218,10 @@ test.describe("depois da virada", () => {
     await page.getByRole("button", { name: "Contribuir" }).click();
     await expect(respostaPublicada(page, "o galpão lotou e ninguém saiu")).toBeVisible();
 
-    await houveMovimentoOntemEOCicloVirou("assunto-da-virada", 3);
+    await houveMovimentoNaJanelaEOCicloVirou("assunto-da-virada", 3);
     await page.goto(comunidade);
 
-    const cartao = page.locator("article", { hasText: "DESTAQUE DO DIA" });
+    const cartao = page.locator("article", { hasText: "EM DESTAQUE" });
     await expect(cartao.getByText("o galpão lotou e ninguém saiu")).toBeVisible();
     // E a contagem usa a palavra certa (RN28).
     await expect(cartao.getByText(/contribuiç(ão|ões)/)).toBeVisible();
@@ -226,10 +232,10 @@ test.describe("depois da virada", () => {
     await entrarNoApp(page, "semvirada");
     const { comunidade } = await minhaComunidadeComTopico(page, "Sem Virada");
 
-    await consultar(`SELECT hub_virar_ciclo(hub_cycle_date(now()) - 1)`);
+    await consultar(`SELECT hub_virar_ciclo(hub_ciclo_anterior(now()))`);
     await page.goto(comunidade);
 
-    await expect(page.locator("article", { hasText: "DESTAQUE DO DIA" })).toHaveCount(0);
+    await expect(page.locator("article", { hasText: "EM DESTAQUE" })).toHaveCount(0);
     // A lista normal continua lá.
     await expect(page.getByRole("heading", { name: "Tópicos" })).toBeVisible();
   });
@@ -238,7 +244,7 @@ test.describe("depois da virada", () => {
     await entrarNoApp(page, "buscavirada");
     const { comunidade } = await minhaComunidadeComTopico(page, "Busca Virada");
 
-    await houveMovimentoOntemEOCicloVirou("assunto-da-virada", 2);
+    await houveMovimentoNaJanelaEOCicloVirou("assunto-da-virada", 2);
 
     /*
       **Esta regra mudou em 7/11, junto com o destaque virar linha da
@@ -249,7 +255,7 @@ test.describe("depois da virada", () => {
       lista: aparece quando a busca o acha, e só então.
     */
     await page.goto(`${comunidade}?q=assunto`);
-    const destaque = page.locator("article", { hasText: "DESTAQUE DO DIA" });
+    const destaque = page.locator("article", { hasText: "EM DESTAQUE" });
     await expect(destaque).toBeVisible();
 
     // E some quando o resultado não o inclui. O positivo vem antes: o
@@ -265,7 +271,8 @@ test.describe("a disputa em andamento", () => {
     await entrarNoApp(page, "posicao");
     await minhaComunidadeComTopico(page, "Com Posicao");
 
-    // Uma resposta de hoje põe o tópico na disputa que fecha à meia-noite.
+    // Uma contribuição de agora põe o tópico na disputa da janela em
+    // curso, que fecha na próxima borda de 4 horas.
     await campoDeContribuicao(page).fill("respondendo o meu");
     await botaoDeContribuir(page).click();
     await expect(page.locator("article").filter({ hasText: "respondendo o meu" })).toBeVisible();
@@ -290,9 +297,14 @@ test.describe("o agendamento", () => {
     );
 
     /*
-     * De hora em hora, e não só à meia-noite: o pg_cron agenda no fuso do
-     * servidor (UTC) e o fuso do ciclo é configuração, e um agendamento
-     * único que não roda pula o dia inteiro em silêncio.
+     * De hora em hora, e **não de 4 em 4**, embora o ciclo agora vire a
+     * cada 4 horas (RN09).
+     *
+     * Dois motivos. O pg_cron agenda no fuso do servidor (UTC) e o fuso do
+     * ciclo é configuração. E uma execução perdida não pode custar quatro
+     * horas sem destaque: de hora em hora o atraso máximo é de uma hora, e
+     * `hub_ciclo_pendente()` não faz nada quando a janela atual já foi
+     * eleita.
      */
     expect(tarefa?.schedule, "o ciclo não está agendado").toBe("0 * * * *");
     expect(tarefa?.command).toContain("hub_ciclo_pendente");
@@ -312,10 +324,10 @@ test.describe("o cartão de destaque abre num clique", () => {
     await entrarNoApp(page, "cliquedestaque");
     const { comunidade } = await minhaComunidadeComTopico(page, "Clique no Destaque");
 
-    await houveMovimentoOntemEOCicloVirou("assunto-da-virada", 3);
+    await houveMovimentoNaJanelaEOCicloVirou("assunto-da-virada", 3);
     await page.goto(comunidade);
 
-    const cartao = page.locator("article", { hasText: "DESTAQUE DO DIA" });
+    const cartao = page.locator("article", { hasText: "EM DESTAQUE" });
     await expect(cartao).toBeVisible();
 
     await cartao.getByText("assunto da virada").click();
@@ -328,10 +340,10 @@ test.describe("o cartão de destaque abre num clique", () => {
     await entrarNoApp(page, "cliquepergunta");
     const { comunidade } = await minhaComunidadeComTopico(page, "Clique na Pergunta");
 
-    await houveMovimentoOntemEOCicloVirou("assunto-da-virada", 3);
+    await houveMovimentoNaJanelaEOCicloVirou("assunto-da-virada", 3);
     await page.goto(comunidade);
 
-    const cartao = page.locator("article", { hasText: "DESTAQUE DO DIA" });
+    const cartao = page.locator("article", { hasText: "EM DESTAQUE" });
     await cartao.getByText("A pergunta que vai virar destaque.").click();
 
     await expect(page).toHaveURL(/\?t=assunto-da-virada/);
@@ -341,10 +353,10 @@ test.describe("o cartão de destaque abre num clique", () => {
     await entrarNoApp(page, "semcontribuir");
     const { comunidade } = await minhaComunidadeComTopico(page, "Sem Contribuir");
 
-    await houveMovimentoOntemEOCicloVirou("assunto-da-virada", 3);
+    await houveMovimentoNaJanelaEOCicloVirou("assunto-da-virada", 3);
     await page.goto(comunidade);
 
-    const cartao = page.locator("article", { hasText: "DESTAQUE DO DIA" });
+    const cartao = page.locator("article", { hasText: "EM DESTAQUE" });
     // Positivo primeiro: o cartão chegou. Senão o zero abaixo passaria com
     // a página ainda vazia.
     await expect(cartao).toBeVisible();
@@ -355,10 +367,10 @@ test.describe("o cartão de destaque abre num clique", () => {
     const handle = await entrarNoApp(page, "quemcriou");
     const { comunidade } = await minhaComunidadeComTopico(page, "Quem Criou");
 
-    await houveMovimentoOntemEOCicloVirou("assunto-da-virada", 3);
+    await houveMovimentoNaJanelaEOCicloVirou("assunto-da-virada", 3);
     await page.goto(comunidade);
 
-    const cartao = page.locator("article", { hasText: "DESTAQUE DO DIA" });
+    const cartao = page.locator("article", { hasText: "EM DESTAQUE" });
     await expect(cartao).toContainText(`Criado por @${handle}`);
   });
 });

@@ -51,7 +51,7 @@ import { denunciasPendentes, filaDeDenuncias } from "@/lib/data/moderacao";
 import { FilaDeDenuncias } from "@/features/moderacao/fila";
 import { topicosDaComunidade, type PaginaDaComunidade } from "@/lib/data/comunidades";
 import type { Viewer } from "@/lib/data/viewer";
-import { hotTopicDeHoje, type HotTopic as HotTopicDeHoje } from "@/lib/data/ciclo";
+import { destaqueDaJanela, type Destaque } from "@/lib/data/ciclo";
 import { jaCrieiTopicoHoje } from "@/lib/data/topics";
 import { CriarTopico } from "@/features/topicos/criar";
 import { meusSeguidoresParaCompartilhar } from "@/lib/data/follows";
@@ -322,8 +322,8 @@ export default async function ComunidadePage({
                   />
 
                   {/*
-              RN09: o Hot Topic do dia, eleito às 00h pelo ciclo anterior.
-              Comunidade sem respostas ontem não ganha destaque.
+              RN09: o tópico em destaque, eleito pela janela de 4 horas
+              anterior. Comunidade sem contribuições nela não ganha destaque.
 
               Ele e a lista são as duas consultas pesadas, e ficam dentro de
               um `<Suspense>` — não num `loading.tsx`. A diferença importa:
@@ -581,13 +581,13 @@ async function ListaDeTopicos({
       filtro: filtro === "novas" ? "alta" : filtro,
       termo,
     }),
-    hotTopicDeHoje(comunidadeId),
+    destaqueDaJanela(comunidadeId),
   ]);
   const comNovidades = todos.filter((topico) => topico.novas > 0).length;
   const semDestaque = filtro === "novas" ? todos.filter((topico) => topico.novas > 0) : todos;
 
   /*
-   * **O Hot Topic é a primeira linha da lista** (pedido do PO, 7 de
+   * **O destaque é a primeira linha da lista** (pedido do PO, 7 de
    * novembro), e não uma seção própria acima dela. Mantém o cartão
    * escuro, com a última contribuição e os rostos — é isso que convida
    * a entrar, e era o que se perderia transformando-o numa linha comum.
@@ -608,7 +608,7 @@ async function ListaDeTopicos({
    * Medido, não suposto: `topicosDaComunidade` filtra `event_id IS NULL`, e
    * esse filtro é permanente — a conversa não é um assunto aberto a todos.
    * Então `semDestaque.find()` acima **nunca** a encontra, e tirar o filtro
-   * da exibição do Hot Topic não bastava: o destaque do dia sumiria da
+   * da exibição do destaque não bastava: ele sumiria da
    * comunidade em silêncio, com o cartão correto já pronto para ser
    * desenhado.
    *
@@ -687,7 +687,7 @@ async function ListaDeTopicos({
  * correção feita só de um lado, e a diferença apareceria em um dos dois
  * casos, que é o jeito mais caro de descobrir.
  */
-function CartaoDeDestaque({ hotTopic }: { hotTopic: NonNullable<HotTopicDeHoje> }) {
+function CartaoDeDestaque({ hotTopic }: { hotTopic: NonNullable<Destaque> }) {
   return (
     <HotTopicCard
       topic={hotTopic.name}

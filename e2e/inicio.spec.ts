@@ -11,14 +11,22 @@ import {
 } from "./apoio-tela";
 
 /**
- * Meio-dia de ontem **no fuso do ciclo**, como instante.
+ * Um instante **dentro da janela de ciclo que acabou de fechar**.
  *
- * Nada de "now() menos 20 horas": depois das 20h de Brasília, vinte horas
- * atrás ainda é hoje, o ciclo elegia o dia errado e o Início não mostrava
- * destaque nenhum. A CI pegou às 20h01, num PR que só mexia em documento.
- * A mesma correção está em `e2e/ciclo.spec.ts`.
+ * O ciclo vira a cada 4 horas desde 3 de dezembro de 2026 (RN09), e isto
+ * era `ONTEM_AO_MEIO_DIA`: ancorado no dia, que é o que a eleição media
+ * antes. Com a janela de 4 horas, meio-dia de ontem cai fora dela e a
+ * eleição não acha nada — sintoma: "o destaque não aparece".
+ *
+ * A borda é **perguntada ao banco**, nunca calculada aqui: uma conta em
+ * JavaScript seria uma segunda definição de janela, e divergiria na
+ * primeira vez que a duração ou o fuso mudassem. Um minuto depois da borda
+ * é dentro da janela em qualquer duração, e longe o bastante dela para a
+ * jornada não depender do relógio — foi o que tornava a versão ancorada em
+ * "24 horas atrás" vermelha às 20h01 de Brasília numa CI que só mexia em
+ * documento.
  */
-const ONTEM_AO_MEIO_DIA = `((hub_cycle_date(now()) - 1) + time '12:00') AT TIME ZONE hub_cycle_timezone()`;
+const NA_JANELA_QUE_FECHOU = `hub_ciclo_anterior(now()) + interval '1 minute'`;
 
 /**
  * O Início (F11).
@@ -133,9 +141,9 @@ test.describe("com conteúdo", () => {
         SELECT id FROM topics WHERE slug = 'assunto-do-inicio' ORDER BY created_at DESC LIMIT 1
       ), gente AS (SELECT id FROM profiles WHERE deleted_at IS NULL LIMIT 3)
       INSERT INTO answers (id, topic_id, author_id, text, created_at)
-      SELECT gen_random_uuid(), alvo.id, gente.id, 'resposta de ontem', ${ONTEM_AO_MEIO_DIA}
+      SELECT gen_random_uuid(), alvo.id, gente.id, 'contribuicao da janela', ${NA_JANELA_QUE_FECHOU}
         FROM alvo, gente`);
-    await consultar(`SELECT hub_virar_ciclo(hub_cycle_date(now()) - 1)`);
+    await consultar(`SELECT hub_virar_ciclo(hub_ciclo_anterior(now()))`);
 
     return comunidade;
   }

@@ -786,10 +786,10 @@ test.describe("contribuir no encontro", () => {
       )
       INSERT INTO answers (id, topic_id, author_id, text, created_at)
       SELECT gen_random_uuid(), alvo.id, alvo.author_id, 'comentario de ontem',
-             ((hub_cycle_date(now()) - 1) + time '12:00') AT TIME ZONE hub_cycle_timezone()
+             hub_ciclo_anterior(now()) + interval '1 minute'
         FROM alvo
     `);
-    await consultar(`SELECT hub_virar_ciclo(hub_cycle_date(now()) - 1)`);
+    await consultar(`SELECT hub_virar_ciclo(hub_ciclo_anterior(now()))`);
   }
 
   test("o Hot Topic do encontro abre o painel do encontro", async ({ page }) => {
