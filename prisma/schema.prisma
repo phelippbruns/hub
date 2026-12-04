@@ -257,6 +257,16 @@ model Profile {
   /// RN23: quem pode me convidar para uma Cabine.
   invitePolicy InvitePolicy @default(community_members) @map("invite_policy")
 
+  /// RN19: quando esta pessoa abriu o Início pela última vez. É a base do
+  /// divisor "Mais cedo nesta semana" e do piso da janela do feed.
+  ///
+  /// Nula em quem nunca abriu. **Lida antes de ser escrita**, sempre: gravar
+  /// primeiro devolve "agora" na leitura seguinte e o divisor nunca aparece —
+  /// é a mesma ordem que o painel do tópico usa com `follows.last_seen_at`.
+  ///
+  /// Não confundir com `follows.last_seen_at`, que é por **tópico** seguido.
+  inicioVistoEm DateTime? @map("inicio_visto_em") @db.Timestamptz(6)
+
   /// RN34: desligada por padrão, ao contrário das outras.
   notifyNewTopicInCommunity Boolean @default(false) @map("notify_new_topic_in_community")
   notifyTopicBecameHot      Boolean @default(true) @map("notify_topic_became_hot")
