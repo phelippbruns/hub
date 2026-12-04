@@ -24,13 +24,20 @@ import { consultar } from "../e2e/apoio-banco";
  */
 
 /**
- * Ontem ao meio-dia, no fuso do ciclo.
+ * Um instante **dentro da janela de ciclo que acabou de fechar**.
  *
- * Ancorado no **dia do ciclo**, não numa diferença de horas: assim a captura
- * dá o mesmo resultado às três da tarde e às onze da noite. Copiado de
- * `e2e/ciclo.spec.ts`, onde o motivo está escrito por inteiro.
+ * O ciclo vira a cada 4 horas desde 3 de dezembro de 2026 (RN09), e isto era
+ * `ONTEM_AO_MEIO_DIA`: ancorado no dia, que é o que a eleição media antes.
+ * Com a janela de 4 horas, meio-dia de ontem cai fora dela.
+ *
+ * **Este arquivo ficou atrás do Bloco 1 por uma hora.** A varredura que
+ * atualizou as três specs de jornada não incluiu `capturas/` na lista de
+ * pastas, e `npm run referencia` não entra no `verificar` nem na CI — então
+ * nada reclamou até eu rodar o gerador de retratos à mão. A borda é
+ * perguntada ao banco, como nas specs, e por isso há um lugar só onde ela
+ * pode mudar.
  */
-const ONTEM_AO_MEIO_DIA = `((hub_cycle_date(now()) - 1) + time '12:00') AT TIME ZONE hub_cycle_timezone()`;
+const NA_JANELA_QUE_FECHOU = `hub_ciclo_anterior(now()) + interval '1 minute'`;
 
 /** Um post de blog, para a aba Blog do perfil ter o que mostrar. */
 export async function criarPost(
@@ -51,16 +58,17 @@ export async function criarPost(
 }
 
 /**
- * Põe contribuições de ontem no tópico e vira o ciclo, elegendo o Hot Topic.
+ * Põe contribuições na janela que fechou e vira o ciclo, elegendo o destaque.
  *
- * `hub_virar_ciclo(dia)` conta as contribuições de `dia` e grava o vencedor em
- * `dia + 1`: o movimento de ontem é o destaque de hoje. Por isso o dia que
- * entra é **ontem**, e a tela procura hoje.
+ * `hub_virar_ciclo(inicio)` conta a janela que começa em `inicio` e grava o
+ * vencedor na **seguinte**: o movimento da janela que fechou é o destaque da
+ * que está em curso. Por isso o instante que entra é
+ * `hub_ciclo_anterior(now())`, e a tela procura a janela atual.
  *
  * A eleição é por **pessoas diferentes** respondendo, não por número de
  * respostas — daí o `LIMIT` em perfis distintos.
  */
-export async function elegerHotTopic(slugDoTopico: string, pessoas = 4): Promise<void> {
+export async function elegerDestaque(slugDoTopico: string, pessoas = 4): Promise<void> {
   /*
    * **Quem contribui entra na comunidade primeiro.**
    *
@@ -103,11 +111,11 @@ export async function elegerHotTopic(slugDoTopico: string, pessoas = 4): Promise
        LIMIT ${pessoas}
     )
     INSERT INTO answers (id, topic_id, author_id, text, created_at)
-    SELECT gen_random_uuid(), alvo.id, gente.id, 'contribuicao de ontem', ${ONTEM_AO_MEIO_DIA}
+    SELECT gen_random_uuid(), alvo.id, gente.id, 'contribuicao da janela', ${NA_JANELA_QUE_FECHOU}
       FROM alvo, gente
   `);
 
-  await consultar(`SELECT hub_virar_ciclo(hub_cycle_date(now()) - 1)`);
+  await consultar(`SELECT hub_virar_ciclo(hub_ciclo_anterior(now()))`);
 }
 
 /** O endereço do tópico mais recente com este nome, para montar a URL do painel. */
@@ -150,8 +158,21 @@ export async function slugDoPost(handle: string): Promise<string> {
  * lá: sair pela tela é jornada da F07 e já tem teste próprio.
  */
 export async function esvaziarComunidades(handle: string): Promise<void> {
+  /*
+   * **Os membros e os `follows`, não só os membros.**
+   *
+   * Apagar só os membros deixava o Início cheio: o onboarding **segue** as
+   * comunidades escolhidas (RN18), e seguir sobrevive a sair — dá para
+   * acompanhar uma comunidade sem ser membro dela. Com o Início virando feed,
+   * o retrato do vazio passou a depender disso, e a primeira execução
+   * reprovou por aqui.
+   */
   await consultar(
     `DELETE FROM memberships
       WHERE profile_id = (SELECT id FROM profiles WHERE handle = '${handle}')`,
+  );
+  await consultar(
+    `DELETE FROM follows
+      WHERE follower_id = (SELECT id FROM profiles WHERE handle = '${handle}')`,
   );
 }

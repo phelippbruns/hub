@@ -798,6 +798,68 @@ Testes: Playwright repetindo as jornadas da F20 em 390 px.
 Comece em modo de planejamento e só implemente depois da minha aprovação.
 ```
 
+## Fase 5.2: o ciclo de 4 horas e o Início como feed
+
+Entrou **fora da fila**, por decisão do PO em 3 de dezembro de 2026, sobre um
+protótipo lógico do Início como feed. O que veio junto e não estava no pedido
+foi a reescrita da RN09: o ciclo deixou de virar uma vez por dia e passou a
+virar a cada 4 horas.
+
+### F23. O ciclo de 4 horas (entregue em 3 de dezembro de 2026)
+
+A RN09 reescrita pelo PO: seis janelas por dia, nas horas cheias do fuso do
+ciclo. O aviso do destaque passou a ser **um por dia por pessoa**, e o rótulo
+do cartão virou "EM DESTAQUE" — "DESTAQUE DO DIA" passou a mentir quando o
+mesmo cartão troca seis vezes.
+
+**O que quase quebrou:** `hub_cycle_date()` parecia o relógio do ciclo e é o
+relógio de **três** coisas — a RN07 (10 tópicos por dia), a RN21 (10 convites
+por dia) e o aviso diário da RN34. Trocá-la teria virado os dois limites em 60
+por dia **com a suíte inteira verde**, porque nenhum teste afirmava a duração
+da janela. Hoje um afirma.
+
+### F24. O Início como feed (entregue em 3 de dezembro de 2026)
+
+Quatro seções com teto viraram um feed cronológico com seis fontes, chips de
+filtro na URL, divisor de última visita e as Recomendações depois do fim. A
+RN19 inteira foi reescrita, e os Princípios 1 e 4 com ela — o post de blog no
+feed contrariava os dois como estavam escritos. Está no `vacilos.md`.
+
+Entrou em quatro PRs, nesta ordem: o ciclo, o cartão e os tokens de
+tingimento, a camada de dados, e a tela.
+
+### F25. A fila do Início (a fazer)
+
+```text
+Feature: F25 A fila do Início
+Leia CLAUDE.md, a RN19 e a RN20 em docs/escopo.md, e docs/vacilos.md (entrada 25).
+
+Objetivo: o feed deixa de ser "o que aconteceu" e passa a ser uma fila que a
+pessoa consome.
+
+Escopo, decidido pelo PO em 3 de dezembro de 2026:
+1. O cartão **sai do Início** quando a pessoa abre o destino dele. A marca é
+   gravada quando a página do tópico, do encontro ou do post **carrega** —
+   não no clique: clique que não chega a lugar nenhum não faz o item sumir.
+2. **Tópico volta** quando outra pessoa contribui depois da marca. A
+   contribuição da própria pessoa nunca o traz de volta.
+3. **Encontro volta** a cada nova confirmação de presença de alguém que ela
+   segue: confirmação conta como contribuição.
+4. **Post não volta.** É consequência das duas de cima, não escolha nova:
+   nada acontece num post depois de publicado, e editar é ação do autor.
+5. A marca de visita ao Início passa a ser **uma por dia**, no primeiro
+   acesso. Ela posiciona o divisor e **não** controla o conteúdo: a tela
+   continua buscando o banco a cada carregamento.
+
+Fora do escopo: desfazer a marca pela tela; contagem de "não lidos" na barra.
+
+Critérios de aceite: abrir um tópico o tira do feed no carregamento seguinte;
+contribuição de outra pessoa o traz de volta e a própria não; encontro volta a
+cada confirmação; post não volta; e o divisor sobrevive a recarregar.
+
+Comece em modo de planejamento e só implemente depois da minha aprovação.
+```
+
 ## Prompts de manutenção
 
 Use estes modelos depois que uma feature estiver pronta. Eles mantêm a mudança pequena e rastreável.
