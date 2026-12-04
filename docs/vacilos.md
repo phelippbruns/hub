@@ -1280,3 +1280,43 @@ nasceu visível no dia em que o Início virou feed.
 **Estado:** 📌 Fixado. `leaveCommunity` e `removerMembro` apagam o seguir na
 mesma transação, com três testes de banco — sair, sair sem nunca ter seguido,
 e os dois caminhos da moderação.
+
+---
+
+## 27. O rótulo do destaque foi decidido duas vezes em dois dias, em sentidos opostos
+
+**4 de dezembro de 2026.** O PO abriu o Início no ar, montou um modelo visual
+a partir dos componentes reais e aprovou o resultado. Dentro do modelo, o
+cartão de destaque dizia **"DESTAQUE DO DIA"** — que é exatamente o rótulo que
+ele havia **tirado no dia 3**, ao reescrever a RN09 e trocar o ciclo diário por
+seis janelas de 4 horas.
+
+*O que o modelo trazia junto:* a legenda que o Início desenha logo abaixo do
+cartão, e que diz "O tópico com mais pessoas contribuindo nas suas comunidades
+**nas últimas 4 horas**". As duas coisas no mesmo print, uma embaixo da outra,
+dizendo prazos diferentes sobre o mesmo cartão.
+
+*Por que o modelo pedia o rótulo velho:* porque ele foi montado a partir do
+**desenho**, não da regra. Quem desenha o cartão escolhe o rótulo pelo peso
+visual — "DESTAQUE DO DIA" tem três palavras e enche a linha ao lado da
+estrela, "EM DESTAQUE" tem duas e parece curto. A regra que proíbe não está na
+tela; está numa RN e num comentário.
+
+*O custo real, se tivesse passado:* ~18 verificações de jornada trocadas de
+texto nos dois sentidos em dois dias, e o mesmo tópico com dois nomes em duas
+telas — "DESTAQUE DO DIA" no Início e "EM DESTAQUE" na comunidade —, porque o
+modelo só cobria uma delas.
+
+*Como ficou:* o PO manteve **"EM DESTAQUE"** e descartou esse pedaço do
+modelo. A estrela entrou; o rótulo não mudou. É o único pedaço daquele modelo
+que não virou código.
+
+**Regra:** modelo visual aprovado é referência de **desenho**, não de **texto
+de regra**. Antes de aplicar um, separe o que ele decide (espaçamento, cor,
+hierarquia, forma) do que ele apenas repete de uma versão anterior da tela — e
+confira cada palavra de rótulo contra a RN que a governa. Um print não sabe
+que uma RN mudou ontem.
+
+**Estado:** 📌 Fixado. O motivo está no comentário do `HotTopicCard`, que já
+carregava a história do rótulo desde 3 de dezembro, e no cabeçalho do modelo
+guardado em `docs/design-system/proposta/telas/inicio-feed-aprovado.html`.
