@@ -4,7 +4,10 @@ import { Avatar } from "./avatar";
 /**
  * Cartão do destaque: o tópico em destaque na comunidade (RN09).
  *
- * Fundo ink, texto paper, e o Contribuir em sun — a cor do destaque do ciclo.
+ * Fundo `destaque`, texto `onDestaque`, e o Contribuir em sun — a cor do
+ * destaque do ciclo. O fundo era `ink` até 4 de dezembro de 2026, quando
+ * `destaque` deixou de ser um apelido de preto e virou uma lavanda funda
+ * própria: um cartão preto no meio de uma página lavanda lia como buraco.
  *
  * **O rótulo "EM DESTAQUE" mora dentro do cartão**, e não como título de
  * seção acima dele. Era fora, e o PO corrigiu em 31 de outubro: um título de
@@ -14,6 +17,11 @@ import { Avatar } from "./avatar";
  * quando o ciclo virou de 4 em 4 horas (RN09 reescrita): o mesmo cartão
  * troca seis vezes por dia, e nenhuma delas é "o dia". "EM DESTAQUE" é
  * verdade em qualquer hora, e foi a escolha do PO.
+ *
+ * O modelo visual de 4 de dezembro pedia "DESTAQUE DO DIA" de volta, e o PO
+ * recusou no mesmo dia: a legenda que o Início desenha logo abaixo do cartão
+ * diz "nas últimas 4 horas", então o rótulo contradiria a própria tela. É o
+ * único pedaço daquele modelo que não entrou.
  *
  * E o cartão mostra **o que está sendo dito agora**: a última contribuição,
  * com a cara e o @ de quem escreveu, e um rodapé com as caras de quem
@@ -34,6 +42,7 @@ export function HotTopicCard({
   ultima,
   rostos = [],
   action,
+  icone,
 }: {
   topic: string;
   opening: string;
@@ -68,6 +77,15 @@ export function HotTopicCard({
   comunidade?: string;
   /** Ação extra à direita do rodapé, como seguir ou compartilhar. */
   action?: ReactNode;
+  /**
+   * Ícone decorativo antes do rótulo, na cor dele. A estrela cheia, no
+   * Início: ali o cartão disputa o olho com os cartões comuns do feed, e o
+   * fundo escuro sozinho não diz o que ele é.
+   *
+   * Na página da comunidade não vem nenhum. O cartão está sozinho no topo,
+   * e ali o rótulo já é a única coisa em `sun` na tela.
+   */
+  icone?: ReactNode;
 }) {
   return (
     <article className="hub-destaque bg-destaque text-onDestaque flex flex-col gap-2 rounded-md p-3">
@@ -84,6 +102,11 @@ export function HotTopicCard({
         Na página da comunidade ele não vem: você já está nela.
       */}
       <p className="text-label text-sun">
+        {icone ? (
+          <span aria-hidden="true" className="mr-1 inline-flex align-[-0.15em]">
+            {icone}
+          </span>
+        ) : null}
         EM DESTAQUE
         {comunidade ? <span className="text-onDestaqueMuted"> · {comunidade}</span> : null}
       </p>

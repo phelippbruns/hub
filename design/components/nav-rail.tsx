@@ -39,8 +39,9 @@ import { cn } from "../cn";
  * da regra existir.
  *
  * **O eixo dos ícones é o mesmo nos dois estados.** Cada linha começa por
- * uma caixa de `navItemBox` com o conteúdo centrado: com o respiro de 16 px
- * da barra, o centro dela cai em 42 px, que é metade de `navRail`. O rótulo
+ * uma caixa de `navItemBox` com o conteúdo centrado: com os 8 px de respiro
+ * de cada lado, os 52 px da caixa preenchem exatamente os 68 de `navRail` e
+ * o centro dela cai em 34 px, que é metade da barra. O rótulo
  * entra depois da caixa, então abrir a barra não empurra ícone nenhum.
  *
  * A área atual leva `aria-current="page"` **e** o ícone preenchido: cor
@@ -113,7 +114,7 @@ function areaAtual(pathname: string): string | null {
  * é justamente a largura dela que mantém o ícone no lugar.
  */
 /**
- * O eixo de 42 px em que todo ícone da barra fica centrado.
+ * O eixo de 34 px em que todo ícone da barra fica centrado.
  *
  * **Exportado** desde 12 de novembro de 2026: o item de criar virou um
  * slot montado em `app/(app)/`, e sem estas duas peças ele sairia
@@ -203,7 +204,7 @@ export function NavRail({
           quem tem baixa visão, e o sistema já sabe disso.
         */
         "group/nav hub-nav bg-vidro w-navRail hover:w-navRailOpen has-[:focus-visible]:w-navRailOpen",
-        "absolute inset-y-0 left-0 flex flex-col gap-1 overflow-hidden px-3 pb-4",
+        "absolute inset-y-0 left-0 flex flex-col gap-1 overflow-hidden px-2 pb-4",
         "backdrop-blur-xl backdrop-saturate-150 transition-[width] duration-150 ease-in-out",
         "motion-reduce:transition-none",
       )}
@@ -263,33 +264,49 @@ export function NavRail({
               atual ? "bg-surfacePage text-ink" : "text-inkMuted hover:bg-surfacePage",
             )}
           >
-            <Eixo className="relative">
-              <Icone decorative active={atual} className="size-iconNav" />
-              {(href === "/notificacoes" && temNovidade) ||
-              (href === "/cabines" && temCabineNova) ? (
-                <span
-                  /*
-                   * "Há novidade", e não um número: o Hub sabe que existe
-                   * algo não lido, não quantos. Dizer "1 não lidas" seria
-                   * errado em português e impreciso ao mesmo tempo.
-                   *
-                   * A mesma bolinha serve ao sino e à Cabine — duas formas
-                   * de dizer a mesma coisa fariam a pessoa aprender duas
-                   * vezes. A contagem exata da Cabine fica na lista dela,
-                   * onde há espaço para dizê-la direito.
-                   *
-                   * Fica **sempre no canto do sino**, aberta ou fechada a
-                   * barra. Antes ele trocava de lugar — canto do ícone
-                   * recolhido, fim da linha aberto —, copiado do selo da
-                   * referência; o que ele diz não muda com a largura da
-                   * barra, e procurar o aviso em dois lugares é trabalho
-                   * de quem lê.
-                   */
-                  aria-label={href === "/cabines" ? "Há conversa nova" : "Há novidade"}
-                  role="status"
-                  className="bg-sun rounded-pill absolute top-0 right-1 size-2"
-                />
-              ) : null}
+            <Eixo>
+              {/*
+                A bolinha se pendura **no ícone**, e não na caixa do eixo.
+
+                Ela era `absolute` dentro do `Eixo`, que tem 52 px de largura:
+                com a barra a 84 px sobrava folga de cada lado e o `right-1`
+                a deixava perto do sino por acidente. Com a barra a 68 px a
+                caixa passou a preencher a barra inteira, e a bolinha foi
+                para longe do desenho — ela apontava para o vazio ao lado.
+
+                Com este `span` de 24 px em volta do ícone, `top-0 right-0` é
+                o canto do sino em qualquer largura de barra.
+              */}
+              <span className="relative grid">
+                <Icone decorative active={atual} className="size-iconNav" />
+                {(href === "/notificacoes" && temNovidade) ||
+                (href === "/cabines" && temCabineNova) ? (
+                  <span
+                    /*
+                     * "Há novidade", e não um número: o Hub sabe que existe
+                     * algo não lido, não quantos. Dizer "1 não lidas" seria
+                     * errado em português e impreciso ao mesmo tempo.
+                     *
+                     * A mesma bolinha serve ao sino e à Cabine — duas formas
+                     * de dizer a mesma coisa fariam a pessoa aprender duas
+                     * vezes. A contagem exata da Cabine fica na lista dela,
+                     * onde há espaço para dizê-la direito.
+                     *
+                     * Fica **sempre no canto do sino**, aberta ou fechada a
+                     * barra. Antes ele trocava de lugar — canto do ícone
+                     * recolhido, fim da linha aberto —, copiado do selo da
+                     * referência; o que ele diz não muda com a largura da
+                     * barra, e procurar o aviso em dois lugares é trabalho
+                     * de quem lê. Hoje isso é estrutura e não medida: o
+                     * `span` acima é do tamanho do ícone, então o canto dele
+                     * é o canto do sino.
+                     */
+                    aria-label={href === "/cabines" ? "Há conversa nova" : "Há novidade"}
+                    role="status"
+                    className="bg-sun rounded-pill absolute top-0 right-0 size-2"
+                  />
+                ) : null}
+              </span>
             </Eixo>
             <Rotulo>{nome}</Rotulo>
           </Link>

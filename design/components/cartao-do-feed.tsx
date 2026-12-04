@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Avatar } from "./avatar";
 import { CommunityChip } from "./community-chip";
-import { CalendarIcon, PostIcon, TopicStar } from "../icons";
+import { CalendarIcon, TopicStar } from "../icons";
+import { cn } from "../cn";
 
 /**
  * O cartão do feed do Início: um item por objeto, nos três tipos.
@@ -16,7 +17,7 @@ import { CalendarIcon, PostIcon, TopicStar } from "../icons";
  * ela nunca usa.
  *
  * O que **é** reaproveitado está aqui dentro: `CommunityChip` (a pílula com
- * a marca `#` traçada), `Avatar`, `TopicStar`, `CalendarIcon` e `PostIcon`.
+ * a marca `#` traçada), `Avatar`, `TopicStar` e `CalendarIcon`.
  *
  * ## Um componente com três formas, e não três componentes
  *
@@ -37,19 +38,62 @@ import { CalendarIcon, PostIcon, TopicStar } from "../icons";
  * `cartaoTopico`, `cartaoEvento` e `cartaoBlog` são lavanda em três graus.
  * Medido em 3 de dezembro de 2026: contra a página, no claro, 1,14 → 1,11 →
  * 1,09 — o tingimento **aproxima** o cartão do fundo, porque a página do Hub
- * já é lavanda. No escuro vai 1,10 → 1,22 → 1,33, e ali ele afasta.
+ * já é lavanda. No escuro vai 1,10 → 1,20 → 1,32, e ali ele afasta.
  *
  * Por isso o tipo não depende da cor: **a pastilha com o ícone é o sinal**, e
  * ela é a mesma em qualquer tema. O PO escolheu manter o tingimento nos dois
  * temas com esses números na mão, e a decisão está no `vacilos.md`.
  */
 
-/** O ícone e o nome de cada tipo, num lugar só. */
-const TIPOS = {
-  topico: { Icone: TopicStar, nome: "Tópico" },
-  evento: { Icone: CalendarIcon, nome: "Evento" },
-  blog: { Icone: PostIcon, nome: "Post" },
+/** O nome de cada tipo, que é o que o leitor de tela recebe. */
+const NOMES = {
+  topico: "Tópico",
+  evento: "Evento",
+  blog: "Post",
 } as const;
+
+/*
+ * O ícone da pastilha — e o **blog não tem**: ali quem identifica é a cara de
+ * quem escreveu.
+ *
+ * Mapa separado do nome de propósito. Os dois moravam juntos, e quando o selo
+ * de blog saiu do avatar o `PostIcon` ficou no mapa sem ninguém desenhar: um
+ * desenho guardado que nenhuma tela usa, e a próxima pessoa a abrir o arquivo
+ * concluindo que a pastilha existe nos três tipos. A união é discriminada,
+ * então o TypeScript só deixa indexar este mapa onde o tipo não é blog.
+ */
+const PASTILHAS = {
+  topico: TopicStar,
+  evento: CalendarIcon,
+} as const;
+
+/**
+ * A pastilha que diz o tipo, em lavanda sobre `lavenderSoft` — e **com a cor
+ * certa para isso**, que é a parte que custou.
+ *
+ * A primeira tentativa usou `lavender` sobre `lavenderSoft` e mediu 1,86:1 no
+ * claro contra 6,05:1 no escuro: passava no escuro e reprovava no claro, que é
+ * a pior forma de errar contraste, porque metade das revisões não vê. A saída
+ * foi um disco sólido em `lavender` com `onAccent`, 7:1 nos dois temas.
+ *
+ * Em 4 de dezembro de 2026 o PO pediu a pastilha clara de volta, e ela voltou
+ * com `lavenderStrong`: token novo, 3,8:1 no claro e 6,0:1 no escuro. Ela
+ * carrega o tipo do item (RN38 e RN39 convivem no feed), então é conteúdo
+ * não-textual e a WCAG 1.4.11 pede 3:1 — o par está publicado na tabela de
+ * contraste como `sinal-grafico`, e é lá que ele é cobrado nos dois temas.
+ */
+function PastilhaDoTipo({ tipo }: { tipo: "topico" | "evento" }) {
+  const Icone = PASTILHAS[tipo];
+
+  return (
+    <span
+      aria-hidden="true"
+      className="bg-lavenderSoft text-lavenderStrong size-chipFeed rounded-control grid shrink-0 place-items-center"
+    >
+      <Icone decorative className="size-iconSm" />
+    </span>
+  );
+}
 
 /*
  * As classes de fundo são **literais**, uma por tipo.
@@ -148,11 +192,11 @@ type DoBlog = Comum & {
 export type ItemDoFeed = DoTopico | DoEvento | DoBlog;
 
 export function CartaoDoFeed(item: ItemDoFeed) {
-  const { Icone, nome } = TIPOS[item.tipo];
+  const nome = NOMES[item.tipo];
 
   return (
     <article
-      className={`${FUNDO[item.tipo]} hover:ring-lavender relative flex flex-col gap-2 rounded-sm p-3 hover:ring-2 hover:ring-inset`}
+      className={`${FUNDO[item.tipo]} hover:ring-lavender relative flex flex-col gap-2 rounded-md p-3 hover:ring-2 hover:ring-inset`}
     >
       {/*
         O link esticado vem **primeiro no HTML** e cobre o cartão inteiro.
@@ -160,63 +204,60 @@ export function CartaoDoFeed(item: ItemDoFeed) {
         pinta por cima dele.
       */}
       {item.href ? (
-        <Link href={item.href} className="absolute inset-0 rounded-sm" aria-label={item.titulo} />
+        <Link href={item.href} className="absolute inset-0 rounded-md" aria-label={item.titulo} />
       ) : null}
       <div className="flex min-w-0 items-center gap-2">
         {item.tipo === "blog" ? (
           /*
-            No post, quem identifica é a **cara de quem escreveu**, com o selo
-            de blog no canto — a pastilha de ícone sozinha diria "post" e
-            esconderia a única coisa que faz alguém abrir um texto de autor,
-            que é saber de quem ele é.
-          */
-          <span className="relative shrink-0">
-            <Avatar nome={item.autor.nome} url={item.autor.avatarUrl} tamanho="lg" />
-            <span
-              aria-hidden="true"
-              className="bg-lavender text-onAccent ring-paper size-iconSm rounded-pill absolute -right-1 -bottom-1 grid place-items-center ring-2"
-            >
-              <PostIcon decorative className="size-iconSm" />
-            </span>
-          </span>
-        ) : (
-          <span
-            aria-hidden="true"
-            /*
-              `bg-lavender text-onAccent`, e **não** lavanda sobre
-              lavanderSoft — que é o que o protótipo faz e o que eu copiei.
-              Medido: 1,86:1 no claro e 6,05:1 no escuro. Passava no escuro e
-              reprovava no claro, que é a pior forma de errar contraste,
-              porque metade das revisões não vê.
+            No post, quem identifica é a **cara de quem escreveu**: a pastilha
+            de ícone sozinha diria "post" e esconderia a única coisa que faz
+            alguém abrir um texto de autor, que é saber de quem ele é.
 
-              A pastilha carrega o tipo do item (RN38 e RN39 convivem no
-              feed), então ela é conteúdo não-textual e a WCAG 1.4.11 pede
-              3:1. Em `lavender` com `onAccent` dá 7:1 nos dois temas, e é o
-              mesmo par do disco do `#` no botão de entrar.
-            */
-            className="bg-lavender text-onAccent size-mark grid shrink-0 place-items-center rounded-sm"
-          >
-            <Icone decorative className="size-iconSm" />
-          </span>
+            O avatar tinha um selo de blog no canto, e ele saiu em 4 de
+            dezembro de 2026 — o fundo tingido, a falta da pílula de
+            comunidade e o próprio nome do autor no lugar dela já dizem que
+            aquilo é post, e o selo era o quarto a dizer a mesma coisa em
+            cima da cara de alguém.
+          */
+          <Avatar
+            nome={item.autor.nome}
+            url={item.autor.avatarUrl}
+            tamanho="sm"
+            className="shrink-0"
+          />
+        ) : (
+          <PastilhaDoTipo tipo={item.tipo} />
         )}
 
         {item.tipo === "blog" ? (
-          <span className="text-bodyStrong text-ink min-w-0 truncate">{item.autor.nome}</span>
+          <span className="text-label text-ink min-w-0 truncate">{item.autor.nome}</span>
         ) : (
-          <CommunityChip nome={item.comunidade} />
+          <CommunityChip nome={item.comunidade} compacto />
         )}
 
         {/*
           O "quando" vai na direita com `ml-auto`, e o leitor de tela recebe
           o nome do tipo aqui — é o único lugar em que ele cabe sem virar
           texto repetido na tela, já que a pastilha é decorativa.
+
+          **Com o × ele sobe para o canto, por margem negativa, e continua no
+          fluxo.** Posicionar o grupo em `absolute` o tiraria do fluxo e ele
+          passaria por cima da pílula da comunidade — que é clicável e tem o
+          nome mais longo da linha. Margem negativa encosta o grupo na quina
+          sem soltá-lo da linha, então a pílula continua encolhendo antes de
+          as duas se tocarem.
         */}
-        <span className="text-caption text-inkMuted ml-auto flex shrink-0 items-center gap-2">
+        <span
+          className={cn(
+            "text-caption text-inkMuted ml-auto flex shrink-0 items-center gap-1 self-start",
+            Boolean(item.aoDispensar) && "-mt-2 -mr-2",
+          )}
+        >
           <span>
             <span className="sr-only">{nome}, </span>
             {item.quando}
           </span>
-          {item.aoDispensar ? <span className="relative">{item.aoDispensar}</span> : null}
+          {item.aoDispensar ? <span className="relative grid">{item.aoDispensar}</span> : null}
         </span>
       </div>
 
@@ -239,7 +280,6 @@ export function CartaoDoFeed(item: ItemDoFeed) {
               aria-hidden="true"
               className="bg-surfacePage w-avatarLg flex shrink-0 flex-col items-center justify-center rounded-sm px-2 py-2"
             >
-              <span className="text-caption text-inkMuted">{item.data.semana}</span>
               <span className="text-subtitle text-ink">{item.data.dia}</span>
               <span className="text-caption text-inkMuted">{item.data.mes}</span>
             </div>
@@ -297,7 +337,7 @@ export function CartaoDoFeed(item: ItemDoFeed) {
             <span className="text-caption text-inkMuted min-w-0 wrap-anywhere">{item.gatilho}</span>
           ) : null}
           {item.tipo === "topico" && item.novas ? (
-            <span className="bg-sun text-onAccent text-caption rounded-pill ml-auto shrink-0 px-2 py-1">
+            <span className="bg-sun text-onAccent text-caption rounded-pill shrink-0 px-2 py-1">
               {item.novas} {item.novas === 1 ? "nova" : "novas"}
             </span>
           ) : null}
@@ -319,8 +359,8 @@ function TrechoDaContribuicao({ texto, autorNome, autorHandle, avatarUrl, midia 
   return (
     <div className="bg-surfacePage flex min-w-0 items-start gap-2 rounded-sm px-3 py-2">
       <Avatar nome={autorNome} url={avatarUrl} tamanho="sm" className="shrink-0" />
-      <p className="text-body text-ink line-clamp-2 min-w-0 wrap-anywhere">
-        <span className="text-bodyStrong">@{autorHandle}</span> {texto}
+      <p className="text-bodySm text-ink line-clamp-2 min-w-0 wrap-anywhere">
+        <span className="font-semibold">@{autorHandle}</span> {texto}
         {midia ? (
           /*
             A etiqueta é texto, e texto pede 4,5:1. `ink` sobre

@@ -16,6 +16,7 @@ import {
   Avatar,
   CampoDeBusca,
   AnswerCard,
+  BotaoDeEntrar,
   BotaoDeTema,
   BottomSheet,
   MenuSuspenso,
@@ -101,6 +102,9 @@ import {
   GlobeIcon,
   PlaceIcon,
   WarningIcon,
+  TopicStar,
+  StarIcon,
+  CalendarIcon,
 } from "./icons";
 import { color, colorDark, colorUsage, radius, spacing, typography } from "./tokens";
 import { ENQUADRAMENTO_PADRAO, QUADRO_DA_CAPA } from "@/lib/midia/enquadramento";
@@ -786,6 +790,50 @@ export function DesignGallery() {
               A saída do tópico de volta para a comunidade. O nome trunca: aqui ele é referência,
               não conteúdo.
             </p>
+            {/*
+              A compacta tem a altura da pastilha de tipo do cartão do feed, e
+              as duas estão aqui lado a lado porque é lado a lado que elas
+              aparecem — a diferença de altura entre as duas formas é a coisa
+              que se vê, e uma amostra sozinha não a mostra.
+            */}
+            <span className="flex items-center gap-2">
+              <CommunityChip nome="Vinil" compacto />
+              <CommunityChip nome="Fotografia de Paisagem no fim de tarde" compacto />
+            </span>
+            <p className="text-caption text-inkMuted">
+              Com <code>compacto</code>: a variante do cartão do feed, 26 px de altura, o # no
+              tamanho das maiúsculas do nome. Sem <code>hover</code>, porque ali o realce é o anel
+              do cartão inteiro.
+            </p>
+          </div>
+        </Card>
+
+        <Card title="Botão de entrar">
+          <div className="flex w-full flex-col gap-3">
+            <span className="flex flex-wrap items-center gap-2">
+              <BotaoDeEntrar membro={false} oQue="Vinil" />
+              <BotaoDeEntrar membro oQue="Vinil" />
+            </span>
+            <p className="text-caption text-inkMuted">
+              Cápsula de 36 px com alvo de toque de 44: o <code>after</code> estende a área sem
+              crescer o desenho. Membro é contornado — &quot;isto está feito&quot;.
+            </p>
+
+            {/*
+              O tom destaque **só se vê sobre o cartão escuro**, que é onde ele
+              mora: fora dele um véu de onDestaque a 15% sobre uma página clara
+              é um retângulo branco quase invisível, e a amostra mostraria um
+              botão quebrado em vez do botão que existe.
+            */}
+            <span className="bg-destaque flex flex-wrap items-center gap-2 rounded-sm p-3">
+              <BotaoDeEntrar membro={false} oQue="Retrô" tom="destaque" />
+              <BotaoDeEntrar membro oQue="Retrô" tom="destaque" />
+            </span>
+            <p className="text-caption text-inkMuted">
+              Com <code>tom=&quot;destaque&quot;</code>: dentro do cartão escuro o fundo vira um véu
+              de <code>onDestaque</code>, porque <code>fillGray</code> ali seria uma mancha clara do
+              tamanho do botão.
+            </p>
           </div>
         </Card>
 
@@ -917,14 +965,49 @@ export function DesignGallery() {
         </Card>
 
         <Card title="Chip" wide>
-          <div className="flex flex-wrap gap-2">
-            <Chip
-              label="Música"
-              selected={selectedChip}
-              onClick={() => setSelectedChip((v) => !v)}
-            />
-            <Chip label="Cinema" />
-            <Chip label="Música" tone="sun" selected />
+          <div className="flex w-full flex-col gap-3">
+            <div className="flex flex-wrap gap-2">
+              <Chip
+                label="Música"
+                selected={selectedChip}
+                onClick={() => setSelectedChip((v) => !v)}
+              />
+              <Chip label="Cinema" />
+              <Chip label="Música" tone="sun" selected />
+            </div>
+
+            {/*
+              Os filtros do Início, e eles ficam **sobre `surfacePage`** —
+              dentro de um bloco com a cor da página, porque é só contra ela
+              que se vê o que `fundo="papel"` resolve. Num cartão `paper`,
+              como o resto da galeria, a pílula de papel desapareceria e a
+              amostra provaria o contrário do que diz.
+            */}
+            <div className="bg-surfacePage flex flex-wrap gap-2 rounded-sm p-3">
+              <Chip formato="pilula" fundo="papel" label="Tudo" selected />
+              <Chip
+                formato="pilula"
+                fundo="papel"
+                label="Tópicos"
+                icone={<TopicStar className="text-lavenderStrong size-iconSm" />}
+              />
+              <Chip
+                formato="pilula"
+                fundo="papel"
+                label="Eventos"
+                icone={<CalendarIcon decorative className="text-lavenderStrong size-iconSm" />}
+              />
+              <Chip
+                formato="pilula"
+                fundo="papel"
+                label="Blog"
+                icone={<PostIcon decorative className="text-lavenderStrong size-iconSm" />}
+              />
+            </div>
+            <p className="text-caption text-inkMuted">
+              Pílula com <code>fundo=&quot;papel&quot;</code> e <code>icone</code>: os quatro
+              filtros do Início. &quot;Tudo&quot; não leva ícone — ele não filtra um tipo.
+            </p>
           </div>
         </Card>
 
@@ -976,6 +1059,25 @@ export function DesignGallery() {
               people={1}
               answers={0}
             />
+
+            {/*
+              Com `icone` e `comunidade`, que é a forma do Início: lá o cartão
+              divide a lista com os cartões comuns do feed, e o fundo escuro
+              sozinho não diz que aquele é o do ciclo.
+            */}
+            <HotTopicCard
+              topic="qual disco você põe para alguém que nunca ouviu o gênero"
+              opening="Um só, e sem explicar."
+              people={12}
+              answers={31}
+              comunidade="Vinil"
+              icone={<StarIcon preenchida decorative className="size-[1em]" />}
+            />
+            <p className="text-caption text-inkMuted">
+              O rótulo é sempre &quot;EM DESTAQUE&quot;: o ciclo troca seis vezes por dia, e nenhuma
+              delas é &quot;o dia&quot;. O nome da comunidade entra só no Início, onde o cartão vem
+              de uma comunidade qualquer entre as suas.
+            </p>
           </div>
         </Card>
 

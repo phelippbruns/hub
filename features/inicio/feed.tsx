@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CartaoDoFeed, HotTopicCard } from "@/design/components";
+import { StarIcon } from "@/design/icons";
 import { BotaoDeDispensar } from "./dispensar";
 import type { ItemDoFeedDeDados } from "@/lib/data/inicio";
 import { enderecoDeConversa, enderecoDoEvento, enderecoDoPost } from "@/lib/rotas";
@@ -125,6 +126,10 @@ function CartaoDeDestaque({ item }: { item: Extract<ItemDoFeedDeDados, { tipo: "
             : null
         }
         rostos={item.rostos.map((r) => ({ nome: r.nome, avatarUrl: r.avatarUrl }))}
+        // A estrela cheia antes do rótulo. Só aqui: no feed o cartão escuro
+        // disputa o olho com os cartões comuns, e na página da comunidade ele
+        // está sozinho no topo.
+        icone={<StarIcon preenchida decorative className="size-[1em]" />}
       />
     </Link>
   );
