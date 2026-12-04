@@ -15,18 +15,23 @@ import {
   resetDatabase,
 } from "./testing/db";
 import {
+  feedDoInicio,
   hotTopicsParaMim,
   interacoesDeQuemSigo,
+  JANELA_DO_FEED,
+  marcarInicioComoVisto,
   marcarTopicoComoVisto,
   minhasUltimasInteracoes,
+  quandoVisitouOInicio,
+  quandoVisitouOTopico,
   temNovidade,
   topicosQueSigoComNovas,
 } from "./inicio";
 import { createCommunity, joinCommunity } from "./communities";
 import { createAnswer, createTopic } from "./topics";
-import { followProfile, followTopic } from "./follows";
+import { followCommunity, followProfile, followTopic } from "./follows";
 import { virarCiclo } from "./ciclo";
-import { viewerFor } from "./viewer";
+import { anonymous, viewerFor } from "./viewer";
 
 beforeEach(resetDatabase);
 
@@ -395,5 +400,383 @@ describe("a ordem é a da última movimentação", () => {
     // A apagada é mais recente, mas não existe para ninguém.
     const lista = await topicosQueSigoComNovas(viewerFor(eu.id));
     expect(lista[0]?.nome).toBe("Apagada segundo");
+  });
+});
+
+/**
+ * **O feed do Início (RN19 reescrita, 3 de dezembro de 2026).**
+ *
+ * Era quatro seções com teto; virou uma lista cronológica com cinco fontes.
+ * O que estes testes protegem é o que não se vê na tela: a deduplicação por
+ * objeto, os tetos, a janela e o que **não** deve entrar.
+ */
+describe("o feed do Início", () => {
+  /** Alguém que me segue de volta não importa: o feed é do que eu sigo. */
+  async function euEOutra() {
+    const eu = await makeProfile({ handle: "eu", name: "Eu Mesmo" });
+    const outra = await makeProfile({ handle: "lia", name: "Lia Souza" });
+    return { eu, outra };
+  }
+
+  const HA = (horas: number) => new Date(Date.now() - horas * 60 * 60 * 1000);
+
+  it("um item por objeto, mesmo chegando por três fontes", async () => {
+    const { eu, outra } = await euEOutra();
+    const c = await comunidade("Música", eu);
+    await joinCommunity(viewerFor(outra.id), c.id);
+    const t = await topico(eu, c.id, "primeira festa");
+
+    // As três fontes apontam para o mesmo tópico de uma vez.
+    await followTopic(viewerFor(eu.id), t.id);
+    await followCommunity(viewerFor(eu.id), c.id);
+    await followProfile(viewerFor(eu.id), outra.id);
+    await createAnswer(viewerFor(outra.id), { topicId: t.id, text: "eu vou", media: null });
+
+    const feed = await feedDoInicio(viewerFor(eu.id));
+
+    expect(feed.filter((i) => i.tipo === "topico")).toHaveLength(1);
+    expect(feed[0]?.id).toBe(t.id);
+    /*
+     * E a origem é a mais específica das três. "Lia contribuiu" é o que a
+     * tela tem para dizer; "a comunidade teve movimento" não é informação.
+     */
+    expect(feed[0]?.origem).toBe("pessoa_seguida");
+  });
+
+  it("a ordem é a última atividade, da mais recente para a mais antiga", async () => {
+    const { eu, outra } = await euEOutra();
+    const c = await comunidade("Música", eu);
+    await joinCommunity(viewerFor(outra.id), c.id);
+    await followProfile(viewerFor(eu.id), outra.id);
+
+    const antigo = await topico(eu, c.id, "o antigo");
+    const recente = await topico(eu, c.id, "o recente");
+
+    for (const [alvo, horas] of [
+      [antigo, 10],
+      [recente, 1],
+    ] as const) {
+      await db.answer.create({
+        data: {
+          topicId: alvo.id,
+          authorId: outra.id,
+          text: "contribuí",
+          createdAt: HA(horas),
+        },
+      });
+    }
+
+    const feed = await feedDoInicio(viewerFor(eu.id));
+    expect(feed.map((i) => i.id)).toEqual([recente.id, antigo.id]);
+  });
+
+  it("comunidade seguida entra com teto de 3, e os de mais gente primeiro", async () => {
+    const { eu, outra } = await euEOutra();
+    const c = await comunidade("Música", eu);
+    await joinCommunity(viewerFor(outra.id), c.id);
+    await followCommunity(viewerFor(eu.id), c.id);
+
+    /*
+     * Cinco tópicos com movimento diferente. Sem o teto, a RN07 permite dez
+     * por pessoa por dia: uma comunidade ativa ocuparia o feed inteiro, e
+     * quem segue cinco comunidades veria uma.
+     */
+    const criados: { id: string; pessoas: number }[] = [];
+    for (const pessoas of [5, 4, 3, 2, 1]) {
+      const t = await topico(eu, c.id, `assunto de ${pessoas}`);
+      await responderam(t.id, pessoas, HA(2));
+      criados.push({ id: t.id, pessoas });
+    }
+
+    const feed = await feedDoInicio(viewerFor(eu.id));
+
+    expect(feed).toHaveLength(3);
+    /*
+     * **Conjunto, não ordem.** Quem escolhe os três é a gente na janela;
+     * quem ordena o feed é a última atividade, e as duas coisas não são a
+     * mesma — foi o que a primeira versão deste teste confundiu, afirmando
+     * que o de 5 pessoas viria primeiro. Ele vem na hora dele.
+     */
+    expect(new Set(feed.map((i) => i.id))).toEqual(new Set(criados.slice(0, 3).map((t) => t.id)));
+  });
+
+  it("o teto é por comunidade, não do feed: duas comunidades dão seis", async () => {
+    const { eu } = await euEOutra();
+    const uma = await comunidade("Uma", eu);
+    const outraCom = await comunidade("Outra", eu);
+
+    for (const c of [uma, outraCom]) {
+      await followCommunity(viewerFor(eu.id), c.id);
+      for (const pessoas of [4, 3, 2, 1]) {
+        const t = await topico(eu, c.id, `${c.name} com ${pessoas}`);
+        await responderam(t.id, pessoas, HA(2));
+      }
+    }
+
+    const feed = await feedDoInicio(viewerFor(eu.id));
+
+    /*
+     * `LIMIT` por comunidade cortaria a lista inteira e a comunidade mais
+     * movimentada comeria a outra. A janela por comunidade é o que garante
+     * três de cada.
+     */
+    expect(feed).toHaveLength(6);
+  });
+
+  it("evento só entra quando alguém que eu sigo confirma presença", async () => {
+    const { eu, outra } = await euEOutra();
+    const c = await comunidade("Tabuleiro", eu);
+    await joinCommunity(viewerFor(outra.id), c.id);
+    await followProfile(viewerFor(eu.id), outra.id);
+    await followCommunity(viewerFor(eu.id), c.id);
+
+    const evento = await db.event.create({
+      data: {
+        communityId: c.id,
+        hostId: eu.id,
+        title: "Noite de Catan",
+        description: "traga o seu",
+        format: "presencial",
+        place: "Café Cardume",
+        startsAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
+      },
+    });
+
+    /*
+     * Evento novo de comunidade seguida, **sem** ação de quem eu sigo, não
+     * entra: senão toda comunidade ativa viraria uma agenda no meu Início.
+     */
+    const antes = await feedDoInicio(viewerFor(eu.id));
+    expect(antes.filter((i) => i.tipo === "evento")).toHaveLength(0);
+
+    await db.eventAttendance.create({
+      data: { eventId: evento.id, profileId: outra.id, confirmedAt: HA(1) },
+    });
+
+    const depois = await feedDoInicio(viewerFor(eu.id));
+    const noFeed = depois.find((i) => i.tipo === "evento");
+    expect(noFeed?.id).toBe(evento.id);
+    expect(noFeed?.tipo === "evento" && noFeed.nome).toBe("Noite de Catan");
+    /*
+     * Os dois números que o cartão mostra (RN38): o total de confirmados e
+     * quantos deles eu sigo. O segundo é o que transforma o número numa
+     * razão para ir — "24 confirmados" é estatística, "1 que você segue" é
+     * convite.
+     */
+    expect(noFeed?.tipo === "evento" && noFeed.confirmados).toBe(1);
+    expect(noFeed?.tipo === "evento" && noFeed.confirmadosQueEuSigo).toBe(1);
+  });
+
+  it("post só de quem eu sigo", async () => {
+    const { eu, outra } = await euEOutra();
+    const desconhecida = await makeProfile({ handle: "ninguem" });
+    await followProfile(viewerFor(eu.id), outra.id);
+
+    for (const [quem, titulo] of [
+      [outra, "o de quem eu sigo"],
+      [desconhecida, "o de quem eu não sigo"],
+    ] as const) {
+      await db.post.create({
+        data: {
+          authorId: quem.id,
+          title: titulo,
+          slug: titulo.replace(/\s+/g, "-"),
+          body: { tipo: "documento", blocos: [] },
+          excerpt: "resumo",
+          readMinutes: 2,
+          createdAt: HA(3),
+        },
+      });
+    }
+
+    const feed = await feedDoInicio(viewerFor(eu.id));
+    const posts = feed.filter((i) => i.tipo === "post");
+
+    expect(posts).toHaveLength(1);
+    expect(posts[0]?.tipo === "post" && posts[0].titulo).toBe("o de quem eu sigo");
+    expect(posts[0]?.tipo === "post" && posts[0].autor.handle).toBe("lia");
+  });
+
+  it("a minha própria contribuição não é novidade para mim", async () => {
+    const { eu } = await euEOutra();
+    const c = await comunidade("Música", eu);
+    const t = await topico(eu, c.id, "meu assunto");
+    await followTopic(viewerFor(eu.id), t.id);
+    await createAnswer(viewerFor(eu.id), { topicId: t.id, text: "eu mesmo", media: null });
+
+    const feed = await feedDoInicio(viewerFor(eu.id));
+
+    // O tópico pode entrar por outra fonte, mas nunca por eu ter respondido.
+    expect(feed.filter((i) => i.origem === "topico_seguido")).toHaveLength(0);
+  });
+
+  it("bloqueado e silenciado não aparecem", async () => {
+    const { eu, outra } = await euEOutra();
+    const c = await comunidade("Música", eu);
+    await joinCommunity(viewerFor(outra.id), c.id);
+    await followProfile(viewerFor(eu.id), outra.id);
+    const t = await topico(eu, c.id, "assunto");
+    await createAnswer(viewerFor(outra.id), { topicId: t.id, text: "oi", media: null });
+
+    expect(await feedDoInicio(viewerFor(eu.id))).toHaveLength(1);
+
+    // RN26: bloqueio esconde nos dois sentidos.
+    await db.block.create({ data: { blockerId: eu.id, blockedId: outra.id } });
+    expect(await feedDoInicio(viewerFor(eu.id))).toHaveLength(0);
+
+    await db.block.deleteMany({});
+    // F12: silenciar tira a pessoa daqui, e só daqui.
+    await db.mute.create({ data: { muterId: eu.id, mutedId: outra.id } });
+    expect(await feedDoInicio(viewerFor(eu.id))).toHaveLength(0);
+  });
+
+  it("a janela é no mínimo 7 dias, mesmo tendo aberto agora", async () => {
+    const { eu, outra } = await euEOutra();
+    const c = await comunidade("Música", eu);
+    await joinCommunity(viewerFor(outra.id), c.id);
+    await followProfile(viewerFor(eu.id), outra.id);
+    const t = await topico(eu, c.id, "assunto");
+    await db.answer.create({
+      data: { topicId: t.id, authorId: outra.id, text: "de 3 dias", createdAt: HA(72) },
+    });
+
+    /*
+     * Visita de um minuto atrás. Sem o piso de 7 dias, abrir o Início duas
+     * vezes no mesmo minuto deixaria a segunda vazia — e "Você está em dia"
+     * sem nada acima parece defeito, não dia em dia.
+     */
+    const feed = await feedDoInicio(viewerFor(eu.id), new Date(Date.now() - 60_000));
+    expect(feed).toHaveLength(1);
+  });
+
+  it("e no máximo 30 dias, mesmo voltando depois de três meses", async () => {
+    const { eu, outra } = await euEOutra();
+    const c = await comunidade("Música", eu);
+    await joinCommunity(viewerFor(outra.id), c.id);
+    await followProfile(viewerFor(eu.id), outra.id);
+
+    const velho = await topico(eu, c.id, "de 60 dias");
+    const recente = await topico(eu, c.id, "de 5 dias");
+    await db.answer.create({
+      data: { topicId: velho.id, authorId: outra.id, text: "antigo", createdAt: HA(24 * 60) },
+    });
+    await db.answer.create({
+      data: { topicId: recente.id, authorId: outra.id, text: "novo", createdAt: HA(24 * 5) },
+    });
+
+    // Última visita há 90 dias: a janela para em 30, porque a lista termina.
+    const feed = await feedDoInicio(viewerFor(eu.id), HA(24 * 90));
+
+    expect(feed.map((i) => i.id)).toEqual([recente.id]);
+  });
+
+  it("a conversa de um encontro não entra como tópico", async () => {
+    const { eu, outra } = await euEOutra();
+    const c = await comunidade("Tabuleiro", eu);
+    await joinCommunity(viewerFor(outra.id), c.id);
+    await followProfile(viewerFor(eu.id), outra.id);
+    await followCommunity(viewerFor(eu.id), c.id);
+
+    const evento = await db.event.create({
+      data: {
+        communityId: c.id,
+        hostId: eu.id,
+        title: "Noite de Catan",
+        description: "traga o seu",
+        format: "online",
+        startsAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
+      },
+    });
+
+    // O gatilho criou a conversa. Alguém que eu sigo comenta nela.
+    const conversa = await db.topic.findFirstOrThrow({ where: { eventId: evento.id } });
+    await db.answer.create({
+      data: { topicId: conversa.id, authorId: outra.id, text: "levo o cabo", createdAt: HA(1) },
+    });
+
+    const feed = await feedDoInicio(viewerFor(eu.id));
+
+    /*
+     * O comentário no encontro é contribuição de verdade, mas o item do feed
+     * é **o encontro**, não a conversa: o slug dela é `evento:<id>` e não
+     * abre painel nenhum. Quem traz o encontro é a presença confirmada.
+     */
+    expect(feed.filter((i) => i.tipo === "topico" && i.id === conversa.id)).toHaveLength(0);
+  });
+
+  it("o feed tem teto, e a lista termina", async () => {
+    const { eu, outra } = await euEOutra();
+    await followProfile(viewerFor(eu.id), outra.id);
+
+    for (let i = 0; i < JANELA_DO_FEED.itens + 10; i += 1) {
+      await db.post.create({
+        data: {
+          authorId: outra.id,
+          title: `post ${i}`,
+          slug: `post-${i}`,
+          body: { tipo: "documento", blocos: [] },
+          excerpt: "resumo",
+          readMinutes: 1,
+          createdAt: HA(i + 1),
+        },
+      });
+    }
+
+    const feed = await feedDoInicio(viewerFor(eu.id));
+    expect(feed).toHaveLength(JANELA_DO_FEED.itens);
+  });
+
+  it("visitante não tem feed", async () => {
+    expect(await feedDoInicio(anonymous)).toEqual([]);
+  });
+});
+
+describe("a última visita ao Início", () => {
+  it("é nula em quem nunca abriu, e fica gravada depois", async () => {
+    const eu = await makeProfile();
+
+    expect(await quandoVisitouOInicio(viewerFor(eu.id))).toBeNull();
+
+    await marcarInicioComoVisto(viewerFor(eu.id));
+    const primeira = await quandoVisitouOInicio(viewerFor(eu.id));
+    expect(primeira).not.toBeNull();
+  });
+
+  it("ler antes de marcar devolve a visita anterior, não agora", async () => {
+    const eu = await makeProfile();
+
+    await db.profile.update({
+      where: { id: eu.id },
+      data: { inicioVistoEm: new Date(Date.now() - 3 * 60 * 60 * 1000) },
+    });
+
+    /*
+     * **A ordem é a regra.** Marcar primeiro faz esta leitura devolver
+     * "agora", a janela virar zero e o divisor "Mais cedo nesta semana"
+     * nunca aparecer. É o mesmo erro que o painel do tópico já cometeu com
+     * `follows.last_seen_at`, e o comentário de lá foi escrito por causa
+     * dele.
+     */
+    const antes = await quandoVisitouOInicio(viewerFor(eu.id));
+    await marcarInicioComoVisto(viewerFor(eu.id));
+
+    expect(Date.now() - antes!.getTime()).toBeGreaterThan(60 * 60 * 1000);
+  });
+
+  it("não é a mesma coisa que a última visita a um tópico", async () => {
+    const eu = await makeProfile();
+    const c = await comunidade("Música", eu);
+    const t = await topico(eu, c.id, "assunto");
+    await followTopic(viewerFor(eu.id), t.id);
+
+    await marcarInicioComoVisto(viewerFor(eu.id));
+
+    // Abrir o Início não marca tópico nenhum como visto, e vice-versa.
+    expect(await quandoVisitouOTopico(viewerFor(eu.id), t.id)).toBeNull();
+  });
+
+  it("visitante não grava nada", async () => {
+    await marcarInicioComoVisto(anonymous);
+    expect(await quandoVisitouOInicio(anonymous)).toBeNull();
   });
 });

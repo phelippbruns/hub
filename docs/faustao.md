@@ -3580,6 +3580,56 @@ reprova dizendo que é nome repetido.
 que divergiu. As três eram iguais quando nasceram, e duas perderam a asserção
 que a primeira tinha.
 
+### `timeout` não existe no macOS, e eu li a ausência dele como um diagnóstico
+
+**3 de dezembro de 2026.** Precisava saber se o OrbStack estava de pé antes de
+rodar os testes de banco. Rodei `timeout 35 docker info`, não veio nada, e
+reportei ao PO: "docker não responde". Depois montei um laço de 24 tentativas
+com `timeout 5` e concluí: "não subiu em 120 segundos".
+
+**As 24 tentativas levaram zero segundo.** `timeout` é do GNU coreutils e
+**não existe no macOS** — o shell devolvia `command not found` em cada
+iteração, e eu estava lendo a falha do meu próprio comando como a falha do
+serviço que eu queria medir.
+
+*Por que passou:* `2>&1` e `|| echo` transformaram o erro numa frase que
+parecia resultado. O comando "funcionou": ele terminou e imprimiu a mensagem
+que eu havia escrito para o caso ruim. Nada reclamou.
+
+**E aí eu errei de novo, mais caro.** Procurando a causa, achei que
+`~/.docker/context/meta/` não existia, cruzei isso com o
+`currentContext: "orbstack"` do `config.json` e **escrevi para o PO** que o
+contexto do docker estava apontando para um socket inexistente. Trabalhei uma
+hora com `DOCKER_HOST` explícito em cada comando por causa dessa teoria.
+
+Quando ele mandou consertar, eu medi antes — e **não havia nada para
+consertar**: `docker context ls` lista `orbstack *`, `docker info` responde
+sem variável nenhuma, `docker ps` e o CLI do Supabase também. O OrbStack
+registra o contexto por um mecanismo próprio, não pelo store de arquivos, e a
+pasta ausente nunca foi sintoma de nada.
+
+O que realmente aconteceu está no `CLAUDE.md` desde 25 de novembro, escrito
+por mim: "com ele encerrado, `docker info` não responde nem depois de 30
+segundos — ele não sobe sob demanda". A VM estava subindo. Era só esperar.
+
+*Como ficou:* a conferência de ambiente é o comando de verdade, com o
+`timeout` do próprio Bash em vez de um binário que pode não existir:
+
+```bash
+docker info --format '{{.ServerVersion}}'   # e deixar a ferramenta esperar
+```
+
+**A barreira é de hábito, e é a mesma do item 5 da seção 8**, que eu já havia
+escrito: *causa entra depois da medida.* O agravante aqui é que a medida que
+me faltava era **um comando de três palavras**, e eu preferi uma teoria
+baseada numa pasta ausente. Teoria sobre ambiente de máquina alheia é a mais
+tentadora de todas, porque não dá para conferir de cabeça — e é exatamente por
+isso que ela precisa de medida antes de virar frase num relatório.
+
+E há um custo que não é técnico: eu disse ao PO que a máquina dele estava
+mal configurada. Isso é diferente de errar um diagnóstico de código, porque
+manda alguém mexer no que estava certo.
+
 ## 7. Placar
 
 Dos erros registrados, os que **não podem voltar** são os que ganharam
