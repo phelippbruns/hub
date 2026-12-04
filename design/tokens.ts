@@ -84,7 +84,7 @@ export type ColorName = keyof typeof color;
  * o hex — assim a paleta muda sem migration.
  */
 export const fundoDePerfil = {
-  /** Padrão. O mesmo surfacePage do resto do Hub. */
+  /** Padrão. O mesmo surfacePage do resto do Hub — e ele acompanha: quando o escuro subiu um degrau, em 4 de dezembro de 2026, este subiu com ele. Separado de surfacePage no JSON porque é escolha de quem tem o perfil, não cor de sistema; igual a ele no valor porque é o que a palavra padrão promete. */
   fundoLavanda: "#F1EEFF",
   /** Com ele os cartões passam a usar surfacePage: cartão paper sobre fundo paper seria invisível. */
   fundoBranco: "#FFFFFF",
@@ -173,7 +173,8 @@ export const colorUsage: Record<string, string> = {
     "Fundo do cartão de evento no feed. Lavanda a 3% sobre paper no claro, 6% no escuro. Contra surfacePage dá 1,11:1 no claro — menos que o paper puro, que dá 1,14 — e 1,20:1 no escuro, que é MAIS que o paper puro: tingir afasta o cartão da página no escuro e o aproxima no claro. É o preço aceito pelo PO em 3 de dezembro de 2026, com a medida na mão.",
   cartaoBlog:
     "Fundo do cartão de post no feed, o degrau mais tingido. Lavanda a 6% sobre paper no claro, 11% no escuro. Contra surfacePage: 1,09:1 no claro e 1,32:1 no escuro. No claro quem carrega o tipo é a pastilha do ícone, não este fundo.",
-  fundoLavanda: "Padrão. O mesmo surfacePage do resto do Hub.",
+  fundoLavanda:
+    "Padrão. O mesmo surfacePage do resto do Hub — e ele acompanha: quando o escuro subiu um degrau, em 4 de dezembro de 2026, este subiu com ele. Separado de surfacePage no JSON porque é escolha de quem tem o perfil, não cor de sistema; igual a ele no valor porque é o que a palavra padrão promete.",
   fundoBranco:
     "Com ele os cartões passam a usar surfacePage: cartão paper sobre fundo paper seria invisível.",
   fundoVerde: "Fundo de perfil.",
@@ -232,7 +233,7 @@ export const colorDark: Record<string, string> = {
   cartaoTopico: "#1E1A2D",
   cartaoEvento: "#25213A",
   cartaoBlog: "#2C2844",
-  fundoLavanda: "#0E0C18",
+  fundoLavanda: "#14111F",
   fundoBranco: "#101012",
   fundoVerde: "#0A1510",
   fundoAzul: "#0A1120",
@@ -469,7 +470,7 @@ export const shadow = {
   anelProprio: "inset 0 0 0 1px rgb(166 156 251 / 0.4)",
   /** No escuro, o filete de 2 px no topo do cartão de destaque. Ele separa o cartão de surfacePage, que no claro era contraste de sobra e no escuro são 2,3:1. */
   fileteDestaque: "inset 0 2px 0 var(--c-sun)",
-  /** No escuro, o filete interno que separa a Dica da tela. O fundo dela é #3A3456 e ela flutua sobre superfícies de #0E0C18 a #332D55 — sobre a mais clara sobra 1,2:1, e a dica se dissolveria. Interno para o princípio 4 continuar valendo: é separação, não elevação. */
+  /** No escuro, o filete interno que separa a Dica da tela. O fundo dela é #3A3456 e ela flutua sobre superfícies de #14111F a #332D55 — sobre a mais clara sobra 1,2:1, e a dica se dissolveria. Interno para o princípio 4 continuar valendo: é separação, não elevação. */
   fileteDaDica: "inset 0 0 0 1px rgb(255 255 255 / 0.08)",
 } as const;
 
