@@ -427,14 +427,86 @@ export async function quandoVisitouOInicio(viewer: Viewer): Promise<Date | null>
   return perfil?.inicioVistoEm ?? null;
 }
 
+/**
+ * Marca a visita ao Início — **no máximo uma vez por dia**.
+ *
+ * Decisão do PO em 3 de dezembro de 2026. Antes ela era regravada a cada
+ * carregamento, e o divisor "Mais cedo nesta semana" desaparecia ao
+ * recarregar: depois de recarregar, nada era novo. O Início é a tela onde se
+ * cai ao voltar de qualquer lugar, e cada volta apagava a marca de onde a
+ * pessoa parou.
+ *
+ * **Isso não torna a tela estática.** A marca decide onde o divisor fica, e
+ * nada mais: a rota é dinâmica e consulta o banco a cada carregamento, então
+ * item novo aparece na hora em que existe — só que acima do divisor, porque é
+ * novo desde a primeira visita do dia.
+ *
+ * O dia é o do fuso do ciclo (`hub_cycle_date`), o mesmo dos limites diários,
+ * e não uma diferença de 24 horas: assim a marca vira à meia-noite para todo
+ * mundo ao mesmo tempo.
+ */
 export async function marcarInicioComoVisto(viewer: Viewer): Promise<void> {
   const me = viewerProfileId(viewer);
   if (!me) return;
 
-  await prisma.profile.update({
-    where: { id: me },
-    data: { inicioVistoEm: new Date() },
+  await prisma.$executeRaw`
+    UPDATE profiles
+       SET inicio_visto_em = now()
+     WHERE id = ${me}::uuid
+       AND (
+         inicio_visto_em IS NULL
+         OR hub_cycle_date(inicio_visto_em) < hub_cycle_date(now())
+       )
+  `;
+}
+
+/** Os tipos de item que o feed sabe marcar como lido. */
+export type TipoDeItemDoFeed = "topico" | "evento" | "post";
+
+/**
+ * **Marca um item do feed como lido** (F25).
+ *
+ * Chamada quando a página do destino **carrega** — não no clique. Foi escolha
+ * do PO em 3 de dezembro de 2026, e é a mais cuidadosa: clique que não chega
+ * a lugar nenhum (conexão ruim, clique do meio, Esc antes de carregar) não
+ * faz o item sumir do Início de ninguém.
+ *
+ * Idempotente: abrir o mesmo item dez vezes mantém a marca da primeira. A
+ * marca **não** é atualizada em cada visita de propósito — ela é a linha de
+ * corte do "o que chegou depois que eu li", e empurrá-la para frente a cada
+ * abertura esconderia o que chegou no meio.
+ */
+export async function marcarItemDoFeedComoLido(
+  viewer: Viewer,
+  tipo: TipoDeItemDoFeed,
+  objetoId: string,
+): Promise<void> {
+  const me = viewerProfileId(viewer);
+  if (!me) return;
+
+  await prisma.feedLido.upsert({
+    where: { profileId_tipo_objetoId: { profileId: me, tipo, objetoId } },
+    create: { profileId: me, tipo, objetoId },
+    update: {},
   });
+}
+
+/**
+ * **Dispensa um item sem abri-lo** (F25, o × no cartão).
+ *
+ * É a mesma marca de lido, e de propósito: dispensar e ler significam a mesma
+ * coisa para o feed — "estou em dia com isto". As regras de volta valem
+ * iguais, então um tópico dispensado volta se outra pessoa contribuir.
+ *
+ * Separada de `marcarItemDoFeedComoLido` só pelo nome, para quem lê a tela
+ * entender o que o botão faz sem abrir a camada de dados.
+ */
+export async function dispensarItemDoFeed(
+  viewer: Viewer,
+  tipo: TipoDeItemDoFeed,
+  objetoId: string,
+): Promise<void> {
+  await marcarItemDoFeedComoLido(viewer, tipo, objetoId);
 }
 
 /** A janela do feed, em dias. */
@@ -786,6 +858,27 @@ export async function feedDoInicio(
                           AND m.banned_at IS NULL
         LEFT JOIN answers a ON a.topic_id = t.id AND a.deleted_at IS NULL
        WHERE h.cycle_start = hub_ciclo_atual(now())
+         /*
+           **O primeiro ainda não lido**, e não simplesmente o primeiro.
+
+           Decisão do PO em 4 de dezembro de 2026: o destaque "some e dá lugar
+           ao segundo, e assim sucessivamente". hot_topics guarda um vencedor
+           por comunidade, e a pessoa é membro de várias — então já existe uma
+           fila de destaques ordenada por gente, e ler o primeiro revela o
+           seguinte.
+
+           Aqui a marca basta sozinha, sem a conta de atividade nova: o
+           destaque dura uma janela de 4 horas e é trocado pelo ciclo, não por
+           contribuição. Quem leu os três destaques das suas comunidades fica
+           sem cartão escuro até a próxima virada, e isso é o certo — não há
+           quarto para mostrar.
+         */
+         AND NOT EXISTS (
+           SELECT 1 FROM feed_lidos fl
+            WHERE fl.profile_id = ${me}::uuid
+              AND fl.tipo = 'topico'
+              AND fl.objeto_id = t.id
+         )
        GROUP BY t.id, t.created_at, h.distinct_respondents
        ORDER BY h.distinct_respondents DESC, t.created_at ASC
        LIMIT 1
@@ -835,6 +928,38 @@ export async function feedDoInicio(
        WHERE po.deleted_at IS NULL
          AND po.author_id IN (SELECT id FROM pessoas_visiveis)
          AND po.created_at >= (SELECT de FROM janela)
+    ),
+
+    /*
+      **O que já foi lido sai do feed, e volta com atividade de outra
+      pessoa.** F25, decisão do PO em 3 de dezembro de 2026.
+
+      A comparação é com a **última atividade de outras pessoas**, nunca com
+      a ocorrido_em do item: essa inclui a contribuição da própria pessoa em
+      duas das três fontes, e aí responder num tópico que você acabou de ler o
+      traria de volta — o contrário do que foi decidido.
+
+      Item sem atividade de outros depois da marca fica fora para sempre, que
+      é o caso do post: nada acontece num post depois de publicado, e editar é
+      ação do autor.
+    */
+    ultima_de_outros AS (
+      SELECT a.topic_id, max(a.created_at) AS quando
+        FROM answers a
+       WHERE a.deleted_at IS NULL AND a.author_id IS DISTINCT FROM ${me}::uuid
+       GROUP BY a.topic_id
+    ),
+    /*
+      No encontro, **confirmação de presença conta como contribuição**
+      (decisão do PO, 4 de dezembro de 2026). Só as de quem eu sigo: uma
+      confirmação de desconhecido não é notícia para mim, e seria um item
+      voltando sem motivo visível na tela.
+    */
+    ultima_confirmacao AS (
+      SELECT p.event_id, max(p.confirmed_at) AS quando
+        FROM event_attendances p
+       WHERE p.profile_id IN (SELECT id FROM pessoas_visiveis)
+       GROUP BY p.event_id
     )
 
     SELECT 'topico'::text AS tipo, t.id, x.ocorrido_em,
@@ -870,6 +995,9 @@ export async function feedDoInicio(
       FROM topicos x
       JOIN topics t ON t.id = x.topic_id
       JOIN communities c ON c.id = t.community_id AND c.deleted_at IS NULL
+      LEFT JOIN feed_lidos fl ON fl.profile_id = ${me}::uuid
+                             AND fl.tipo = 'topico' AND fl.objeto_id = t.id
+      LEFT JOIN ultima_de_outros uo ON uo.topic_id = t.id
       /*
         A última contribuição por LATERAL, e não por subconsulta no SELECT:
         é o que deixa o banco usar o índice (topic_id, created_at) em vez de
@@ -901,6 +1029,8 @@ export async function feedDoInicio(
           ) q
       ) r ON true
 
+     WHERE fl.lido_em IS NULL OR uo.quando > fl.lido_em
+
     UNION ALL
 
     SELECT 'evento'::text, e.id, x.ocorrido_em, 'pessoa_seguida'::text,
@@ -921,6 +1051,16 @@ export async function feedDoInicio(
       FROM eventos x
       JOIN events e ON e.id = x.event_id
       JOIN communities c ON c.id = e.community_id
+      LEFT JOIN feed_lidos fl ON fl.profile_id = ${me}::uuid
+                             AND fl.tipo = 'evento' AND fl.objeto_id = e.id
+      LEFT JOIN ultima_confirmacao uc ON uc.event_id = e.id
+       /*
+         **Encontro que já começou sai do feed**, lido ou não (decisão do PO,
+         4 de dezembro de 2026): ele deixou de ser convite. Quem foi não
+         precisa dele, e quem não foi perdeu.
+       */
+     WHERE e.starts_at > now()
+       AND (fl.lido_em IS NULL OR uc.quando > fl.lido_em)
 
     UNION ALL
 
@@ -938,6 +1078,14 @@ export async function feedDoInicio(
       FROM posts_de_quem_sigo x
       JOIN posts po ON po.id = x.post_id
       JOIN profiles ap ON ap.id = po.author_id AND ap.deleted_at IS NULL
+      /*
+        Post lido **não volta**. Não é escolha nova: é consequência das duas
+        regras de cima — nada acontece num post depois de publicado, e editar
+        é ação do autor, que pela regra do tópico não traz nada de volta.
+      */
+      LEFT JOIN feed_lidos fl ON fl.profile_id = ${me}::uuid
+                             AND fl.tipo = 'post' AND fl.objeto_id = po.id
+     WHERE fl.lido_em IS NULL
 
      ORDER BY ocorrido_em DESC
      LIMIT ${JANELA_DO_FEED.itens}

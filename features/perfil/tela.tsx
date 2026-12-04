@@ -15,6 +15,7 @@ import { PainelDoPost } from "./blog/painel";
 import { CorpoDoPost } from "./blog/corpo";
 import { COOKIE_DO_POST, larguraDoPainelDoPost } from "./blog/shared";
 import { comunidadesDoPerfil, perfilNaTela, respostasDoPerfil } from "@/lib/data/perfil";
+import { marcarItemDoFeedComoLido } from "@/lib/data/inicio";
 import { getCollection } from "@/lib/data/follows";
 import { getViewer } from "@/lib/auth/session";
 import { gifEstaLigado } from "@/lib/midia/giphy";
@@ -204,6 +205,18 @@ async function PainelAoLado({ handle, post }: { handle: string; post: string }) 
     if (erro instanceof NotFoundError) return null;
     throw erro;
   }
+
+  /*
+   * **F25: o post sai do feed do Início ao ser aberto.**
+   *
+   * Aqui, e não no clique do cartão: clique que não chega a lugar nenhum não
+   * pode fazer o item sumir do Início de ninguém (decisão do PO, 3 de
+   * dezembro de 2026). `void` sem `await`, porque o painel não depende disso.
+   *
+   * E o post **não volta**: nada acontece num post depois de publicado, e
+   * editar é ação do autor, que pela regra do tópico não traz nada de volta.
+   */
+  void marcarItemDoFeedComoLido(viewer, "post", dados.id);
 
   return (
     <PainelDoPost

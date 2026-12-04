@@ -219,6 +219,26 @@ test.describe("com conteúdo", () => {
       await consultar(`SELECT hub_virar_ciclo(hub_ciclo_anterior(now()))`);
     }
 
+    /*
+      **Apaga as marcas de lido que a própria montagem gravou** (F25).
+
+      Criar um tópico pela tela abre o painel dele, e o painel marca o item
+      como lido — o que está certo: você acabou de ver. Mas as contribuições
+      deste cenário são datadas na **janela anterior**, para a eleição do
+      ciclo achá-las, e isso as põe *antes* da marca. Pela regra, atividade
+      anterior à leitura não traz o item de volta, e o feed nascia vazio.
+
+      Em uso real isso não acontece: contribuição chega com `now()`, sempre
+      depois da marca. É artefato de montagem, e por isso se apaga aqui em
+      vez de mudar a regra. Oito jornadas reprovaram de uma vez por causa
+      disto, e nenhuma delas era sobre a fila.
+    */
+    await consultar(`
+      DELETE FROM feed_lidos
+       WHERE profile_id = (
+         SELECT id FROM profiles WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 1
+       )`);
+
     return comunidade;
   }
 
@@ -426,14 +446,22 @@ test.describe("com conteúdo", () => {
     await expect(page.locator("article").first()).toBeVisible();
 
     /*
-      A primeira versão deste teste afirmava aqui que **não** havia divisor,
-      e reprovou: havia. O onboarding termina no `/inicio`, então esta já é a
-      segunda visita, e o que a conta criou depois da primeira é legitimamente
-      novo — o divisor estava certo e a minha premissa, errada.
+      **A marca de visita é posta à mão, e não por uma navegação.**
 
-      O que este teste prova é a **posição** do divisor, e isso não depende de
-      quantas visitas houve antes.
+      Desde a F25 ela é gravada **uma vez por dia** (decisão do PO), e a
+      visita do onboarding já consumiu a de hoje — então abrir o Início aqui
+      não move nada, e tudo que o cenário criou continua "novo". A primeira
+      versão deste teste dependia da navegação e reprovava por isso.
+
+      Pondo a marca em `now()` aqui, o que existe fica abaixo do divisor e o
+      que vier depois fica acima. É o que o teste quer provar, e sem depender
+      de quantas visitas houve antes.
     */
+    await consultar(`
+      UPDATE profiles SET inicio_visto_em = now()
+       WHERE id = (
+         SELECT id FROM profiles WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 1
+       )`);
 
     // Agora um tópico novo, depois da visita.
     await consultar(`
@@ -523,6 +551,129 @@ test.describe("com conteúdo", () => {
     await page.goto(`${comunidade}/assunto-do-inicio`);
     await page.goto("/inicio");
     await expect(page.getByText("1 nova")).toHaveCount(0);
+  });
+
+  /**
+   * **A fila (F25).** O feed deixa de ser "o que aconteceu" e passa a ser uma
+   * fila que a pessoa consome.
+   */
+  test("abrir o tópico tira o cartão do Início, e contribuição nova o traz de volta", async ({
+    page,
+  }) => {
+    await entrarNoApp(page, "fila");
+    const comunidade = await cenarioComFeed(page, { comDestaque: false });
+
+    await page.goto("/inicio");
+    const cartao = page.locator("article", { hasText: "assunto do inicio" });
+    await expect(cartao).toBeVisible();
+
+    /*
+      A marca é gravada quando o **destino carrega**, não no clique: clique
+      que não chega a lugar nenhum não faz o item sumir do Início de ninguém.
+    */
+    await page.goto(`${comunidade}/assunto-do-inicio`);
+    await esperarTopicoNoPainel(page, "assunto-do-inicio");
+
+    await page.goto("/inicio");
+    // Barreira positiva antes da contagem zero: a tela tem de ter carregado.
+    await expect(page.getByText("Você está em dia.")).toBeVisible();
+    await expect(cartao).toHaveCount(0);
+
+    // Contribuição de **outra** pessoa o traz de volta.
+    await consultar(`
+      WITH alvo AS (
+        SELECT id, author_id FROM topics WHERE slug = 'assunto-do-inicio'
+         ORDER BY created_at DESC LIMIT 1
+      ), quem AS (
+        SELECT p.id FROM profiles p, alvo
+         WHERE p.deleted_at IS NULL AND p.id <> alvo.author_id LIMIT 1
+      )
+      INSERT INTO answers (id, topic_id, author_id, text, created_at)
+      SELECT gen_random_uuid(), alvo.id, quem.id, 'chegou depois de eu ler', now()
+        FROM alvo, quem`);
+
+    await page.reload();
+    await expect(cartao).toBeVisible();
+  });
+
+  test("o × dispensa o cartão sem abrir, e não abre o item", async ({ page }) => {
+    await entrarNoApp(page, "dispensa");
+    await cenarioComFeed(page, { comDestaque: false });
+
+    await page.goto("/inicio");
+    const cartao = page.locator("article", { hasText: "assunto do inicio" });
+    await expect(cartao).toBeVisible();
+
+    /*
+      **Este clique é o que o link esticado pode engolir.**
+
+      O cartão inteiro é clicável por um `<a>` `absolute inset-0` irmão dos
+      controles. Sem `relative` no ×, o link pinta por cima e o clique abre o
+      tópico **em silêncio** — nada quebra, a pessoa só deixa de conseguir
+      dispensar. Por isso a asserção confere as duas coisas: o cartão saiu
+      **e** o endereço continua no Início.
+    */
+    await page
+      .getByRole("button", { name: /^Dispensar/ })
+      .first()
+      .click();
+
+    await expect(cartao).toHaveCount(0);
+    await expect(page, "o × abriu o item em vez de dispensá-lo").toHaveURL(/\/inicio/);
+  });
+
+  test("o destaque lido dá lugar ao seguinte", async ({ page }) => {
+    await entrarNoApp(page, "segundodest");
+    await cenarioComFeed(page);
+
+    await page.goto("/inicio");
+    const destaque = page.locator("article", { hasText: "EM DESTAQUE" });
+    await expect(destaque).toBeVisible();
+    await expect(destaque).toContainText("A pergunta que vai virar destaque.");
+
+    // Abrir o destaque grava a marca; ele sai e, sem um segundo, não há
+    // cartão escuro até o ciclo virar.
+    await page.goto("/inicio?t=");
+    await page.getByText("A pergunta que vai virar destaque.").click();
+    await esperarTopicoNoPainel(page, "assunto-do-inicio");
+
+    await page.goto("/inicio");
+    await expect(page.getByText("Você está em dia.")).toBeVisible();
+    await expect(page.locator("article", { hasText: "EM DESTAQUE" })).toHaveCount(0);
+  });
+
+  test("o divisor sobrevive a recarregar", async ({ page }) => {
+    await entrarNoApp(page, "divisorfica");
+    const comunidade = await cenarioComFeed(page, { comDestaque: false });
+    const slug = comunidade.replace("/c/", "");
+
+    await page.goto("/inicio");
+    await expect(page.locator("article").first()).toBeVisible();
+
+    await consultar(`
+      WITH c AS (SELECT id FROM communities WHERE slug = '${slug}' LIMIT 1),
+      quem AS (SELECT id FROM profiles WHERE deleted_at IS NULL LIMIT 1),
+      novo AS (
+        INSERT INTO topics (id, community_id, author_id, name, slug, description, cycle_date, created_at)
+        SELECT gen_random_uuid(), c.id, quem.id, 'veio agora', 'veio-agora',
+               'Abertura do que veio agora.', hub_cycle_date(now()), now()
+          FROM c, quem
+        RETURNING id
+      )
+      INSERT INTO answers (id, topic_id, author_id, text, created_at)
+      SELECT gen_random_uuid(), novo.id, quem.id, 'contribuicao nova', now()
+        FROM novo, quem`);
+
+    await page.reload();
+    await expect(page.getByText("Mais cedo nesta semana")).toBeVisible();
+
+    /*
+      **E continua lá depois de recarregar de novo.** Era aqui que o divisor
+      morria: a marca de visita era regravada a cada carregamento, e depois de
+      recarregar nada era novo. Agora ela é uma por dia.
+    */
+    await page.reload();
+    await expect(page.getByText("Mais cedo nesta semana")).toBeVisible();
   });
 
   test("nada sai pela borda direita, a 1280 e a 800 px", async ({ page }) => {

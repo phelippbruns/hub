@@ -15,11 +15,13 @@ import {
   resetDatabase,
 } from "./testing/db";
 import {
+  dispensarItemDoFeed,
   feedDoInicio,
   hotTopicsParaMim,
   interacoesDeQuemSigo,
   JANELA_DO_FEED,
   marcarInicioComoVisto,
+  marcarItemDoFeedComoLido,
   marcarTopicoComoVisto,
   minhasUltimasInteracoes,
   quandoVisitouOInicio,
@@ -907,6 +909,225 @@ describe("o feed do Início", () => {
     expect(feed.filter((i) => i.tipo === "topico")).toHaveLength(1);
   });
 
+  /**
+   * **A fila (F25).** O feed deixa de ser "o que aconteceu" e passa a ser uma
+   * fila que a pessoa consome, por decisão do PO em 3 e 4 de dezembro de 2026.
+   */
+  describe("a fila: o que foi lido sai, e volta com atividade de outra pessoa", () => {
+    it("tópico lido sai do feed", async () => {
+      const { eu, outra } = await euEOutra();
+      const c = await comunidade("Música", eu);
+      await joinCommunity(viewerFor(outra.id), c.id);
+      await followCommunity(viewerFor(eu.id), c.id);
+      const t = await topico(eu, c.id, "assunto");
+      await db.answer.create({
+        data: { topicId: t.id, authorId: outra.id, text: "oi", createdAt: HA(2) },
+      });
+
+      expect(await feedDoInicio(viewerFor(eu.id))).toHaveLength(1);
+
+      await marcarItemDoFeedComoLido(viewerFor(eu.id), "topico", t.id);
+      expect(await feedDoInicio(viewerFor(eu.id))).toHaveLength(0);
+    });
+
+    it("volta com contribuição de outra pessoa, e a minha não o traz", async () => {
+      const { eu, outra } = await euEOutra();
+      const c = await comunidade("Música", eu);
+      await joinCommunity(viewerFor(outra.id), c.id);
+      await followCommunity(viewerFor(eu.id), c.id);
+      const t = await topico(eu, c.id, "assunto");
+      await db.answer.create({
+        data: { topicId: t.id, authorId: outra.id, text: "oi", createdAt: HA(2) },
+      });
+
+      await marcarItemDoFeedComoLido(viewerFor(eu.id), "topico", t.id);
+      expect(await feedDoInicio(viewerFor(eu.id))).toHaveLength(0);
+
+      /*
+       * **A minha própria contribuição não traz o item de volta.** É a parte
+       * que erraria calada: a comparação precisa ser com a última atividade
+       * de **outros**, e não com a ocorrencia do item — essa inclui a minha,
+       * e aí responder num tópico que acabei de ler o traria de volta.
+       */
+      await db.answer.create({
+        data: { topicId: t.id, authorId: eu.id, text: "eu mesmo", createdAt: new Date() },
+      });
+      expect(await feedDoInicio(viewerFor(eu.id))).toHaveLength(0);
+
+      await db.answer.create({
+        data: { topicId: t.id, authorId: outra.id, text: "depois", createdAt: new Date() },
+      });
+      expect(await feedDoInicio(viewerFor(eu.id))).toHaveLength(1);
+    });
+
+    it("post lido não volta nunca", async () => {
+      const { eu, outra } = await euEOutra();
+      await followProfile(viewerFor(eu.id), outra.id);
+      const post = await db.post.create({
+        data: {
+          authorId: outra.id,
+          title: "um post",
+          slug: "um-post",
+          body: { tipo: "documento", blocos: [] },
+          excerpt: "resumo",
+          readMinutes: 2,
+          createdAt: HA(2),
+        },
+      });
+
+      expect(await feedDoInicio(viewerFor(eu.id))).toHaveLength(1);
+      await marcarItemDoFeedComoLido(viewerFor(eu.id), "post", post.id);
+      expect(await feedDoInicio(viewerFor(eu.id))).toHaveLength(0);
+
+      /*
+       * Editar é ação do autor, e pela regra do tópico ação do próprio não
+       * traz nada de volta. Não é escolha nova: é consequência.
+       */
+      await db.post.update({ where: { id: post.id }, data: { title: "um post, editado" } });
+      expect(await feedDoInicio(viewerFor(eu.id))).toHaveLength(0);
+    });
+
+    it("encontro volta a cada confirmação nova de quem eu sigo", async () => {
+      const { eu, outra } = await euEOutra();
+      const terceira = await makeProfile({ handle: "theo" });
+      const c = await comunidade("Tabuleiro", eu);
+      for (const quem of [outra, terceira]) await joinCommunity(viewerFor(quem.id), c.id);
+      await followProfile(viewerFor(eu.id), outra.id);
+      await followProfile(viewerFor(eu.id), terceira.id);
+
+      const evento = await db.event.create({
+        data: {
+          communityId: c.id,
+          hostId: eu.id,
+          title: "Noite de Catan",
+          description: "traga o seu",
+          format: "online",
+          startsAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
+        },
+      });
+      await db.eventAttendance.create({
+        data: { eventId: evento.id, profileId: outra.id, confirmedAt: HA(3) },
+      });
+
+      expect(await feedDoInicio(viewerFor(eu.id))).toHaveLength(1);
+      await marcarItemDoFeedComoLido(viewerFor(eu.id), "evento", evento.id);
+      expect(await feedDoInicio(viewerFor(eu.id))).toHaveLength(0);
+
+      // Confirmação conta como contribuição: decisão do PO.
+      await db.eventAttendance.create({
+        data: { eventId: evento.id, profileId: terceira.id, confirmedAt: new Date() },
+      });
+      expect(await feedDoInicio(viewerFor(eu.id))).toHaveLength(1);
+    });
+
+    it("encontro que já começou sai do feed, lido ou não", async () => {
+      const { eu, outra } = await euEOutra();
+      const c = await comunidade("Tabuleiro", eu);
+      await joinCommunity(viewerFor(outra.id), c.id);
+      await followProfile(viewerFor(eu.id), outra.id);
+
+      const evento = await db.event.create({
+        data: {
+          communityId: c.id,
+          hostId: eu.id,
+          title: "Já aconteceu",
+          description: "foi ontem",
+          format: "online",
+          startsAt: HA(2),
+        },
+      });
+      await db.eventAttendance.create({
+        data: { eventId: evento.id, profileId: outra.id, confirmedAt: HA(3) },
+      });
+
+      /*
+       * Ele deixou de ser convite: quem foi não precisa dele, e quem não foi
+       * perdeu. Sai sem ninguém ter lido nada.
+       */
+      expect(await feedDoInicio(viewerFor(eu.id))).toHaveLength(0);
+    });
+
+    it("dispensar sem abrir vale o mesmo que ler", async () => {
+      const { eu, outra } = await euEOutra();
+      const c = await comunidade("Música", eu);
+      await joinCommunity(viewerFor(outra.id), c.id);
+      await followCommunity(viewerFor(eu.id), c.id);
+      const t = await topico(eu, c.id, "assunto");
+      await db.answer.create({
+        data: { topicId: t.id, authorId: outra.id, text: "oi", createdAt: HA(2) },
+      });
+
+      await dispensarItemDoFeed(viewerFor(eu.id), "topico", t.id);
+      expect(await feedDoInicio(viewerFor(eu.id))).toHaveLength(0);
+
+      // E as regras de volta valem iguais: dispensar é "estou em dia com isto".
+      await db.answer.create({
+        data: { topicId: t.id, authorId: outra.id, text: "depois", createdAt: new Date() },
+      });
+      expect(await feedDoInicio(viewerFor(eu.id))).toHaveLength(1);
+    });
+
+    it("ler duas vezes não empurra a linha de corte para frente", async () => {
+      const { eu, outra } = await euEOutra();
+      const c = await comunidade("Música", eu);
+      await joinCommunity(viewerFor(outra.id), c.id);
+      await followCommunity(viewerFor(eu.id), c.id);
+      const t = await topico(eu, c.id, "assunto");
+      await db.answer.create({
+        data: { topicId: t.id, authorId: outra.id, text: "oi", createdAt: HA(2) },
+      });
+
+      await marcarItemDoFeedComoLido(viewerFor(eu.id), "topico", t.id);
+      const primeira = await db.feedLido.findFirstOrThrow({ where: { profileId: eu.id } });
+
+      // Uma contribuição chega **depois** da primeira leitura.
+      await db.answer.create({
+        data: { topicId: t.id, authorId: outra.id, text: "chegou", createdAt: new Date() },
+      });
+      // E a pessoa abre de novo. A marca não pode avançar: se avançasse, o
+      // que chegou no meio sumiria sem nunca ter sido visto.
+      await marcarItemDoFeedComoLido(viewerFor(eu.id), "topico", t.id);
+
+      const segunda = await db.feedLido.findFirstOrThrow({ where: { profileId: eu.id } });
+      expect(segunda.lidoEm.getTime()).toBe(primeira.lidoEm.getTime());
+      expect(await feedDoInicio(viewerFor(eu.id))).toHaveLength(1);
+    });
+  });
+
+  describe("o destaque sai e dá lugar ao seguinte", () => {
+    it("lido o primeiro, aparece o segundo", async () => {
+      const { eu } = await euEOutra();
+      const uma = await comunidade("Uma", eu);
+      const outraCom = await comunidade("Outra", eu);
+
+      const naJanela = await dentroDaJanelaQueFechou();
+      const forte = await topico(eu, uma.id, "o mais movimentado");
+      const fraco = await topico(eu, outraCom.id, "o segundo");
+      await responderam(forte.id, 4, naJanela);
+      await responderam(fraco.id, 2, naJanela);
+      await virarCiclo(await janelaQueFechou());
+
+      const destaqueDe = async () =>
+        (await feedDoInicio(viewerFor(eu.id))).find((i) => i.tipo === "topico" && i.destaque)?.id;
+
+      /*
+       * **"Some e dá lugar ao segundo, e assim sucessivamente"** — decisão do
+       * PO em 4 de dezembro de 2026. `hot_topics` guarda um vencedor por
+       * comunidade, e a pessoa é membro de várias: já existe uma fila de
+       * destaques ordenada por gente, e ler o primeiro revela o seguinte.
+       */
+      expect(await destaqueDe()).toBe(forte.id);
+
+      await marcarItemDoFeedComoLido(viewerFor(eu.id), "topico", forte.id);
+      expect(await destaqueDe()).toBe(fraco.id);
+
+      await marcarItemDoFeedComoLido(viewerFor(eu.id), "topico", fraco.id);
+      // Lidos os dois, não há terceiro: fica sem cartão escuro até o ciclo
+      // virar, e isso é o certo — não há o que mostrar.
+      expect(await destaqueDe()).toBeUndefined();
+    });
+  });
+
   it("visitante não tem feed", async () => {
     expect(await feedDoInicio(anonymous)).toEqual([]);
   });
@@ -954,6 +1175,41 @@ describe("a última visita ao Início", () => {
 
     // Abrir o Início não marca tópico nenhum como visto, e vice-versa.
     expect(await quandoVisitouOTopico(viewerFor(eu.id), t.id)).toBeNull();
+  });
+
+  /**
+   * **Uma marca por dia** (F25, decisão do PO em 3 de dezembro de 2026).
+   *
+   * Antes ela era regravada a cada carregamento, e o divisor "Mais cedo nesta
+   * semana" desaparecia ao recarregar: depois de recarregar, nada era novo.
+   */
+  it("abrir o Início duas vezes no mesmo dia não move a marca", async () => {
+    const eu = await makeProfile();
+
+    await marcarInicioComoVisto(viewerFor(eu.id));
+    const primeira = await quandoVisitouOInicio(viewerFor(eu.id));
+
+    await marcarInicioComoVisto(viewerFor(eu.id));
+    const segunda = await quandoVisitouOInicio(viewerFor(eu.id));
+
+    expect(segunda!.getTime(), "a marca andou dentro do mesmo dia").toBe(primeira!.getTime());
+  });
+
+  it("no dia seguinte, a marca passa a ser a de agora", async () => {
+    const eu = await makeProfile();
+
+    // Uma visita de ontem, no fuso do ciclo.
+    await db.$executeRaw`
+      UPDATE profiles
+         SET inicio_visto_em = now() - interval '1 day'
+       WHERE id = ${eu.id}::uuid
+    `;
+    const ontem = await quandoVisitouOInicio(viewerFor(eu.id));
+
+    await marcarInicioComoVisto(viewerFor(eu.id));
+    const agora = await quandoVisitouOInicio(viewerFor(eu.id));
+
+    expect(agora!.getTime()).toBeGreaterThan(ontem!.getTime());
   });
 
   it("visitante não grava nada", async () => {

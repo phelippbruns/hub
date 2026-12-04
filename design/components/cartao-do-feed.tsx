@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Avatar } from "./avatar";
 import { CommunityChip } from "./community-chip";
@@ -85,6 +86,27 @@ type Rosto = { nome: string; avatarUrl: string | null };
 type Comum = {
   /** "há 8 min", já formatado por quem compõe. */
   quando: string;
+  /**
+   * O endereço do item. Vira um **link esticado**, irmão dos controles.
+   *
+   * Não é o cartão envolvido num `<Link>`: desde o × de dispensar há um
+   * `<button>` aqui dentro, e botão dentro de âncora é HTML inválido — o
+   * navegador desfaz do jeito dele. É o mesmo desenho do cartão de encontro
+   * da comunidade, e o motivo está escrito lá também.
+   *
+   * Sem ele o cartão não é clicável, o que só acontece na galeria.
+   */
+  href?: string;
+  /**
+   * O × que dispensa o item sem abri-lo (F25).
+   *
+   * Quem compõe passa o botão pronto, porque dispensar é Server Action e o
+   * design system não fala com a camada de dados. Ele **precisa** de
+   * `relative`: entre dois elementos posicionados quem vem depois pinta por
+   * cima, e sem isso o clique no × abriria o item **em silêncio** — nada
+   * quebra, a pessoa só deixa de conseguir dispensar.
+   */
+  aoDispensar?: ReactNode;
   /** As caras de quem participou, para o rodapé. Decorativas. */
   rostos?: Rosto[];
   /** "Lia e Davi contribuíram", montado por quem compõe. */
@@ -130,8 +152,16 @@ export function CartaoDoFeed(item: ItemDoFeed) {
 
   return (
     <article
-      className={`${FUNDO[item.tipo]} hover:ring-lavender flex flex-col gap-2 rounded-sm p-3 hover:ring-2 hover:ring-inset`}
+      className={`${FUNDO[item.tipo]} hover:ring-lavender relative flex flex-col gap-2 rounded-sm p-3 hover:ring-2 hover:ring-inset`}
     >
+      {/*
+        O link esticado vem **primeiro no HTML** e cobre o cartão inteiro.
+        Quem precisa continuar clicável — hoje só o × — ganha `relative` e
+        pinta por cima dele.
+      */}
+      {item.href ? (
+        <Link href={item.href} className="absolute inset-0 rounded-sm" aria-label={item.titulo} />
+      ) : null}
       <div className="flex min-w-0 items-center gap-2">
         {item.tipo === "blog" ? (
           /*
@@ -181,9 +211,12 @@ export function CartaoDoFeed(item: ItemDoFeed) {
           o nome do tipo aqui — é o único lugar em que ele cabe sem virar
           texto repetido na tela, já que a pastilha é decorativa.
         */}
-        <span className="text-caption text-inkMuted ml-auto shrink-0">
-          <span className="sr-only">{nome}, </span>
-          {item.quando}
+        <span className="text-caption text-inkMuted ml-auto flex shrink-0 items-center gap-2">
+          <span>
+            <span className="sr-only">{nome}, </span>
+            {item.quando}
+          </span>
+          {item.aoDispensar ? <span className="relative">{item.aoDispensar}</span> : null}
         </span>
       </div>
 
