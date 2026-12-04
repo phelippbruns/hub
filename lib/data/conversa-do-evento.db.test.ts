@@ -357,7 +357,7 @@ describe("RN09: a conversa concorre ao Hot Topic, e a vitrine leva ao encontro",
 
     const naTela = await destaqueDaJanela(comunidade.id);
 
-    expect(naTela, "o destaque do dia desapareceu da comunidade").not.toBeNull();
+    expect(naTela, "o destaque desapareceu da comunidade").not.toBeNull();
     expect(naTela?.id).toBe(conversa.id);
     /*
      * **É este campo que faz o cartão levar a algum lugar.** Sem ele,

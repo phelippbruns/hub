@@ -400,7 +400,10 @@ describe("texto de gente nunca fura o cartão", () => {
       </AnswerCard>,
     ],
     ["autor da contribuição", <AnswerCard author={PALAVRA} handle="lia" when="há 2 h" />],
-    ["destaque do dia", <HotTopicCard topic="Tópico" opening={PALAVRA} people={4} answers={9} />],
+    [
+      "cartão em destaque",
+      <HotTopicCard topic="Tópico" opening={PALAVRA} people={4} answers={9} />,
+    ],
     ["nome da comunidade na capa", <CommunityCover name={PALAVRA} coverUrl={null} />],
     ["nome do tópico na linha", <TopicRow name={PALAVRA} people={1} answers={1} />],
     [

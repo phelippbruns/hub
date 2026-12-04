@@ -15,8 +15,8 @@ export type Preferencias = {
 /**
  * Os interruptores de notificação (RN34).
  *
- * Cada um diz **o que acontece**, não o nome do tipo: "Seu tópico virou Hot
- * Topic" em vez de "Hot Topic". A pessoa está decidindo sobre o aviso que
+ * Cada um diz **o que acontece**, não o nome do tipo: "Seu tópico entrou em
+ * destaque" em vez de "Destaque". A pessoa está decidindo sobre o aviso que
  * vai receber, não sobre uma categoria do sistema.
  *
  * A ordem não é alfabética: primeiro o que chega por padrão, por último o
@@ -50,8 +50,21 @@ const INTERRUPTORES: {
   {
     campo: "notifyTopicBecameHot",
     valor: (p) => p.notifyTopicBecameHot,
-    rotulo: "Seu tópico virou Hot Topic",
-    apoio: "O ciclo vira às 00h e elege o tópico mais respondido.",
+    rotulo: "Seu tópico entrou em destaque",
+    /*
+     * Duas coisas erradas saíram desta frase de uma vez.
+     *
+     * Ela dizia "às 00h", e o ciclo passou a virar a cada 4 horas (RN09, 3
+     * de dezembro de 2026). E dizia "o tópico mais respondido", que a RN09
+     * **nunca** disse: a eleição conta pessoas diferentes, de propósito —
+     * contar respostas deixaria uma pessoa só inflar o destaque, que é o
+     * risco "uma pessoa infla o tópico" registrado no escopo.
+     *
+     * "No máximo um por dia" está aqui porque é o teto do aviso, e sem ele
+     * a frase prometeria seis mensagens por dia.
+     */
+    apoio:
+      "O ciclo vira a cada 4 horas e elege quem reuniu mais pessoas. No máximo um aviso por dia.",
   },
   {
     campo: "notifyFollowedTopics",

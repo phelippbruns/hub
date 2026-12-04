@@ -80,12 +80,12 @@ try {
       );
 
   const eleitos = Number(rows[0]?.eleitos ?? 0);
-  const janela = quando ?? "a que acabou de fechar";
+  const janela = quando ? `de ${quando}` : "que acabou de fechar";
 
   console.log(
     eleitos === 0
-      ? `Nenhum destaque novo para a janela de ${janela}. Ou já tinha sido eleita, ou ninguém contribuiu.`
-      : `${eleitos} ${eleitos === 1 ? "comunidade ganhou" : "comunidades ganharam"} destaque a partir da janela de ${janela}.`,
+      ? `Nenhum destaque novo para a janela ${janela}. Ou já tinha sido eleita, ou ninguém contribuiu.`
+      : `${eleitos} ${eleitos === 1 ? "comunidade ganhou" : "comunidades ganharam"} destaque a partir da janela ${janela}.`,
   );
 } finally {
   await cliente.end();

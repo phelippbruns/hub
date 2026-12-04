@@ -615,7 +615,7 @@ async function ListaDeTopicos({
    * A regra de "o destaque respeita o filtro" continua valendo, e é por isso
    * que ele sai com busca, com "Seguindo" e com "Com novidades": nesses três
    * a pessoa escolheu excluir algo. "Em alta" e "Recentes" são ordenação, não
-   * exclusão — e aí o destaque do dia aparece.
+   * exclusão — e aí o destaque aparece.
    */
   const destaqueDeEvento =
     hotTopic?.eventoId && !termo && filtro !== "seguindo" && filtro !== "novas" ? hotTopic : null;
@@ -679,7 +679,7 @@ async function ListaDeTopicos({
 }
 
 /**
- * O cartão escuro do destaque do dia.
+ * O cartão escuro do tópico em destaque.
  *
  * Componente porque dois lugares o desenham agora: dentro da lista, quando o
  * destaque é um tópico comum, e acima dela, quando é a conversa de um
@@ -733,7 +733,7 @@ function vazio(filtro: FiltroDeTopicos, termo: string) {
  *
  * Link com a aparência de botão, e não `<Button>` dentro de `<Link>`: botão
  * dentro de link é HTML inválido e dá dois nomes acessíveis ao mesmo alvo.
- * Mesmo caminho do "Responder" do cartão de Hot Topic.
+ * Mesmo caminho do "Responder" do cartão de destaque.
  */
 /**
  * A fila de denúncias, para a janela de moderar.

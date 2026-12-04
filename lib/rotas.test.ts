@@ -131,7 +131,7 @@ describe("RN38: o endereço de uma conversa, tópico ou encontro", () => {
      * O slug da conversa é `evento:<id>`, e `topicoPorEndereco` o recusa de
      * propósito: há um caminho só para ela. Um cartão apontando para
      * `?t=evento:<id>` **não quebra nada** — abre a comunidade sem painel
-     * nenhum, sem erro no servidor e sem jornada vermelha. O destaque do dia
+     * nenhum, sem erro no servidor e sem jornada vermelha. O destaque
      * simplesmente deixaria de levar a lugar algum.
      */
     expect(enderecoDeConversa("vinil", { slug: "evento:e1", eventoId: "e1" })).toBe(

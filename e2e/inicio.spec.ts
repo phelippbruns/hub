@@ -148,13 +148,13 @@ test.describe("com conteúdo", () => {
     return comunidade;
   }
 
-  test("o Hot Topic aparece no topo e leva ao tópico", async ({ page }) => {
+  test("o destaque aparece no topo e leva ao tópico", async ({ page }) => {
     await entrarNoApp(page, "destaque");
     await cenarioComDestaque(page);
 
     await page.goto("/inicio");
 
-    await expect(page.getByRole("heading", { name: "Hot Topics" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Em destaque" })).toBeVisible();
     await expect(page.getByText("A pergunta que vai virar destaque.")).toBeVisible();
 
     /*

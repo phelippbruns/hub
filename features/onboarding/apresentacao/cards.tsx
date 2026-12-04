@@ -193,8 +193,8 @@ export const CARDS: Card[] = [
               escreva a abertura.
             </>,
             <>
-              <b className="font-semibold">Hot Topic:</b> o tópico com mais pessoas contribuindo no
-              dia ocupa o topo da comunidade no dia seguinte.
+              <b className="font-semibold">Em destaque:</b> a cada 4 horas, o tópico com mais
+              pessoas contribuindo ocupa o topo da comunidade.
             </>,
           ]}
         />
@@ -205,7 +205,7 @@ export const CARDS: Card[] = [
     ),
     demo: (
       <Painel>
-        <RotuloDoPainel>Hot Topic em Música Eletrônica</RotuloDoPainel>
+        <RotuloDoPainel>Em destaque em Música Eletrônica</RotuloDoPainel>
 
         <div className="hub-destaque bg-destaque flex flex-col gap-2 rounded-md p-3">
           <p className="text-question text-onDestaque">
@@ -517,7 +517,7 @@ export const CARDS: Card[] = [
                 <LevelMark level="community" />
                 <span className="min-w-0 flex-1">
                   <Nome className="text-label">Vinil</Nome>
-                  <Apoio>Hot Topic de hoje</Apoio>
+                  <Apoio>Em destaque agora</Apoio>
                 </span>
               </Linha>
               <Linha className="hub-anima hub-linha-3 p-2">

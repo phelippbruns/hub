@@ -111,7 +111,7 @@ async function houveMovimentoNaJanelaEOCicloVirou(slugDoTopico: string, pessoas:
 }
 
 test.describe("depois da virada", () => {
-  test("o Hot Topic aparece no topo da comunidade", async ({ page }) => {
+  test("o destaque aparece no topo da comunidade", async ({ page }) => {
     await entrarNoApp(page, "virada");
     const { comunidade } = await minhaComunidadeComTopico(page, "Com Virada");
 
@@ -123,7 +123,7 @@ test.describe("depois da virada", () => {
       O rótulo mora **dentro** do cartão desde 31 de outubro: era um título
       de seção acima dele, e título de seção promete uma lista.
     */
-    await expect(page.getByRole("heading", { name: "Hot Topic", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Em destaque", exact: true })).toHaveCount(0);
 
     const cartao = page.locator("article", { hasText: "EM DESTAQUE" });
     await expect(cartao).toBeVisible();

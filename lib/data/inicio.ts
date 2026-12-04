@@ -70,7 +70,7 @@ export async function hotTopicsParaMim(viewer: Viewer): Promise<DestaqueDoInicio
            (SELECT count(*) FROM answers a
              WHERE a.topic_id = t.id AND a.deleted_at IS NULL) AS respostas
       FROM hot_topics h
-      -- conversa-de-evento: **o destaque do dia não filtra**, igual a
+      -- conversa-de-evento: **o destaque não filtra**, igual a
       -- ciclo.ts. A conversa de um encontro concorre ao Hot Topic por decisão
       -- do PO, e desde a área de comentários o cartão sabe levar ao evento:
       -- event_id vem junto e enderecoDeConversa escolhe o endereço.

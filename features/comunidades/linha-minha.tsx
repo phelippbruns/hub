@@ -52,7 +52,8 @@ export function LinhaMinhaComunidade({ comunidade }: { comunidade: MinhaComunida
           </span>
 
           {/*
-            A disputa de hoje, que fecha à meia-noite. Só até o 3º lugar: a
+            A disputa em curso, que fecha na próxima borda de 4 horas. Só até
+            o 3º lugar: a
             linha serve para dizer "está perto", não para avisar que você é o
             décimo quarto.
           */}

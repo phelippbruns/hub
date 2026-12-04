@@ -116,7 +116,7 @@ export default async function InicioPage() {
 
       {primeiro ? (
         <>
-          <SectionTitle>Hot Topics</SectionTitle>
+          <SectionTitle>Em destaque</SectionTitle>
           {/*
             O cartão inteiro abre o tópico desde 12 de novembro de 2026 —
             antes só o botão "Contribuir" no canto levava a algum lugar.
@@ -150,7 +150,7 @@ export default async function InicioPage() {
               qualquer. O que denuncia é olhar a tela.
 
               A comunidade continua aparecendo, em `label`, ao lado de
-              "DESTAQUE DO DIA": é a decisão do PO sobre não haver dois textos
+              "EM DESTAQUE": é a decisão do PO sobre não haver dois textos
               de 22 px no mesmo cartão.
             */}
             <HotTopicCard
