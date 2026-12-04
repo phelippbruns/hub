@@ -12,7 +12,13 @@ import {
   type ContaCriada,
 } from "../e2e/apoio-tela";
 import { esperarNoBanco } from "../e2e/apoio-banco";
-import { criarPost, elegerDestaque, slugDoPost, slugDoTopico } from "./semente-sql";
+import {
+  criarPost,
+  elegerDestaque,
+  limparFilaDoInicio,
+  slugDoPost,
+  slugDoTopico,
+} from "./semente-sql";
 
 /**
  * **O conteúdo das páginas de referência, construído pelas telas.**
@@ -252,6 +258,19 @@ export async function montarCenario(personas: Personas): Promise<Cenario> {
 
   // -------------------------------- e o ciclo de 4 horas vira
   await elegerDestaque(endereco);
+
+  /*
+   * E a fila do Início das duas personas é esvaziada (RN42).
+   *
+   * As duas contribuíram neste tópico, e contribuir é abrir o painel — então
+   * para as duas o destaque já estava lido, e o Início sairia sem ele. Abrir
+   * o painel para escrever é andaime desta cena, não parte dela.
+   *
+   * Sem isto o retrato do Início reprova, e foi o que aconteceu nesta
+   * rodada: os retratos anteriores são do commit **antes** do da fila.
+   */
+  await limparFilaDoInicio(personas.a.conta.handle);
+  await limparFilaDoInicio(personas.b.conta.handle);
   /*
    * **O rótulo na tela é "EM DESTAQUE".** "Hot Topic" é o nome interno — da
    * tabela e do componente — e desde 31 de outubro de 2026 ele não aparece em

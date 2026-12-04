@@ -795,6 +795,37 @@ compromete texto nenhum.
 🔒 **Barrado** — `fundoDaPagina()`, e o `grep` por `rgb(` em `e2e/` que não
 acha mais nenhum valor de paleta.
 
+### O comando dos retratos ficou vermelho por três commits, calado
+
+`npm run referencia` desenha as 41 telas do Hub nos dois temas. Em 4 de
+dezembro de 2026 ele reprovou na primeira tela: o Início saía **sem o cartão
+de destaque**, e a âncora da captura esperava por ele.
+
+*A causa:* a cena da referência põe a persona a **contribuir** no tópico que
+vai ser eleito — e contribuir é abrir o painel do tópico. O Início é uma fila
+que se consome (RN42): o cartão sai do feed quando a página do tópico carrega.
+Na hora de retratar, o destaque já estava lido.
+
+*Por que ninguém soube:* os retratos tinham sido gerados por último no commit
+**anterior** ao da fila. Três commits se passaram, dois deles mexendo no
+Início, e o comando que desenha o Hub inteiro ficou vermelho sem nada acusar —
+porque nada o roda. Quem o rodou foi esta rodada, por outro motivo.
+
+*Como resolvi:* a cena esvazia a fila das duas personas depois de eleger o
+destaque. Ter aberto o painel para escrever é **andaime da cena**, não parte
+dela: a cena é "a pessoa chega ao Hub e encontra o destaque", que é o que
+qualquer pessoa vê no primeiro acesso do dia. Limpar o andaime não maquia o
+produto; deixá-lo é que retrataria um estado que ninguém vive.
+
+**Regra:** ferramenta que ninguém roda não tem estado — ela tem a última vez
+que alguém olhou. Antes de confiar numa pasta gerada, compare o commit que a
+gerou (`mapa.json` guarda o dele) com o `HEAD`; e quando uma regra de produto
+nova consome estado — uma fila, um visto, um limite —, pergunte quais **cenas
+de teste** dependiam daquele estado existir.
+
+👁 **Atenção** — nada roda `npm run referencia` fora da mão. Pôr na CI é
+decisão em aberto com o PO, e este caso é o argumento.
+
 ---
 
 ## 3. Português e produto

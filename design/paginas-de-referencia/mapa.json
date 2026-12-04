@@ -1,6 +1,6 @@
 {
   "geradoEm": "2026-12-04",
-  "commit": "7405dba",
+  "commit": "8867088",
   "ressalva": "Cada tela lista os componentes **no caminho da rota**, não os visíveis naquele estado: um ramo condicional pode não estar na tela capturada. Para mexer em algo, a lista é suficiente; para afirmar que algo aparece, confira o retrato.",
   "telas": [
     {
@@ -343,6 +343,8 @@
         "features/comunidades/formulario-nova.tsx",
         "features/descoberta/actions.ts",
         "features/descoberta/linhas.tsx",
+        "features/inicio/actions.ts",
+        "features/inicio/dispensar.tsx",
         "features/inicio/feed.tsx",
         "features/inicio/filtros.tsx",
         "features/inicio/shared.ts",
@@ -417,6 +419,8 @@
         "features/comunidades/formulario-nova.tsx",
         "features/descoberta/actions.ts",
         "features/descoberta/linhas.tsx",
+        "features/inicio/actions.ts",
+        "features/inicio/dispensar.tsx",
         "features/inicio/feed.tsx",
         "features/inicio/filtros.tsx",
         "features/inicio/shared.ts",
@@ -2819,6 +2823,7 @@
         "AnswerCard",
         "Avatar",
         "BotaoDeDica",
+        "BotaoDeEntrar",
         "BotaoDeTema",
         "BottomSheet",
         "Button",
@@ -3059,7 +3064,8 @@
         "inicio-vazio",
         "inicio-cheio",
         "explorar",
-        "busca"
+        "busca",
+        "design-galeria"
       ]
     },
     "BotaoDeTema": {

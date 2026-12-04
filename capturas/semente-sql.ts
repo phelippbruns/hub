@@ -119,6 +119,32 @@ export async function elegerDestaque(slugDoTopico: string, pessoas = 4): Promise
 }
 
 /** O endereço do tópico mais recente com este nome, para montar a URL do painel. */
+/**
+ * Esvazia a fila do Início de uma pessoa (RN42).
+ *
+ * **Por que o retrato precisa disto.** O Início é uma fila que se consome: o
+ * cartão sai do feed quando a página do tópico **carrega**. E a cena da
+ * referência põe a persona A contribuindo no tópico que vai ser eleito —
+ * contribuir é abrir o painel —, então, na hora de retratar o Início dela, o
+ * destaque já tinha sido lido e o feed saía sem ele.
+ *
+ * Foi assim que `npm run referencia` quebrou sem ninguém saber: os retratos
+ * foram gerados por último no commit anterior ao da fila, e quem regerou
+ * depois foi esta rodada, três commits adiante. Nada avisa — é a pendência de
+ * pôr o comando na CI.
+ *
+ * Ter aberto o painel para escrever é **andaime da cena**, não parte dela: a
+ * cena é "a pessoa chega ao Hub e encontra o destaque". Limpar a fila é
+ * desmontar o andaime, e não maquiar o produto — a tela desenhada é a que
+ * qualquer pessoa vê no primeiro acesso do dia.
+ */
+export async function limparFilaDoInicio(handle: string): Promise<void> {
+  await consultar(
+    `DELETE FROM feed_lidos
+      WHERE profile_id = (SELECT id FROM profiles WHERE handle = '${handle}')`,
+  );
+}
+
 export async function slugDoTopico(nome: string): Promise<string> {
   const linhas = await consultar<{ slug: string }>(
     `SELECT slug FROM topics WHERE name = '${nome}' AND deleted_at IS NULL
