@@ -66,10 +66,10 @@ Os ícones aparecem ao lado do nome, nunca dentro dele: "Música Eletrônica", n
 
 ## Princípios de produto
 
-1. **Comunidades são o centro.** Tudo parte de uma comunidade. O conteúdo de pessoas não define o Início.
+1. **Comunidades são o centro.** Tudo parte de uma comunidade: tópico, encontro e enquete nascem dentro de uma, e é por elas que alguém chega ao Hub. **Desde 3 de dezembro de 2026 o Início também mostra post de blog de quem a pessoa segue**, que não nasce em comunidade nenhuma — o princípio deixou de proibir conteúdo de pessoas e passou a dizer de onde o Hub parte. A virada e o que ela custa estão em `docs/vacilos.md`.
 2. **Participação, não popularidade.** A estrela é a única medida de apreço do Hub, e é **da contribuição, nunca da pessoa**: não soma no perfil, não vira ranking e não decide o destaque. O número de seguidores aparece no perfil; o número de pessoas seguidas, só para o dono. Os contadores do perfil medem participação. Até 5 de novembro de 2026 este princípio proibia qualquer contador por resposta; a virada, e por que a linha ficou onde ficou, está em `docs/vacilos.md`.
-3. **A lista termina.** Não há feed infinito. O Início acaba em "Você está em dia".
-4. **Interesses vêm antes de pessoas.** Usuários seguem comunidades, tópicos e pessoas, mas o Início é organizado pelas comunidades.
+3. **A lista termina.** Não há feed infinito e não há "carregar mais". O Início é um feed cronológico com teto de 40 itens e janela de no máximo 30 dias, e acaba em "Você está em dia" — menos para quem não acompanha nada, que não tem com o que estar em dia.
+4. **Interesses vêm antes de pessoas.** Usuários seguem comunidades, tópicos e pessoas. O Início é **ordenado pelo tempo**, não por pessoa nem por algoritmo, e a maior parte dele vem de comunidade: três das seis fontes do feed são tópico, e só uma é post. Era "organizado pelas comunidades" até 3 de dezembro de 2026, quando o Início virou feed.
 5. **Identidade real.** Todo conteúdo mostra o nome real do autor. A foto é opcional.
 6. **Sem links.** Nenhum texto do Hub aceita links, inclusive endereços digitados.
 7. **A comunidade influencia o destaque.** O destaque sai da participação dos membros, não de um algoritmo.
@@ -114,11 +114,17 @@ O MVP cobre sete etapas da jornada, da entrada à segurança. Celular e web têm
 
 ### Início
 
-1. Hot Topics das comunidades seguidas; só o primeiro aparece como cartão.
-2. Pessoas que você segue: até 3 interações recentes delas em tópicos e comunidades, com acesso à lista completa. Depois, suas últimas interações, com o número de respostas que chegaram depois da sua.
-3. Tópicos que você segue, com respostas novas e link para a Coleção.
-4. Marca de fim "Você está em dia".
-5. Estado vazio com comunidades sugeridas. Tocar em uma abre a página dela, onde a pessoa entra.
+Um feed, de cima para baixo:
+
+1. Título "Início".
+2. Chips **Tudo, Tópicos, Eventos e Blog**, presos no topo ao rolar, com a escolha na URL.
+3. O feed, um cartão por item. O cartão de **tópico** mostra a pastilha de tipo, a comunidade em pílula com a marca `#`, o nome, o fragmento da última contribuição com foto e `@` de quem escreveu, quem contribuiu, o selo de contribuições novas e os totais. O de **encontro** mostra o bloco de data, o nome, o dia, a hora e o local, o gatilho e os confirmados. O de **post** mostra a foto de quem escreveu com o selo de blog, o nome, o título, duas linhas de resumo e a prévia da foto.
+4. O **tópico em destaque** no cartão escuro, na posição cronológica dele, com a explicação logo abaixo.
+5. Divisor "Mais cedo nesta semana".
+6. Marca de fim "Você está em dia", com uma nota embaixo.
+7. **Recomendações do Hub**, sempre depois do fim, com o link Explorar e a lista de comunidades para entrar.
+
+Quando a contribuição do fragmento é só mídia, o cartão mostra a etiqueta "GIF" ou "Imagem" no lugar do texto. Os três tipos usam a mesma lavanda em graus de tingimento, e **quem diz o tipo é a pastilha do ícone**, não a cor do fundo — no tema claro o tingimento quase não se vê, porque a página já é lavanda.
 
 ### Descoberta
 
@@ -165,8 +171,8 @@ O MVP tem 28 telas e uma página de estados do sistema, organizadas por feature.
 | 3 | Entrada / Onboarding | Login e cadastro | Email e senha, Google como opção; verificação de idade; aceite dos termos |
 | 4 | Entrada / Onboarding | Esqueci a senha | Código por email e nova senha |
 | 5 | Entrada / Onboarding | Onboarding | Como funciona, 3 comunidades, convite, notificações |
-| 6 | Início / Feed | Início | Hot Topics, tópicos seguidos, pessoas que você segue, últimas interações |
-| 7 | Início / Feed | Início vazio | Leva a entrar em comunidades |
+| 6 | Início / Feed | Início | Feed cronológico de tópicos, encontros e posts, com chips de filtro e Recomendações no fim |
+| 7 | Início / Feed | Início vazio | Duas frases, conforme a pessoa já tenha comunidade ou não, e as Recomendações logo abaixo |
 | 8 | Início / Feed | Central de notificações | Avisos do Hub |
 | 9 | Descoberta / Explorar | Explorar comunidades | Busca, filtros e a lista de comunidades |
 | 10 | Descoberta / Explorar | Resultado da busca | Comunidades e pessoas |
@@ -214,7 +220,7 @@ São 38 regras. Elas substituem integralmente as RN01 a RN23 do escopo anterior.
 | RN16 | Links são bloqueados em todo texto, inclusive endereços digitados por extenso. **A única exceção é o campo Links do perfil** (RN27), com até 3 endereços http ou https; o título de cada um continua sendo texto, e também não aceita link. Compartilhar comunidades e tópicos é permitido: o botão de compartilhar envia para uma Cabine ou gera um link que abre o Hub. Quem abre o link sem conta vê a comunidade, os membros e o tópico; as respostas só aparecem depois do cadastro. | Todas |
 | RN17 | Todo conteúdo exibe nome real, @ e foto do autor, ou avatar padrão quando não há foto, com acesso ao perfil. O @ é único na plataforma. | Todas |
 | RN18 | Usuários seguem comunidades, tópicos e pessoas. Seguir um tópico usa o ícone de olho e salva o tópico na Coleção, aba privada do perfil próprio, que pode ser organizada por comunidade ou em ordem cronológica. Seguir é sempre manual: responder não segue o tópico, e tópicos respondidos e não seguidos ficam só na aba Respostas. | Seguir |
-| RN19 | O Início mostra Hot Topics das comunidades seguidas, até 3 interações recentes de pessoas que você segue, suas últimas interações, tópicos seguidos e **as comunidades criadas mais recentemente, entre as que a pessoa não participa**, e termina em "Você está em dia". | Início |
+| RN19 | **O Início é um feed cronológico e finito**, com **um item por objeto** e seis fontes: (1) tópico que a pessoa segue com contribuição nova de outra pessoa; (2) tópico de comunidade seguida, no máximo **3 por comunidade** na janela; (3) tópico em que alguém que ela segue contribuiu ou criou; (4) **encontro** em que alguém que ela segue confirmou presença — encontro sem essa ação não entra; (5) **post de blog** de pessoa que ela segue; (6) o **tópico em destaque** da janela, entre as comunidades de que ela é membro, que entra na posição cronológica dele e **não** fixo no topo. A ordem é a última atividade, da mais recente para a mais antiga, sem algoritmo de relevância. A janela vai **desde a última visita, com no mínimo 7 dias e no máximo 30**, e o feed tem teto de **40 itens**. Os chips de filtro são **Tudo, Tópicos, Eventos e Blog**, presos no topo, com a escolha na URL (`?filtro=`) e um ativo por vez; tocar no ativo volta para Tudo. Um divisor marca onde começa o que é anterior à última visita. O feed termina em "Você está em dia", e **só depois do fim** vêm as **Recomendações do Hub** — nenhuma recomendação aparece antes. Com o feed vazio os chips somem, e a frase é **uma de duas**: quem não acompanha nada lê a instrução de seguir; quem já é membro lê que a semana foi quieta, porque chamar de vazio o Início de quem participa soa como defeito. Era quatro seções com teto até 3 de dezembro de 2026. | Início |
 | RN20 | A Cabine é uma conversa privada de 2 a 5 pessoas. Começa quando o convidado aceita — **ou na hora, quando as duas pessoas já se seguem**. Só existe uma conversa aberta por par de pessoas. O ícone de Cabine no perfil leva direto à conversa: à que já existe, à que começa agora, ou a uma nova com o convite pendente — nunca a um formulário de escolher pessoas. | Cabine |
 | RN21 | Só é possível convidar quem divide ao menos uma comunidade com você, ou quem se segue com você. O limite é de 10 convites por dia, contando os pendentes, e **um convite pendente por pessoa**. | Cabine |
 | RN22 | O convite pode levar uma mensagem de até 240 caracteres, sem links, que aparece para quem recebe. Quando a Cabine nasce de um clique no perfil, o convite sai sem texto e **a primeira mensagem escrita vira a mensagem do convite** — só a primeira, e só enquanto ele estiver pendente. O convite fica aberto até ser aceito ou recusado. A recusa é silenciosa. Quem convidou pode cancelar. | Cabine |
@@ -299,9 +305,11 @@ O maior risco é o Hot Topic premiar polêmica, porque contradiz a tese de uma r
 | Moderação de imagens | GIF e imagem em todas as camadas custam mais que texto | Filtro automático e classificação restrita no GIPHY (confirmar opções da API) |
 | Links digitados | Endereços escritos por extenso escapam do bloqueio | Detecção de padrões de endereço em todo texto |
 | Idade e ECA Digital | A lei proíbe a autodeclaração de idade | RN29 e revisão jurídica |
-| Comunidade sem respostas | Sem participação, não há Hot Topic | Mostrar os tópicos mais recentes no lugar |
+| Comunidade sem contribuições | Sem participação, não há destaque | Mostrar os tópicos mais recentes no lugar |
 
-**Risco novo:** o número público de seguidores reintroduz uma métrica de popularidade, o que tensiona o princípio 2. Mitigação proposta: medir se perfis com mais seguidores concentram acessos e convites de Cabine. As interações de pessoas seguidas no Início aproximam o Hub de um feed social; o limite de 3 itens com fim visível evita a rolagem infinita.
+**Risco novo:** o número público de seguidores reintroduz uma métrica de popularidade, o que tensiona o princípio 2. Mitigação proposta: medir se perfis com mais seguidores concentram acessos e convites de Cabine.
+
+**E o risco que o feed trouxe, em 3 de dezembro de 2026.** O Início mostrava até 3 interações de pessoas seguidas, com teto por seção; agora é um feed cronológico que inclui post de blog. A distância entre isso e uma rede de performance é **o fim visível**: teto de 40 itens, janela de no máximo 30 dias, nenhuma paginação, e nenhuma recomendação antes de "Você está em dia". Se qualquer um dos quatro cair, o Hub tem um feed social e o princípio 3 é só uma frase. O que medir: quantas pessoas chegam ao fim do feed, e se o tempo por sessão cresce sem o número de contribuições crescer junto.
 
 ## Fora do escopo e decisões registradas
 
@@ -309,9 +317,9 @@ O modelo de pergunta do dia foi substituído pelo ciclo do Hot Topic. Os itens a
 
 | Item | Situação |
 | --- | --- |
-| Pergunta do dia, revelação após responder e votação de tópicos | Substituídos pelo ciclo do Hot Topic |
+| Pergunta do dia, revelação após responder e votação de tópicos | Substituídos pelo ciclo do destaque |
 | Canal | Renomeado para comunidade |
-| Feed de publicações de pessoas seguidas | Parcial: o Início mostra até 3 interações recentes de pessoas seguidas, com fim visível. Não há feed infinito de pessoas. |
+| Feed de publicações de pessoas seguidas | **Entrou em 3 de dezembro de 2026**, e é a decisão que mais mexeu nos princípios: o Início mostra post de blog de quem a pessoa segue, misturado aos tópicos e encontros em ordem cronológica. Continua **sem feed infinito** — teto de 40 itens, janela de 30 dias e fim visível. O Princípio 1 foi reescrito junto, e o que a virada custa está em `docs/vacilos.md`. |
 | Curtidas e lista de quem curtiu | A curtida voltou como **estrela** em 5 de novembro de 2026 (RN15), com limites. A **lista de quem deu** continua removida, e é o que separa as duas coisas: sem a lista não há como medir ninguém por quem o aplaudiu. |
 | Comentários encadeados | Removidos; respostas ficam direto no tópico |
 | Cabine em modo história | Feature posterior |

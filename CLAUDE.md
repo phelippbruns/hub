@@ -5,7 +5,7 @@
 O Hub é uma rede social que transforma interesses em relações: começa pelo interesse compartilhado, não pela pessoa.
 A cadeia que o produto sustenta é Interesse → Comunidade → Tópico → Resposta → Afinidade → Conversa → Relação.
 Comunidade conecta, tópico provoca, resposta participa, cabine aproxima.
-Não há curtidas, contador por resposta nem feed infinito: o Início termina em "Você está em dia".
+Não há curtidas nem feed infinito: o Início **é** um feed, cronológico, e termina em "Você está em dia".
 O motivo para voltar é o ciclo — a cada 4 horas, o tópico com mais pessoas diferentes respondendo vira o destaque da comunidade.
 
 Fonte completa: [docs/escopo.md](docs/escopo.md). Backlog e ordem das features: [docs/backlog.md](docs/backlog.md). O que falta: [docs/pendencias.md](docs/pendencias.md).
@@ -223,6 +223,32 @@ limites em **60 por dia** sem derrubar nenhum teste, porque os testes de limite
 afirmam "o décimo primeiro é recusado" e isso continuaria verdade dentro de cada
 janela. Quem guarda isso é o teste "num dia há 6 janelas de ciclo e 1 dia de
 limite", em [lib/data/ciclo.db.test.ts](lib/data/ciclo.db.test.ts).
+
+**O Início é um feed cronológico, e o que o separa de uma rede de
+performance são quatro travas.** Ele mostra um item por objeto — tópico,
+encontro ou post de blog — em ordem de última atividade, com seis fontes
+(RN19). As travas são teto de **40 itens**, janela de no máximo **30 dias**,
+**nenhuma paginação** e **nenhuma recomendação antes do fim**. Cada uma tem
+jornada; se qualquer uma cair, o Princípio 3 vira decoração. A virada que
+trouxe post de blog para cá reescreveu os Princípios 1 e 4, e está no
+`vacilos.md`.
+
+**Três coisas do feed erram caladas.** A ordem é cronológica e nada mais —
+quem escolhe os três tópicos de uma comunidade seguida é a gente na janela,
+mas quem os posiciona é o tempo, e confundir as duas coisas passa no teste
+errado. O **destaque é fonte da consulta**, não cartão colado no topo: é o que
+faz "na posição cronológica dele" sair de graça, e ele **não** filtra a
+conversa de encontro, ao contrário das outras três fontes de tópico. E o
+**cartão comum não mostra a abertura** do tópico; só o cartão escuro do
+destaque mostra, porque no comum quem ocupa esse lugar é o fragmento da última
+contribuição.
+
+**A marca de visita controla o divisor, nunca o conteúdo.**
+`profiles.inicio_visto_em` posiciona a linha "Mais cedo nesta semana" e **não**
+decide o que a tela busca: a rota é dinâmica e consulta o banco a cada
+carregamento. Ela é lida **antes** de ser escrita, pela mesma razão do painel
+do tópico — gravar primeiro devolve "agora" na leitura seguinte, e o divisor
+nunca aparece.
 
 **O aviso do destaque é um por dia por pessoa.** Com seis eleições diárias, um
 aviso por vitória mandaria até seis mensagens pelo mesmo tópico para a mesma

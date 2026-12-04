@@ -12,7 +12,7 @@ import {
   type ContaCriada,
 } from "../e2e/apoio-tela";
 import { esperarNoBanco } from "../e2e/apoio-banco";
-import { criarPost, elegerHotTopic, slugDoPost, slugDoTopico } from "./semente-sql";
+import { criarPost, elegerDestaque, slugDoPost, slugDoTopico } from "./semente-sql";
 
 /**
  * **O conteúdo das páginas de referência, construído pelas telas.**
@@ -250,17 +250,20 @@ export async function montarCenario(personas: Personas): Promise<Cenario> {
   // ---------------------------- a denúncia, para a fila de moderação
   await denunciar(b.page, slugDaComunidade, endereco);
 
-  // ------------------------------------------- e o ciclo das 00h vira
-  await elegerHotTopic(endereco);
+  // -------------------------------- e o ciclo de 4 horas vira
+  await elegerDestaque(endereco);
   /*
-   * **O rótulo na tela é "DESTAQUE DO DIA".** "Hot Topic" é o nome interno —
-   * da regra, da tabela e do componente — e desde 31 de outubro de 2026 ele
-   * não aparece em tela nenhuma. Procurar por ele dava um tempo esgotado com
-   * o ciclo funcionando: a linha estava no banco, com as quatro pessoas.
+   * **O rótulo na tela é "EM DESTAQUE".** "Hot Topic" é o nome interno — da
+   * tabela e do componente — e desde 31 de outubro de 2026 ele não aparece em
+   * tela nenhuma. Procurar por ele dava um tempo esgotado com o ciclo
+   * funcionando: a linha estava no banco, com as quatro pessoas.
+   *
+   * Era "DESTAQUE DO DIA" até 3 de dezembro de 2026, quando o ciclo passou a
+   * virar de 4 em 4 horas e "do dia" deixou de ser verdade.
    */
   await a.page.goto(`/c/${slugDaComunidade}`);
   await expect(
-    a.page.locator("article", { hasText: "DESTAQUE DO DIA" }),
+    a.page.locator("article", { hasText: "EM DESTAQUE" }),
     "o ciclo não elegeu: sem isso a tela da comunidade sai sem o destaque, e o retrato mente",
   ).toBeVisible({ timeout: 15_000 });
 
