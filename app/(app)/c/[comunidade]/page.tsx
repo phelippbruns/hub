@@ -39,7 +39,11 @@ import {
   LIMITE_RESPOSTAS_PARA_APAGAR,
   topicoPorEndereco,
 } from "@/lib/data/topics";
-import { marcarTopicoComoVisto, quandoVisitouOTopico } from "@/lib/data/inicio";
+import {
+  marcarItemDoFeedComoLido,
+  marcarTopicoComoVisto,
+  quandoVisitouOTopico,
+} from "@/lib/data/inicio";
 import { comunidadeDaRota } from "@/features/comunidades/dados";
 import { filtroDeMembros, membrosDaComunidade } from "@/lib/data/membros";
 import { enquetesDaComunidade, enquetesEsperandoMeuVoto } from "@/lib/data/enquetes";
@@ -467,6 +471,23 @@ async function PainelAoLado({
   const vistoEm = await quandoVisitouOTopico(viewer, dados.id);
   void marcarTopicoComoVisto(viewer, dados.id);
 
+  /*
+   * **E o item sai do feed do Início** (F25).
+   *
+   * Aqui, e não no clique do cartão: clique que não chega a lugar nenhum —
+   * conexão ruim, clique do meio, Esc antes de carregar — não pode fazer o
+   * item sumir do Início de ninguém. Foi a escolha do PO em 3 de dezembro de
+   * 2026, e é a mais cuidadosa das duas.
+   *
+   * `void` sem `await`: a marca não precisa estar gravada para o painel sair.
+   *
+   * São duas marcas diferentes e as duas precisam existir: a de cima é a
+   * visita ao **tópico**, que desenha a linha de contribuições novas dentro
+   * do painel; esta é a de **item do feed**, que decide se o cartão ainda
+   * aparece no Início.
+   */
+  void marcarItemDoFeedComoLido(viewer, "topico", dados.id);
+
   return (
     <PainelDoTopico
       nome={dados.name}
@@ -877,6 +898,14 @@ async function PainelDoEncontro({
   // "agora" e a linha de contribuições novas nunca apareceria.
   const vistoEm = conversa ? await quandoVisitouOTopico(viewer, conversa.id) : null;
   if (conversa) void marcarTopicoComoVisto(viewer, conversa.id);
+
+  /*
+   * F25: o item do feed de um encontro é o **encontro**, não a conversa dele
+   * — é o id do evento que o cartão carrega, e é por ele que a marca tem de
+   * ser gravada. Marcar a conversa aqui tiraria do feed um item que nunca
+   * esteve nele, e deixaria o encontro aparecendo para sempre.
+   */
+  void marcarItemDoFeedComoLido(viewer, "evento", aberto.id);
 
   return (
     <PainelDoTopico
