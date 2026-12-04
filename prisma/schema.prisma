@@ -314,6 +314,7 @@ model Profile {
   events             Event[]           @relation("EventHost")
   attendances        EventAttendance[]
   notifications      Notification[]
+  feedLidos          FeedLido[]
   analyticsEvents    AnalyticsEvent[]
   posts              Post[]
   statuses           ProfileStatus[]
@@ -733,6 +734,29 @@ model Follow {
 /// RN09/RN10: o tópico com mais pessoas diferentes respondendo no ciclo
 /// anterior vira o Hot Topic do dia, e não pode vencer dois ciclos seguidos.
 /// A tarefa que preenche isto é da F10; aqui fica só a estrutura.
+/// RN19/F25: o que cada pessoa já leu no feed do Início.
+///
+/// O item sai do feed quando a pessoa **abre o destino dele** — não no
+/// clique: clique que não chega a lugar nenhum não faz o item sumir. Ele
+/// volta quando há atividade de **outra** pessoa depois de `lidoEm`; a
+/// própria contribuição nunca o traz de volta.
+///
+/// Tabela própria porque os três tipos vivem em tabelas diferentes, e a marca
+/// é da relação entre a pessoa e o item, não do item. Sem chave estrangeira
+/// para o objeto: `objetoId` aponta para três tabelas conforme o `tipo`.
+model FeedLido {
+  profileId String   @map("profile_id") @db.Uuid
+  /// "topico", "evento" ou "post". Conferido por CHECK no banco.
+  tipo      String
+  objetoId  String   @map("objeto_id") @db.Uuid
+  lidoEm    DateTime @default(now()) @map("lido_em") @db.Timestamptz(6)
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@id([profileId, tipo, objetoId])
+  @@map("feed_lidos")
+}
+
 model HotTopic {
   communityId String @map("community_id") @db.Uuid
   /// RN09: a janela de 4 horas em que este destaque é exibido; a eleição

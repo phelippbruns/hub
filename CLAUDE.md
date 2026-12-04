@@ -243,6 +243,26 @@ conversa de encontro, ao contrário das outras três fontes de tópico. E o
 destaque mostra, porque no comum quem ocupa esse lugar é o fragmento da última
 contribuição.
 
+**O Início é uma fila que se consome (RN42), e a marca é gravada no destino.**
+O cartão sai do feed quando a página do tópico, do encontro ou do post
+**carrega** — nunca no clique, porque clique que não chega a lugar nenhum não
+pode fazer o item sumir. São três pontos de gravação, e o do encontro usa o id
+do **evento**, não o da conversa dele.
+
+A comparação que decide se o item volta é com a **última atividade de outras
+pessoas**, nunca com a ocorrência do item: essa inclui a contribuição da
+própria pessoa, e aí responder num tópico recém-lido o traria de volta — o
+contrário do que foi decidido. Post nunca volta, e encontro sai de vez quando
+a hora passa.
+
+**E o × do cartão obrigou o link esticado.** O cartão era um `<Link>`
+envolvendo tudo; com um `<button>` dentro, isso é âncora com botão, que o
+navegador desfaz do jeito dele. Hoje a âncora é `absolute inset-0`, **irmã**
+dos controles, e cada controle leva `relative` — sem ele o clique no × abre o
+item **em silêncio**. O teste de profundidade de `<a>` não pega isso; o que
+pega é a asserção de que **a âncora é vazia**, em
+[design/components/components.test.tsx](design/components/components.test.tsx).
+
 **A marca de visita controla o divisor, nunca o conteúdo.**
 `profiles.inicio_visto_em` posiciona a linha "Mais cedo nesta semana" e **não**
 decide o que a tela busca: a rota é dinâmica e consulta o banco a cada

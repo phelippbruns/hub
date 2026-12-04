@@ -102,6 +102,18 @@ const cases: Array<[string, React.ReactElement]> = [
     />,
   ],
   [
+    "cartão do feed, clicável e com o × de dispensar",
+    <CartaoDoFeed
+      tipo="topico"
+      href="/c/rpg?t=assunto"
+      aoDispensar={<button type="button">×</button>}
+      comunidade="RPG"
+      titulo="A pior decisão da campanha"
+      quando="há 8 min"
+      rodape="7 pessoas · 23 contribuições"
+    />,
+  ],
+  [
     "cartão do feed, só mídia no fragmento",
     <CartaoDoFeed
       tipo="topico"
@@ -365,6 +377,51 @@ const cases: Array<[string, React.ReactElement]> = [
     <TopicOpening abertura="Qual pista você quer conhecer?" pessoas={1} respostas={1} />,
   ],
 ];
+
+/**
+ * **O link esticado do cartão do feed não pode engolir os controles.**
+ *
+ * O cartão inteiro é clicável por um `<a>` `absolute inset-0` **irmão** dos
+ * controles, e não por um `<a>` envolvendo o cartão: desde o × de dispensar
+ * há um `<button>` aqui dentro, e botão dentro de âncora é HTML inválido — o
+ * navegador não reclama, ele desfaz do jeito dele.
+ *
+ * O teste de profundidade de `<a>` não pega isto: um botão dentro de uma
+ * âncora não é âncora aninhada. O que prova é a **âncora estar vazia**.
+ */
+describe("o link esticado do cartão do feed", () => {
+  const html = renderToStaticMarkup(
+    <CartaoDoFeed
+      tipo="topico"
+      href="/c/rpg?t=assunto"
+      aoDispensar={<button type="button">x</button>}
+      comunidade="RPG"
+      titulo="assunto"
+      quando="há 8 min"
+    />,
+  );
+
+  it("a âncora é vazia: nada clicável mora dentro dela", () => {
+    const ancora = /<a [^>]*><\/a>/.test(html);
+    expect(ancora, "a âncora do cartão tem conteúdo dentro").toBe(true);
+  });
+
+  it("o botão de dispensar existe, e fora da âncora", () => {
+    expect(html).toContain("<button");
+    // Entre `<a ...>` e `</a>` não pode haver botão nenhum.
+    expect(/<a [^>]*>[\s\S]*?<button[\s\S]*?<\/a>/.test(html)).toBe(false);
+  });
+
+  it("o controle leva relative, senão o link esticado pinta por cima", () => {
+    /*
+      Entre dois elementos posicionados, quem vem depois pinta por cima — e o
+      link vem primeiro no HTML. Sem `relative` no controle, o clique no ×
+      abriria o item **em silêncio**: nada quebra, a pessoa só deixa de
+      conseguir dispensar.
+    */
+    expect(html).toContain('class="relative"');
+  });
+});
 
 describe("snapshot dos componentes", () => {
   it.each(cases)("%s", (_nome, element) => {
