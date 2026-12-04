@@ -726,6 +726,187 @@ describe("o feed do Início", () => {
     expect(feed).toHaveLength(JANELA_DO_FEED.itens);
   });
 
+  it("o cartão de tópico traz a última contribuição e as caras de quem contribuiu", async () => {
+    const { eu, outra } = await euEOutra();
+    const c = await comunidade("Música", eu);
+    await joinCommunity(viewerFor(outra.id), c.id);
+    await followCommunity(viewerFor(eu.id), c.id);
+    const t = await topico(eu, c.id, "primeira festa");
+
+    await responderam(t.id, 2, HA(5));
+    await db.answer.create({
+      data: {
+        topicId: t.id,
+        authorId: outra.id,
+        text: "a última de todas",
+        createdAt: HA(1),
+      },
+    });
+
+    const [item] = await feedDoInicio(viewerFor(eu.id));
+
+    /*
+     * Regra 5.4 do pedido: o fragmento é a **última** contribuição, com nome
+     * e foto de quem escreveu. Sem isso o cartão diz que há movimento e não
+     * diz qual — e é o qual que faz alguém abrir.
+     */
+    expect(item?.tipo === "topico" && item.ultima?.texto).toBe("a última de todas");
+    expect(item?.tipo === "topico" && item.ultima?.autorHandle).toBe("lia");
+
+    // Regra 5.5: quem contribuiu. Três pessoas, uma cara cada.
+    expect(item?.tipo === "topico" && item.rostos).toHaveLength(3);
+  });
+
+  it("contribuição só com mídia vem com o tipo da mídia e sem texto", async () => {
+    const { eu, outra } = await euEOutra();
+    const c = await comunidade("Retrô", eu);
+    await joinCommunity(viewerFor(outra.id), c.id);
+    await followCommunity(viewerFor(eu.id), c.id);
+    const t = await topico(eu, c.id, "o console que você ganhou");
+
+    await db.answer.create({
+      data: {
+        topicId: t.id,
+        authorId: outra.id,
+        text: "",
+        mediaUrl: "contribuicao/algum.webp",
+        mediaKind: "gif",
+        createdAt: HA(1),
+      },
+    });
+
+    const [item] = await feedDoInicio(viewerFor(eu.id));
+
+    /*
+     * RN13: mídia sozinha já é contribuição. A tela mostra a etiqueta no
+     * lugar do texto, e **não** sobe para uma contribuição mais antiga —
+     * quem escreveu já não a vê na tela.
+     */
+    expect(item?.tipo === "topico" && item.ultima?.texto).toBe("");
+    expect(item?.tipo === "topico" && item.ultima?.tipoDaMidia).toBe("gif");
+  });
+
+  it("tópico que só tem a abertura não inventa fragmento", async () => {
+    const { eu } = await euEOutra();
+    const c = await comunidade("Teatro", eu);
+    await followCommunity(viewerFor(eu.id), c.id);
+    await topico(eu, c.id, "recém-aberto");
+
+    const [item] = await feedDoInicio(viewerFor(eu.id));
+
+    expect(item?.tipo === "topico" && item.ultima).toBeNull();
+    expect(item?.tipo === "topico" && item.rostos).toEqual([]);
+  });
+
+  it("o destaque da janela entra no feed, marcado, na posição cronológica dele", async () => {
+    const { eu, outra } = await euEOutra();
+    const c = await comunidade("Música", eu);
+    await joinCommunity(viewerFor(outra.id), c.id);
+    await followCommunity(viewerFor(eu.id), c.id);
+
+    const vencedor = await topico(eu, c.id, "o que vai vencer");
+    const recente = await topico(eu, c.id, "o que veio depois");
+
+    // O vencedor teve movimento na janela que fechou; o outro, agora.
+    await responderam(vencedor.id, 3, await dentroDaJanelaQueFechou());
+    await responderam(recente.id, 1, HA(1));
+    await virarCiclo(await janelaQueFechou());
+
+    const feed = await feedDoInicio(viewerFor(eu.id));
+    const marcados = feed.filter((i) => i.tipo === "topico" && i.destaque);
+
+    expect(marcados).toHaveLength(1);
+    expect(marcados[0]?.id).toBe(vencedor.id);
+
+    /*
+     * **Na posição cronológica, não fixo no topo** (pedido do PO). O item
+     * mais recente vem acima do destaque — colado no topo, o feed mentiria
+     * sobre a ordem, que é a única promessa que ele faz.
+     */
+    expect(feed[0]?.id).toBe(recente.id);
+    expect(feed[1]?.id).toBe(vencedor.id);
+  });
+
+  it("o destaque é só das comunidades de que eu sou membro", async () => {
+    const { eu, outra } = await euEOutra();
+    const minha = await comunidade("Minha", eu);
+    const dela = await comunidade("Dela", outra);
+
+    await followCommunity(viewerFor(eu.id), minha.id);
+    const alheio = await topico(outra, dela.id, "assunto dela");
+    await responderam(alheio.id, 5, await dentroDaJanelaQueFechou());
+    await virarCiclo(await janelaQueFechou());
+
+    const feed = await feedDoInicio(viewerFor(eu.id));
+
+    /*
+     * Ser membro, e não seguir: é a mesma regra do destaque que já existia
+     * no Início. Sem ela a tela mostraria o destaque de comunidade em que a
+     * pessoa nunca entrou.
+     */
+    expect(feed.filter((i) => i.tipo === "topico" && i.destaque)).toHaveLength(0);
+  });
+
+  it("o cartão de destaque recebe a abertura do tópico", async () => {
+    const { eu } = await euEOutra();
+    const c = await comunidade("Música", eu);
+    await followCommunity(viewerFor(eu.id), c.id);
+    const t = await topico(eu, c.id, "primeira festa");
+    await responderam(t.id, 2, await dentroDaJanelaQueFechou());
+    await virarCiclo(await janelaQueFechou());
+
+    const [item] = await feedDoInicio(viewerFor(eu.id));
+
+    // O cartão escuro mostra a abertura; o cartão comum do feed, não — e por
+    // isso ela viaja no item, não na tela.
+    expect(item?.tipo === "topico" && item.abertura).toBe("Pergunta de primeira festa.");
+  });
+
+  it("a conversa de um encontro PODE ser o destaque, e leva ao encontro", async () => {
+    const { eu } = await euEOutra();
+    const c = await comunidade("Tabuleiro", eu);
+
+    const evento = await db.event.create({
+      data: {
+        communityId: c.id,
+        hostId: eu.id,
+        title: "Noite de Catan",
+        description: "traga o seu",
+        format: "online",
+        startsAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
+      },
+    });
+
+    // O gatilho criou a conversa. Ela recebe movimento na janela que fechou.
+    const conversa = await db.topic.findFirstOrThrow({ where: { eventId: evento.id } });
+    await responderam(conversa.id, 3, await dentroDaJanelaQueFechou());
+    await virarCiclo(await janelaQueFechou());
+
+    const feed = await feedDoInicio(viewerFor(eu.id));
+    const destaque = feed.find((i) => i.tipo === "topico" && i.destaque);
+
+    /*
+     * **A conversa de um encontro concorre ao destaque, de propósito** —
+     * decisão do PO em 29 de novembro de 2026: encontro que gera conversa é
+     * movimento, e movimento é o que o ciclo mede.
+     *
+     * As outras três fontes de tópico filtram a conversa, e a primeira versão
+     * do destaque filtrou junto, por simetria. Era regressão: a jornada "o
+     * destaque do Início também abre o encontro" reprovou, e este teste
+     * existe para a próxima pessoa descobrir isso em cinco segundos em vez de
+     * numa rodada de trinta minutos.
+     *
+     * E ele carrega o `eventoId`: é o que faz `enderecoDeConversa` mandar o
+     * cartão ao encontro, porque o slug da conversa é `evento:<id>` e não
+     * abre painel nenhum.
+     */
+    expect(destaque?.id).toBe(conversa.id);
+    expect(destaque?.tipo === "topico" && destaque.eventoId).toBe(evento.id);
+
+    // E ela não entra como assunto da comunidade: não há item duplicado.
+    expect(feed.filter((i) => i.tipo === "topico")).toHaveLength(1);
+  });
+
   it("visitante não tem feed", async () => {
     expect(await feedDoInicio(anonymous)).toEqual([]);
   });

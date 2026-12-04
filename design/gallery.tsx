@@ -13,7 +13,6 @@ import { useState, type ReactNode } from "react";
 import { FUNDOS_DO_PERFIL } from "@/features/perfil/fundos";
 import {
   AjusteDeImagem,
-  ActivityRow,
   Avatar,
   CampoDeBusca,
   AnswerCard,
@@ -39,7 +38,6 @@ import {
   Select,
   StarButton,
   FollowButton,
-  HomeRow,
   HotTopicCard,
   Input,
   LevelMark,
@@ -55,7 +53,6 @@ import {
   Paginador,
   Steps,
   SuccessMessage,
-  SuggestionRow,
   Switch,
   SwitchRow,
   Tabs,
@@ -882,41 +879,6 @@ export function DesignGallery() {
                 </span>
               </div>
             ))}
-          </div>
-        </Card>
-
-        <Card title="Linha do Início" wide>
-          <div className="flex w-full flex-col gap-2">
-            <HomeRow
-              nome="filmes que ninguém viu"
-              href="#"
-              detalhe="Terror. 19 pessoas, 27 contribuições"
-              destaque="3 novas"
-            />
-            <HomeRow
-              nome="qual lugar você fotografaria de novo"
-              href="#"
-              detalhe="Destaque em Fotografia de Paisagem. 41 pessoas, 58 contribuições"
-            />
-          </div>
-        </Card>
-
-        <Card title="O que quem você segue fez" wide>
-          <div className="w-full">
-            <ActivityRow
-              handle="liasouza"
-              oQueFez="respondeu"
-              topico="primeira festa"
-              href="#"
-              comunidade="Música Eletrônica"
-              quando="há 20 min"
-            />
-          </div>
-        </Card>
-
-        <Card title="Comunidade sugerida" wide>
-          <div className="w-full">
-            <SuggestionRow nome="Música Eletrônica" membros={3412} href="#" />
           </div>
         </Card>
 

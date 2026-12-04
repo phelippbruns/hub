@@ -176,11 +176,14 @@ test.describe("coluna de conteúdo", () => {
     await entrarNoApp(page, "coluna");
 
     /*
-     * "Hoje" é o título da tela, como o protótipo escreve; "Início" é o nome
-     * do item na barra de navegação. São coisas diferentes, e eu tinha
-     * confundido as duas até a F11.
+     * **O título e o item da barra passaram a ser a mesma palavra.**
+     *
+     * Era "Hoje" na tela e "Início" na barra, e o comentário aqui existia
+     * para lembrar que eram coisas diferentes. Com o feed (3 de dezembro de
+     * 2026) os dois são "Início": "Hoje" prometia o dia, e o feed mostra uma
+     * janela de até 30 dias.
      */
-    const titulo = page.getByRole("heading", { name: "Hoje", level: 1 });
+    const titulo = page.getByRole("heading", { name: "Início", level: 1 });
     const coluna = await titulo.evaluate((el) => {
       const pai = el.parentElement!;
       return {

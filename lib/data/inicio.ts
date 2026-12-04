@@ -8,6 +8,7 @@
  * e a tela acaba em "Você está em dia".
  */
 import { prisma } from "./prisma";
+import { enderecosDeMidia } from "@/lib/midia/deposito";
 import { viewerProfileId, type Viewer } from "./viewer";
 
 /** Até onde cada seção vai. A tela termina, então os limites são a regra. */
@@ -477,11 +478,40 @@ export type ItemDoFeedDeDados =
       /** Preenchido só quando o tópico é a conversa de um encontro (RN38). */
       eventoId: string | null;
       nome: string;
+      /** A abertura do tópico. O cartão de destaque a mostra; o comum, não. */
+      abertura: string;
       comunidade: { nome: string; slug: string };
       pessoas: number;
       contribuicoes: number;
+      /**
+       * **Este tópico é o destaque da janela** (RN09).
+       *
+       * Booleano e não um valor de `origem`, porque as duas coisas são
+       * ortogonais: o destaque pode estar no feed **também** porque alguém
+       * que eu sigo contribuiu nele, e a tela precisa das duas informações —
+       * `origem` diz por que ele está aqui, `destaque` diz que ele venceu o
+       * ciclo.
+       */
+      destaque: boolean;
       /** Quantas chegaram desde a última visita ao **tópico**, se eu o sigo. */
       novas: number;
+      /**
+       * A última contribuição, para o cartão mostrar **o que está sendo dito
+       * agora** (regra 5.4 do pedido).
+       *
+       * Nula no tópico que só tem a abertura. Quando a contribuição é só
+       * mídia, `texto` vem vazio e `tipoDaMidia` diz o quê — a tela mostra a
+       * etiqueta no lugar do texto.
+       */
+      ultima: {
+        texto: string;
+        autorNome: string;
+        autorHandle: string;
+        autorAvatarUrl: string | null;
+        tipoDaMidia: "image" | "gif" | null;
+      } | null;
+      /** As caras de quem contribuiu na janela, para o gatilho e o rodapé. */
+      rostos: { nome: string; handle: string; avatarUrl: string | null }[];
       /** De onde este item veio, para a tela montar o gatilho. */
       origem: "topico_seguido" | "comunidade_seguida" | "pessoa_seguida";
     }
@@ -507,7 +537,9 @@ export type ItemDoFeedDeDados =
       postSlug: string;
       titulo: string;
       resumo: string;
-      autor: { nome: string; handle: string };
+      autor: { nome: string; handle: string; avatarUrl: string | null };
+      /** A prévia da foto do post, já assinada. */
+      capaUrl: string | null;
       origem: "pessoa_seguida";
     };
 
@@ -583,6 +615,16 @@ export async function feedDoInicio(
       comeca: Date | null;
       local: string | null;
       formato: "online" | "presencial" | null;
+      ultima_texto: string | null;
+      ultima_nome: string | null;
+      ultima_handle: string | null;
+      ultima_avatar: string | null;
+      ultima_midia: "image" | "gif" | null;
+      /* Os rostos vêm como JSON: um array por linha, numa consulta só. */
+      rostos: { nome: string; handle: string; avatar: string | null }[] | null;
+      capa: string | null;
+      abertura: string | null;
+      destaque: boolean | null;
     }[]
   >`
     WITH janela AS (
@@ -703,7 +745,54 @@ export async function feedDoInicio(
     ),
 
     /*
-      A união das três, com um item por tópico.
+      6. **o destaque da janela**, entre as comunidades de que eu sou membro.
+
+      Ele é fonte como as outras, e não um cartão colado no topo: assim a
+      posição cronológica dele sai de graça, que é o que o pedido pede
+      ("entra no feed na posição dele, sem ficar fixo no topo"). Colado no
+      topo, ele mentiria sobre a ordem — e a ordem é a única promessa que
+      este feed faz.
+
+      Membro, e não seguidor: é a mesma regra do destaque que já existia no
+      Início, e sem ela a tela mostraria o destaque de comunidade em que a
+      pessoa nunca entrou.
+    */
+    destaque_da_janela AS (
+      SELECT t.id AS topic_id,
+             greatest(t.created_at, coalesce(max(a.created_at), t.created_at)) AS ocorrido_em,
+             'destaque'::text AS origem
+        FROM hot_topics h
+        /*
+          conversa-de-evento: **o destaque não filtra, de propósito.**
+
+          A eleição nunca filtrou — encontro que gera conversa é movimento, e
+          movimento é o que o ciclo mede (decisão do PO). A **exibição**
+          também não filtra desde 26 de novembro de 2026, porque o cartão
+          sabe ir ao encontro: event_id vem junto e enderecoDeConversa
+          escolhe o endereço. (Sem acento grave aqui: ele fecharia este
+          template, e foi o que aconteceu na primeira tentativa.)
+
+          A primeira versão desta consulta filtrou aqui, e a jornada "o
+          destaque do Início também abre o encontro" reprovou — ela existe
+          exatamente para impedir que alguém refaça esse filtro. As outras
+          três fontes de tópico **continuam** filtrando, e isso não é
+          incoerência: ali a conversa entraria como assunto da comunidade,
+          que ela não é. Aqui ela entra como o que venceu o ciclo.
+        */
+        JOIN topics t ON t.id = h.topic_id AND t.deleted_at IS NULL
+        JOIN communities c ON c.id = h.community_id AND c.deleted_at IS NULL
+        JOIN memberships m ON m.community_id = c.id
+                          AND m.profile_id = ${me}::uuid
+                          AND m.banned_at IS NULL
+        LEFT JOIN answers a ON a.topic_id = t.id AND a.deleted_at IS NULL
+       WHERE h.cycle_start = hub_ciclo_atual(now())
+       GROUP BY t.id, t.created_at, h.distinct_respondents
+       ORDER BY h.distinct_respondents DESC, t.created_at ASC
+       LIMIT 1
+    ),
+
+    /*
+      A união das quatro, com um item por tópico.
       A origem mais específica ganha: o que a tela diz sobre o item vem dela,
       e "Lia contribuiu" é informação, "a comunidade teve movimento" não é.
     */
@@ -714,13 +803,16 @@ export async function feedDoInicio(
                CASE origem
                  WHEN 'pessoa_seguida' THEN 1
                  WHEN 'topico_seguido' THEN 2
-                 ELSE 3
+                 WHEN 'comunidade_seguida' THEN 3
+                 ELSE 4
                END
-             ) AS prioridade
+             ) AS prioridade,
+             bool_or(origem = 'destaque') AS destaque
         FROM (
           SELECT * FROM de_topico_seguido
           UNION ALL SELECT * FROM de_comunidade_seguida
           UNION ALL SELECT * FROM de_pessoa_seguida
+          UNION ALL SELECT * FROM destaque_da_janela
         ) tudo
        GROUP BY topic_id
     ),
@@ -768,10 +860,46 @@ export async function feedDoInicio(
              WHERE a.topic_id = t.id AND a.deleted_at IS NULL
                AND a.author_id IS DISTINCT FROM ${me}::uuid
                AND a.created_at > coalesce(f2.last_seen_at, f2.created_at)) AS novas,
-           NULL::timestamptz AS comeca, NULL::varchar AS local, NULL::text AS formato
+           NULL::timestamptz AS comeca, NULL::varchar AS local, NULL::text AS formato,
+           u.text AS ultima_texto, u.name AS ultima_nome, u.handle AS ultima_handle,
+           u.avatar_url AS ultima_avatar, u.media_kind::text AS ultima_midia,
+           r.rostos,
+           NULL::varchar AS capa,
+           t.description AS abertura,
+           x.destaque
       FROM topicos x
       JOIN topics t ON t.id = x.topic_id
       JOIN communities c ON c.id = t.community_id AND c.deleted_at IS NULL
+      /*
+        A última contribuição por LATERAL, e não por subconsulta no SELECT:
+        é o que deixa o banco usar o índice (topic_id, created_at) em vez de
+        ordenar as contribuições do tópico inteiro.
+      */
+      LEFT JOIN LATERAL (
+        SELECT a.text, a.media_kind, ap.name, ap.handle, ap.avatar_url
+          FROM answers a
+          LEFT JOIN profiles ap ON ap.id = a.author_id
+         WHERE a.topic_id = t.id AND a.deleted_at IS NULL
+         ORDER BY a.created_at DESC
+         LIMIT 1
+      ) u ON true
+      /*
+        Os rostos em JSON, um array por linha.
+        Sem isso seriam N consultas — uma por item do feed — ou um JOIN que
+        repetiria cada tópico quatro vezes para o banco remontar o mesmo
+        resultado. O LIMIT de 4 é o que o cartão desenha.
+      */
+      LEFT JOIN LATERAL (
+        SELECT jsonb_agg(jsonb_build_object('nome', q.name, 'handle', q.handle, 'avatar', q.avatar_url)) AS rostos
+          FROM (
+            SELECT DISTINCT ON (ap2.id) ap2.id, ap2.name, ap2.handle, ap2.avatar_url
+              FROM answers a2
+              JOIN profiles ap2 ON ap2.id = a2.author_id AND ap2.deleted_at IS NULL
+             WHERE a2.topic_id = t.id AND a2.deleted_at IS NULL
+               AND a2.created_at >= (SELECT de FROM janela)
+             LIMIT 4
+          ) q
+      ) r ON true
 
     UNION ALL
 
@@ -785,7 +913,11 @@ export async function feedDoInicio(
              WHERE pa.event_id = e.id
                AND pa.profile_id IN (SELECT id FROM pessoas_visiveis)),
            NULL::bigint,
-           e.starts_at, e.place, e.format::text
+           e.starts_at, e.place, e.format::text,
+           NULL::text, NULL::varchar, NULL::varchar, NULL::varchar, NULL::text,
+           NULL::jsonb,
+           NULL::varchar,
+           NULL::varchar, NULL::boolean
       FROM eventos x
       JOIN events e ON e.id = x.event_id
       JOIN communities c ON c.id = e.community_id
@@ -798,7 +930,11 @@ export async function feedDoInicio(
            NULL::varchar, NULL::varchar,
            ap.name, ap.handle,
            NULL::bigint, NULL::bigint, NULL::bigint,
-           NULL::timestamptz, NULL::varchar, NULL::text
+           NULL::timestamptz, NULL::varchar, NULL::text,
+           NULL::text, NULL::varchar, NULL::varchar, ap.avatar_url, NULL::text,
+           NULL::jsonb,
+           po.cover_url,
+           NULL::varchar, NULL::boolean
       FROM posts_de_quem_sigo x
       JOIN posts po ON po.id = x.post_id
       JOIN profiles ap ON ap.id = po.author_id AND ap.deleted_at IS NULL
@@ -806,6 +942,27 @@ export async function feedDoInicio(
      ORDER BY ocorrido_em DESC
      LIMIT ${JANELA_DO_FEED.itens}
   `;
+
+  /*
+    **Assinar endereço é ida à rede, e vai em lote.**
+
+    Um feed de 40 itens com quatro rostos cada daria até 200 idas ao depósito
+    se cada avatar fosse assinado onde é usado. `enderecosDeMidia` faz uma
+    chamada só e casa **pelo caminho**, nunca pela posição — a ordem da
+    resposta não é promessa de ninguém, e trocaria a foto de uma pessoa pela
+    de outra.
+  */
+  const caminhos = linhas.flatMap((l) => [
+    l.ultima_avatar,
+    l.capa,
+    ...(l.rostos ?? []).map((r) => r.avatar),
+  ]);
+  const assinados = await enderecosDeMidia(caminhos);
+  const endereco = new Map<string, string | null>();
+  caminhos.forEach((caminho, i) => {
+    if (caminho) endereco.set(caminho, assinados.at(i) ?? null);
+  });
+  const assinar = (caminho: string | null) => (caminho ? (endereco.get(caminho) ?? null) : null);
 
   return linhas.map((l): ItemDoFeedDeDados => {
     if (l.tipo === "evento") {
@@ -832,7 +989,12 @@ export async function feedDoInicio(
         postSlug: l.slug ?? "",
         titulo: l.nome,
         resumo: l.resumo ?? "",
-        autor: { nome: l.autor_nome ?? "", handle: l.autor_handle ?? "" },
+        autor: {
+          nome: l.autor_nome ?? "",
+          handle: l.autor_handle ?? "",
+          avatarUrl: assinar(l.ultima_avatar),
+        },
+        capaUrl: assinar(l.capa),
         origem: "pessoa_seguida",
       };
     }
@@ -844,10 +1006,27 @@ export async function feedDoInicio(
       topicoSlug: l.slug ?? "",
       eventoId: l.evento_id,
       nome: l.nome,
+      abertura: l.abertura ?? "",
+      destaque: l.destaque === true,
       comunidade: { nome: l.comunidade_nome ?? "", slug: l.comunidade_slug ?? "" },
       pessoas: Number(l.pessoas ?? 0),
       contribuicoes: Number(l.contribuicoes ?? 0),
       novas: Number(l.novas ?? 0),
+      ultima:
+        l.ultima_nome && l.ultima_handle
+          ? {
+              texto: l.ultima_texto ?? "",
+              autorNome: l.ultima_nome,
+              autorHandle: l.ultima_handle,
+              autorAvatarUrl: assinar(l.ultima_avatar),
+              tipoDaMidia: l.ultima_midia,
+            }
+          : null,
+      rostos: (l.rostos ?? []).map((r) => ({
+        nome: r.nome,
+        handle: r.handle,
+        avatarUrl: assinar(r.avatar),
+      })),
       origem: l.origem,
     };
   });

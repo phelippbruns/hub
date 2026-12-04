@@ -1152,7 +1152,12 @@ test.describe("nonce nas telas com sessão", () => {
     await preencherNova(page, novoNome("Com Nonce"));
     await page.waitForURL(/\/c\//);
 
-    for (const rota of [page.url(), "/comunidades/minhas", "/comunidades/nova"]) {
+    /*
+      `/inicio` entra aqui desde 3 de dezembro de 2026: o feed trouxe os chips
+      de filtro, que são o primeiro componente de cliente da tela, e o
+      CLAUDE.md pede que toda rota nova entre nesta lista.
+    */
+    for (const rota of [page.url(), "/comunidades/minhas", "/comunidades/nova", "/inicio"]) {
       await page.goto(rota);
 
       const semNonce = await page.evaluate(() =>
