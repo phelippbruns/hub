@@ -66,10 +66,16 @@ export function ListaAgrupada({
 /**
  * Uma linha dentro do bloco.
  *
- * Ela **não tem fundo próprio** — quem tem é o bloco. O `hover` em
- * `lavenderSoft` é o único fundo que ela ganha, e é o que diz "esta linha
- * responde ao clique" num bloco em que nada mais a distingue das vizinhas.
+ * Ela **não tem fundo próprio** — quem tem é o bloco. O `hover` em `realce` é
+ * o único fundo que ela ganha, e é o que diz "esta linha responde ao clique"
+ * num bloco em que nada mais a distingue das vizinhas.
+ *
+ * **É o mesmo `realce` de todo item do Hub**, desde 5 de dezembro de 2026.
+ * Antes ela clareava para `lavenderSoft` enquanto os cartões ganhavam um anel
+ * lavanda, e as Recomendações do Início mostram as duas coisas na mesma
+ * rolagem: cartão com anel em cima, linha com fundo embaixo. O PO viu, e
+ * escolheu o fundo para os dois.
  */
 export function LinhaDoGrupo({ children, className }: { children: ReactNode; className?: string }) {
-  return <li className={cn("hover:bg-lavenderSoft", className)}>{children}</li>;
+  return <li className={cn("hover:bg-realce", className)}>{children}</li>;
 }

@@ -312,12 +312,71 @@ test.describe("com conteúdo", () => {
     ).toBeVisible();
   });
 
+  test("o destaque é a primeira coisa do feed", async ({ page }) => {
+    await entrarNoApp(page, "destnotopo");
+    await cenarioComFeed(page);
+    await page.goto("/inicio");
+
+    /*
+      **Positivo antes de contar.** O feed chega num `<Suspense>`, e medir a
+      posição de um item que ainda não existe mediria o nada.
+    */
+    const destaque = page.locator("article", { hasText: "EM DESTAQUE" });
+    await expect(destaque).toBeVisible();
+
+    /*
+      Ele vai para o topo **mesmo não sendo o item mais recente** — e no
+      cenário ele não é: o feed traz tópicos com movimento de agora. Até 3 de
+      dezembro de 2026 ele ficava na posição cronológica, e a volta é decisão
+      do PO em 5 de dezembro, no `vacilos.md` 28.
+
+      Medido pela posição vertical, e não pela ordem no HTML: é o que a
+      pessoa vê.
+    */
+    const caixaDoDestaque = (await destaque.boundingBox())!;
+    const outros = page.locator("article").filter({ hasNotText: "EM DESTAQUE" });
+    expect(await outros.count(), "o cenário precisa de outros cartões").toBeGreaterThan(0);
+
+    for (const caixa of await outros.evaluateAll((nos) =>
+      nos.map((n) => n.getBoundingClientRect().y),
+    )) {
+      expect(caixaDoDestaque.y, "um cartão comum ficou acima do destaque").toBeLessThan(caixa);
+    }
+  });
+
+  test("o × do destaque mora dentro do cartão, e dispensa sem abrir", async ({ page }) => {
+    await entrarNoApp(page, "xdodestaque");
+    await cenarioComFeed(page);
+    await page.goto("/inicio");
+
+    const destaque = page.locator("article", { hasText: "EM DESTAQUE" });
+    await expect(destaque).toBeVisible();
+
+    /*
+      **Dentro do cartão**, e não ao lado da legenda, que é onde ele ficava
+      até 5 de dezembro de 2026. É isso que obriga o link esticado no
+      `HotTopicCard`: sem `relative` no ×, o clique abre o tópico **em
+      silêncio** — nada quebra, a pessoa só deixa de conseguir dispensar.
+    */
+    await destaque.getByRole("button", { name: /^Dispensar/ }).click();
+
+    await expect(destaque).toHaveCount(0);
+    await expect(page, "o × abriu o tópico em vez de dispensá-lo").toHaveURL(/\/inicio/);
+  });
+
   test("o cartão leva ao tópico", async ({ page }) => {
     await entrarNoApp(page, "levaao");
     await cenarioComFeed(page);
     await page.goto("/inicio");
 
-    await page.getByText("A pergunta que vai virar destaque.").click();
+    /*
+      **Pelo link, e não pelo texto.** Desde 5 de dezembro de 2026 o cartão
+      de destaque tem o × por dentro, e por isso a âncora é esticada
+      (`absolute inset-0`) em vez de envolver o cartão — ela cobre o texto,
+      e clicar no texto reprova com "intercepts pointer events". O nome
+      acessível da âncora é o nome do tópico.
+    */
+    await page.getByRole("link", { name: "assunto do inicio" }).click();
     await esperarTopicoNoPainel(page, "assunto-do-inicio");
   });
 
@@ -681,7 +740,14 @@ test.describe("com conteúdo", () => {
     // Abrir o destaque grava a marca; ele sai e, sem um segundo, não há
     // cartão escuro até o ciclo virar.
     await page.goto("/inicio?t=");
-    await page.getByText("A pergunta que vai virar destaque.").click();
+    /*
+      **Pelo link, e não pelo texto.** Desde 5 de dezembro de 2026 o cartão
+      de destaque tem o × por dentro, e por isso a âncora é esticada
+      (`absolute inset-0`) em vez de envolver o cartão — ela cobre o texto,
+      e clicar no texto reprova com "intercepts pointer events". O nome
+      acessível da âncora é o nome do tópico.
+    */
+    await page.getByRole("link", { name: "assunto do inicio" }).click();
     await esperarTopicoNoPainel(page, "assunto-do-inicio");
 
     await page.goto("/inicio");

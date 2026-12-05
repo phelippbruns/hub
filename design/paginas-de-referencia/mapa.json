@@ -1,6 +1,6 @@
 {
-  "geradoEm": "2026-12-04",
-  "commit": "8867088",
+  "geradoEm": "2026-12-05",
+  "commit": "64155ef",
   "ressalva": "Cada tela lista os componentes **no caminho da rota**, não os visíveis naquele estado: um ramo condicional pode não estar na tela capturada. Para mexer em algo, a lista é suficiente; para afirmar que algo aparece, confira o retrato.",
   "telas": [
     {

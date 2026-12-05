@@ -61,9 +61,7 @@ export function PostRow({
     <div
       className={cn(
         "bg-paper flex items-start gap-3 rounded-sm p-3",
-        aberto
-          ? "ring-fillPrimary ring-2 ring-inset"
-          : "hover:ring-lavender hover:ring-2 hover:ring-inset",
+        aberto ? "ring-fillPrimary ring-2 ring-inset" : "hover:bg-realce",
       )}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-2">

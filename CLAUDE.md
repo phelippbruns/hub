@@ -248,12 +248,35 @@ trouxe post de blog para cá reescreveu os Princípios 1 e 4, e está no
 **Três coisas do feed erram caladas.** A ordem é cronológica e nada mais —
 quem escolhe os três tópicos de uma comunidade seguida é a gente na janela,
 mas quem os posiciona é o tempo, e confundir as duas coisas passa no teste
-errado. O **destaque é fonte da consulta**, não cartão colado no topo: é o que
-faz "na posição cronológica dele" sair de graça, e ele **não** filtra a
-conversa de encontro, ao contrário das outras três fontes de tópico. E o
-**cartão comum não mostra a abertura** do tópico; só o cartão escuro do
-destaque mostra, porque no comum quem ocupa esse lugar é o fragmento da última
-contribuição.
+errado. O **destaque é fonte da consulta**, não cartão colado na consulta: ele
+sai de `feedDoInicio` como item qualquer, na ordem do tempo, e é isso que faz a
+marca de lido (RN42) e os filtros valerem para ele sem nenhuma regra escrita de
+novo — e ele **não** filtra a conversa de encontro, ao contrário das outras
+três fontes de tópico. E o **cartão comum não mostra a abertura** do tópico; só
+o cartão escuro do destaque mostra, porque no comum quem ocupa esse lugar é o
+fragmento da última contribuição.
+
+**Mas na tela o destaque fica no topo**, desde 5 de dezembro de 2026, e quem o
+fixa é `features/inicio/feed.tsx` — nunca a consulta. Era na posição
+cronológica por dois dias, e a volta é decisão do PO, registrada no
+`vacilos.md`: a página da comunidade sempre pôs o Hot Topic acima da lista, e
+as duas telas discordavam. Duas coisas erram caladas aqui: o corte do divisor
+"Mais cedo nesta semana" é contado **sobre a lista sem o destaque**, senão ele
+aparece um item fora de lugar sem nada quebrar; e o × do destaque mora **dentro
+do cartão**, o que obriga o link esticado — `HotTopicCard` só desenha âncora
+própria quando recebe `href`, e sem ele continua sendo a forma que a comunidade
+usa, envolvida pelo `LinkDoTopico`.
+
+**O mouse em cima clareia o fundo, e isso vale para todo item.** Cartão do
+feed, cartão de tópico, linha de post, linha de comunidade, linha de grupo e
+linha de Cabine usam `hover:bg-realce` — e o cartão de destaque, que tem fundo
+próprio, usa `hover:bg-destaqueRealce`. **Controle é outra coisa**: botão, aba,
+pílula e interruptor mantêm o hover deles, porque o item diz "eu abro" e o
+controle diz "eu faço". Até 5 de dezembro de 2026 conviviam dois sinais — anel
+lavanda nos cartões, fundo nas linhas —, e as Recomendações do Início mostravam
+os dois na mesma rolagem. `realce` é token próprio e **não** é `lavenderSoft`:
+aquele é o fundo da pastilha do tipo, e no escuro ele valia #2A2545 contra um
+cartão de post de #2C2844 — 1,03:1, hover que nunca existiu ali.
 
 **Participar e seguir são duas linhas, e sair apaga as duas.** Decisão do PO
 em 4 de dezembro de 2026. `memberships` e `follows` são tabelas diferentes, e

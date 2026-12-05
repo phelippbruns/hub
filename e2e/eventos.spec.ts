@@ -871,7 +871,13 @@ test.describe("contribuir no encontro", () => {
     */
     await expect(page.locator("article", { hasText: "EM DESTAQUE" })).toBeVisible();
 
-    const destaque = page.getByRole("link").filter({ hasText: "Com Ini" }).first();
+    /*
+      **A âncora do destaque é vazia**, desde que o × passou para dentro do
+      cartão (5 de dezembro de 2026): ela é `absolute inset-0`, irmã dos
+      controles, e não envolve mais o conteúdo. Então ela não se acha por
+      `hasText` — acha-se pelo nome acessível, que é o nome da conversa.
+    */
+    const destaque = page.getByRole("link", { name: "Leitura de madrugada" });
     await expect(destaque).toHaveAttribute("href", /[?&]evento=/);
     expect(await destaque.getAttribute("href")).toContain(`evento=${evento}`);
 

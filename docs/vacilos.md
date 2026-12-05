@@ -1320,3 +1320,87 @@ que uma RN mudou ontem.
 **Estado:** 📌 Fixado. O motivo está no comentário do `HotTopicCard`, que já
 carregava a história do rótulo desde 3 de dezembro, e no cabeçalho do modelo
 guardado em `docs/design-system/proposta/telas/inicio-feed-aprovado.html`.
+
+---
+
+## 28. A posição do destaque foi decidida duas vezes em dois dias, e a segunda desfez a primeira
+
+**5 de dezembro de 2026.** Em 3 de dezembro o Início virou feed, e ficou
+decidido que o destaque da janela entra **na posição cronológica**, nunca fixo
+no topo. A decisão foi escrita em três lugares — no `CLAUDE.md`, no comentário
+de `features/inicio/feed.tsx` e no nome de um teste de banco, com "(pedido do
+PO)" ao lado. Dois dias depois, com a tela no ar e conteúdo de verdade dentro
+dela, o PO abriu o Início e pediu o contrário: **o destaque é a primeira coisa
+da tela.**
+
+*Por que a primeira decisão parecia certa:* o Princípio 3 diz que o Início é
+cronológico, e colar um cartão no topo é o primeiro passo de todo feed que
+deixa de ser. O argumento escrito na época — "colado no topo, o feed mentiria
+sobre a ordem, que é a única promessa que ele faz" — é verdadeiro sobre
+**recomendação**, e foi aplicado a uma coisa que não é recomendação.
+
+*Por que ela estava errada:* o destaque não é um item entre outros. Ele é o
+motivo de voltar — o ciclo de 4 horas é a única coisa do Hub que marca hora —,
+e no feed de verdade ele apareceu em terceiro lugar, abaixo de dois tópicos sem
+nenhuma contribuição. A ordem cronológica estava correta e o resultado era o
+contrário do que a RN09 existe para fazer.
+
+*O que ninguém notou nos dois dias:* **a página da comunidade sempre fez
+assim.** O Hot Topic fica acima da lista, não dentro dela, e isso está escrito
+no `CLAUDE.md` desde antes do feed. As duas telas do Hub que mostram o destaque
+discordavam sobre onde ele fica, e a discordância passou por uma revisão
+inteira sem ser vista, porque cada uma foi lida sozinha.
+
+*Como ficou:* o destaque vai para o topo, e **quem o fixa é a tela**
+(`features/inicio/feed.tsx`), não a consulta. `feedDoInicio` continua
+devolvendo-o em ordem cronológica, como item qualquer — é isso que faz a marca
+de lido (RN42), o × e os filtros valerem para ele sem nenhuma regra escrita de
+novo. O teste de banco que afirmava a ordem **continua verde e continua
+certo**: ele afirma a camada de dados, e o comentário dele agora diz isso, para
+ninguém o "corrigir" achando que ficou mentindo.
+
+**Regra:** antes de escrever "nunca" sobre a posição de um elemento, procure a
+outra tela que mostra o mesmo elemento. Duas telas que discordam sobre onde
+uma coisa fica não dão erro, não dão teste vermelho e não dão print feio — elas
+só ensinam coisas diferentes à mesma pessoa, em dias diferentes.
+
+**Estado:** 📌 Fixado, com o porquê no `CLAUDE.md` e no comentário do teste de
+banco.
+
+---
+
+## 29. O Hub tinha dois jeitos de dizer "o mouse está em cima"
+
+**5 de dezembro de 2026.** Cartão ganhava um anel lavanda de 2 px; linha de
+lista clareava o fundo. As duas coisas conviviam desde sempre, e ninguém as
+tinha visto juntas — até o Início ganhar as Recomendações do Hub no fim da
+página, que são linhas de lista logo abaixo dos cartões do feed. Na mesma
+rolagem, o mesmo gesto produz dois sinais diferentes.
+
+*O que a medida mostrou, e que era pior:* o hover das linhas usava
+`lavenderSoft`, que no tema escuro vale `#2A2545`. O cartão de post vale
+`#2C2844`. **1,03:1** — no escuro aquele hover nunca existiu, em lugar nenhum.
+No claro o mesmo token dá 1,23 a 1,29 sobre os cartões, que é o degrau certo, e
+foi por isso que ele passou um mês sem ninguém reclamar: metade das revisões
+acontece no tema em que ele funciona.
+
+*A escolha do PO:* **fundo para tudo**, não anel. Eu avisei que o fundo apaga o
+tingimento que diz o tipo do cartão (tópico, evento, post) enquanto o mouse
+está em cima; ele manteve, e o custo é pequeno porque o tingimento nunca foi o
+sinal — a pastilha com o ícone é, e ela não muda no hover. Isso já estava
+escrito no próprio componente.
+
+*Como ficou:* token próprio, `realce` (`#E4DFFF` / `#3A3456`), medido para dar
+o mesmo degrau nos dois temas: 1,21 sobre o cartão de post no escuro, contra
+1,03 de antes. E `destaqueRealce` para o cartão escuro do ciclo, que tem fundo
+próprio e não podia clarear para a mesma cor. `lavenderSoft` **não** mudou de
+valor: ele é também o fundo da pastilha do tipo e da etiqueta de mídia, e mexer
+nele mudaria as duas.
+
+**Regra:** a regra é **item clareia o fundo, controle mantém o hover dele** — o
+item diz "eu abro", o controle diz "eu faço". E um token que serve a dois
+propósitos é dois tokens esperando divergir: quando o segundo uso aparecer,
+dê-lhe nome próprio antes de precisar mudar o valor.
+
+**Estado:** 📌 Fixado, com a regra no `CLAUDE.md` e os dois tokens publicados
+na tabela de contraste.
