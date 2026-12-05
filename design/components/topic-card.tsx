@@ -53,11 +53,16 @@ export function TopicCard({
 }) {
   return (
     /*
-      Contorno ao passar o mouse, como o protótipo mostra: o cartão inteiro
-      é clicável e nada dizia isso — só o nome parecia link. `ring-inset`
-      para o contorno nascer dentro do cartão, sem empurrar o vizinho.
+      Fundo mais claro ao passar o mouse: o cartão inteiro é clicável e nada
+      dizia isso — só o nome parecia link.
+
+      Era um anel lavanda até 5 de dezembro de 2026, e a troca é do PO: no
+      Hub conviviam dois sinais de "com o mouse em cima", o anel nos cartões
+      e o fundo nas linhas de lista, e as Recomendações do Início mostravam
+      os dois na mesma rolagem. **Item clareia o fundo, controle mantém o
+      hover dele** — é a regra que vale agora, e está no CLAUDE.md.
     */
-    <div className="bg-paper hover:ring-lavender flex flex-col gap-2 rounded-sm p-3 hover:ring-2 hover:ring-inset">
+    <div className="bg-paper hover:bg-realce flex flex-col gap-2 rounded-sm p-3">
       <div className="flex items-start gap-2">
         <span className="text-bodyStrong text-ink min-w-0 flex-1 truncate">
           <TopicStarInline className="text-ink mr-1" />

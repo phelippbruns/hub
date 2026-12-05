@@ -23,6 +23,7 @@
         --surfacePage: #f1eeff;
         --surfaceNeutral: #f3f3f5;
         --surfaceOwn: #f1eeff;
+        --realce: #e4dfff;
         --fillPrimary: #1e1a33;
         --onPrimary: #ffffff;
         --fillGray: #e9e5fa;
@@ -30,6 +31,7 @@
         --onDestaque: #ffffff;
         --onDestaqueMuted: #cfc9ee;
         --destaqueLine: #3a3456;
+        --destaqueRealce: #3b2e61;
         --avatar: #dcd6fa;
         --onAvatar: #1e1a33;
         --lavender: #a69cfb;
@@ -312,7 +314,7 @@
       <header>
         <h1>Hub</h1>
         <p class="intro">
-          O design system do Hub: 41 cores, 12 estilos de texto, 6 espaçamentos, 5 raios e 46
+          O design system do Hub: 43 cores, 12 estilos de texto, 6 espaçamentos, 5 raios e 46
           medidas de controle e de layout. Tudo o que está aqui é o que o app usa — não há valor de
           exemplo.
         </p>
@@ -337,7 +339,7 @@
       <section id="cores">
         <h2>Cores</h2>
         <p class="sub">
-          33 cores, e cada nível da hierarquia tem a sua, fixa em toda a rede: comunidade é
+          35 cores, e cada nível da hierarquia tem a sua, fixa em toda a rede: comunidade é
           <code>lavender</code>, tópico é <code>ink</code>, e a marca do Hub é <code>sun</code>.
           Nenhum hex é escrito à mão no código.
         </p>
@@ -424,6 +426,25 @@
                 Cartão da SUA contribuição. No claro é igual a surfacePage, como sempre foi; no
                 escuro ganha matiz lavanda para se diferenciar de surfaceNeutral, mais o anel de
                 shadow.anelProprio como segundo sinal além da cor.
+              </p>
+            </div>
+          </article>
+          <article class="cor">
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #e4dfff" title="Claro"></div>
+              <div class="amostra" style="background: #3a3456" title="Escuro"></div>
+            </div>
+            <div class="texto">
+              <p class="nome"><span>realce</span><span class="hex">#E4DFFF · #3A3456</span></p>
+              <p class="uso">
+                O fundo que um cartão ou uma linha de lista ganha com o mouse em cima, nas duas
+                telas inteiras. Separado de lavenderSoft porque aquele é também o fundo da pastilha
+                do tipo e da etiqueta de mídia: no escuro ele valia #2A2545 e o cartão de post vale
+                #2C2844, então o hover dava 1,03:1 e simplesmente não existia. Aqui ele dá 1,21:1
+                sobre o cartão de post, 1,33 sobre o de evento e 1,46 sobre paper — o mesmo degrau
+                que o claro sempre teve. ink sobre ele: 13,0:1 e 10,4:1. inkMuted sobre ele: 5,8:1 e
+                4,9:1 — passa nos dois, e o escuro passa por pouco, então texto secundário sobre
+                hover é o limite deste valor.
               </p>
             </div>
           </article>
@@ -522,6 +543,23 @@
           </article>
           <article class="cor">
             <div class="par-de-tema">
+              <div class="amostra" style="background: #3b2e61" title="Claro"></div>
+              <div class="amostra" style="background: #3b3368" title="Escuro"></div>
+            </div>
+            <div class="texto">
+              <p class="nome">
+                <span>destaqueRealce</span><span class="hex">#3B2E61 · #3B3368</span>
+              </p>
+              <p class="uso">
+                O hover do cartão de destaque. Ele não usa realce porque o fundo dele não é a
+                página: é destaque, uma lavanda funda, e clarear para realce seria trocar o cartão
+                de cor em vez de respondê-lo. 1,26:1 sobre destaque no claro e 1,25 no escuro, que é
+                o degrau dos outros cartões. onDestaque sobre ele: 12,0:1 e 10,1:1.
+              </p>
+            </div>
+          </article>
+          <article class="cor">
+            <div class="par-de-tema">
               <div class="amostra" style="background: #dcd6fa" title="Claro"></div>
               <div class="amostra" style="background: #3a3456" title="Escuro"></div>
             </div>
@@ -573,9 +611,11 @@
                 <span>lavenderSoft</span><span class="hex">#E4DFFF · #2A2545</span>
               </p>
               <p class="uso">
-                Hover e espaço reservado de mídia. ink sobre ele dá 13,0:1 nos dois temas. É também
-                o fundo do bloco de carregando, que no escuro não pode ser lavanda a 40% — acenderia
-                a tela.
+                Fundo da pastilha do tipo no feed, da etiqueta de mídia e do espaço reservado de
+                mídia. ink sobre ele dá 13,0:1 nos dois temas. É também o fundo do bloco de
+                carregando, que no escuro não pode ser lavanda a 40% — acenderia a tela. **Não é
+                mais o hover**: desde 5 de dezembro de 2026 quem clareia item com o mouse em cima é
+                realce, porque no escuro este valor ficava a 1,03:1 do cartão de post.
               </p>
             </div>
           </article>
@@ -934,7 +974,7 @@
       <section id="contraste">
         <h2>Contraste</h2>
         <p class="sub">
-          Os 39 pares permitidos, pela fórmula de luminância relativa do WCAG 2. A amostra ao lado é
+          Os 43 pares permitidos, pela fórmula de luminância relativa do WCAG 2. A amostra ao lado é
           o par de verdade: o texto está na cor da frente, sobre a cor de fundo.
           <code>design/contrast.test.ts</code> mede cada um e reprova se o valor publicado divergir.
         </p>
@@ -1323,6 +1363,44 @@
               </td>
               <td class="valor">3,8:1</td>
               <td>sinal-grafico</td>
+            </tr>
+            <tr>
+              <td><code>ink</code> sobre <code>realce</code></td>
+              <td>
+                <span class="par" style="background: var(--realce); color: var(--ink)">Hub</span>
+              </td>
+              <td class="valor">13,0:1</td>
+              <td>Qualquer texto</td>
+            </tr>
+            <tr>
+              <td><code>inkMuted</code> sobre <code>realce</code></td>
+              <td>
+                <span class="par" style="background: var(--realce); color: var(--inkMuted)"
+                  >Hub</span
+                >
+              </td>
+              <td class="valor">5,8:1</td>
+              <td>Qualquer texto</td>
+            </tr>
+            <tr>
+              <td><code>realce</code> sobre <code>paper</code></td>
+              <td>
+                <span class="par" style="background: var(--paper); color: var(--realce)">Hub</span>
+              </td>
+              <td class="valor">1,3:1</td>
+              <td>Superfície sobre superfície, sutil nos dois temas</td>
+            </tr>
+            <tr>
+              <td><code>onDestaque</code> sobre <code>destaqueRealce</code></td>
+              <td>
+                <span
+                  class="par"
+                  style="background: var(--destaqueRealce); color: var(--onDestaque)"
+                  >Hub</span
+                >
+              </td>
+              <td class="valor">12,0:1</td>
+              <td>Qualquer texto</td>
             </tr>
           </tbody>
         </table>
@@ -2017,8 +2095,8 @@
 
       <footer>
         <p>
-          Hub · design system versão 20 · 41 cores, 12 estilos, 6 espaçamentos, 5 raios, 46 medidas,
-          39 pares de contraste.
+          Hub · design system versão 20 · 43 cores, 12 estilos, 6 espaçamentos, 5 raios, 46 medidas,
+          43 pares de contraste.
         </p>
         <p>
           Os componentes não estão aqui: um HTML estático não roda React, e desenhá-los à mão

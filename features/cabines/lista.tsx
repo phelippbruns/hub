@@ -135,7 +135,7 @@ export function ListaDeCabines({
                   type="button"
                   disabled={abrindo}
                   onClick={() => abrir(() => conversarCom(pessoa.id))}
-                  className="hover:bg-paper flex w-full cursor-pointer items-center gap-2 rounded-sm p-2 text-left"
+                  className="hover:bg-realce flex w-full cursor-pointer items-center gap-2 rounded-sm p-2 text-left"
                 >
                   <Foto nome={pessoa.nome} avatarUrl={pessoa.avatarUrl} />
                   <span className="min-w-0 flex-1">
@@ -255,7 +255,7 @@ export function ListaDeCabines({
                     aria-current={aberta ? "true" : undefined}
                     className={cn(
                       "flex items-center gap-2 rounded-sm p-2",
-                      aberta ? "bg-paper" : "hover:bg-paper",
+                      aberta ? "bg-paper" : "hover:bg-realce",
                     )}
                   >
                     <span className="min-w-0 flex-1">

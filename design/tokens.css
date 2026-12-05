@@ -36,6 +36,7 @@
   --c-surfacePage: #f1eeff;
   --c-surfaceNeutral: #f3f3f5;
   --c-surfaceOwn: #f1eeff;
+  --c-realce: #e4dfff;
   --c-fillPrimary: #1e1a33;
   --c-onPrimary: #ffffff;
   --c-fillGray: #e9e5fa;
@@ -43,6 +44,7 @@
   --c-onDestaque: #ffffff;
   --c-onDestaqueMuted: #cfc9ee;
   --c-destaqueLine: #3a3456;
+  --c-destaqueRealce: #3b2e61;
   --c-avatar: #dcd6fa;
   --c-onAvatar: #1e1a33;
   --c-lavender: #a69cfb;
@@ -108,6 +110,7 @@ html.escuro {
   --c-surfacePage: #14111f;
   --c-surfaceNeutral: #221f33;
   --c-surfaceOwn: #332d55;
+  --c-realce: #3a3456;
   --c-fillPrimary: #f3f1ff;
   --c-onPrimary: #1e1a33;
   --c-fillGray: #2a2545;
@@ -115,6 +118,7 @@ html.escuro {
   --c-onDestaque: #f3f1ff;
   --c-onDestaqueMuted: #cfc9ee;
   --c-destaqueLine: #463f70;
+  --c-destaqueRealce: #3b3368;
   --c-avatar: #3a3456;
   --c-onAvatar: #f3f1ff;
   --c-lavender: #a69cfb;
@@ -359,6 +363,7 @@ html.escuro {
   --color-surfacePage: var(--c-surfacePage);
   --color-surfaceNeutral: var(--c-surfaceNeutral);
   --color-surfaceOwn: var(--c-surfaceOwn);
+  --color-realce: var(--c-realce);
   --color-fillPrimary: var(--c-fillPrimary);
   --color-onPrimary: var(--c-onPrimary);
   --color-fillGray: var(--c-fillGray);
@@ -366,6 +371,7 @@ html.escuro {
   --color-onDestaque: var(--c-onDestaque);
   --color-onDestaqueMuted: var(--c-onDestaqueMuted);
   --color-destaqueLine: var(--c-destaqueLine);
+  --color-destaqueRealce: var(--c-destaqueRealce);
   --color-avatar: var(--c-avatar);
   --color-onAvatar: var(--c-onAvatar);
   --color-lavender: var(--c-lavender);

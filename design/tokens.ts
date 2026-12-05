@@ -17,6 +17,8 @@ export const color = {
   surfaceNeutral: "#F3F3F5",
   /** Cartão da SUA contribuição. No claro é igual a surfacePage, como sempre foi; no escuro ganha matiz lavanda para se diferenciar de surfaceNeutral, mais o anel de shadow.anelProprio como segundo sinal além da cor. */
   surfaceOwn: "#F1EEFF",
+  /** O fundo que um cartão ou uma linha de lista ganha com o mouse em cima, nas duas telas inteiras. Separado de lavenderSoft porque aquele é também o fundo da pastilha do tipo e da etiqueta de mídia: no escuro ele valia #2A2545 e o cartão de post vale #2C2844, então o hover dava 1,03:1 e simplesmente não existia. Aqui ele dá 1,21:1 sobre o cartão de post, 1,33 sobre o de evento e 1,46 sobre paper — o mesmo degrau que o claro sempre teve. ink sobre ele: 13,0:1 e 10,4:1. inkMuted sobre ele: 5,8:1 e 4,9:1 — passa nos dois, e o escuro passa por pouco, então texto secundário sobre hover é o limite deste valor. */
+  realce: "#E4DFFF",
   /** Preenchimento de ação: botão primário, aba e filtro selecionados, trilha de interruptor ligado, etapa concluída. No escuro inverte para claro — é o papel que `ink` cumpria e não podia continuar cumprindo. */
   fillPrimary: "#1E1A33",
   /** Texto e ícone sobre fillPrimary. 16,8:1 no claro e 15,1:1 no escuro. */
@@ -31,13 +33,15 @@ export const color = {
   onDestaqueMuted: "#CFC9EE",
   /** Filete dentro do cartão de destaque, separando o rodapé. 1,3:1 contra destaque: é divisor decorativo, nunca borda de controle nem texto. Era inkLine. */
   destaqueLine: "#3A3456",
+  /** O hover do cartão de destaque. Ele não usa realce porque o fundo dele não é a página: é destaque, uma lavanda funda, e clarear para realce seria trocar o cartão de cor em vez de respondê-lo. 1,26:1 sobre destaque no claro e 1,25 no escuro, que é o degrau dos outros cartões. onDestaque sobre ele: 12,0:1 e 10,1:1. */
+  destaqueRealce: "#3B2E61",
   /** Fundo do avatar de iniciais, quando a pessoa não tem foto. Separado de fillPrimary porque o avatar recua e o botão avança — e isso o leva para lados opostos nos dois temas: no claro ele é uma lavanda pálida com as iniciais escuras, no escuro um roxo fundo com as iniciais claras. Com a cor do botão primário, uma lista de cinquenta membros viraria uma parede de discos pretos. */
   avatar: "#DCD6FA",
   /** Iniciais sobre avatar. 12,0:1 no claro e 10,4:1 no escuro. Dentro do cartão de destaque o avatar vira sun com onAccent, senão as iniciais somem no cartão escuro. */
   onAvatar: "#1E1A33",
   /** Igual nos dois temas. Chip selecionado, botão de ícone, marca de comunidade, miniatura. Texto sobre ela é sempre onAccent. Contra surfacePage dá 2,1:1 no claro, então estado selecionado precisa de um segundo sinal além da cor (o ✓ do chip). */
   lavender: "#A69CFB",
-  /** Hover e espaço reservado de mídia. ink sobre ele dá 13,0:1 nos dois temas. É também o fundo do bloco de carregando, que no escuro não pode ser lavanda a 40% — acenderia a tela. */
+  /** Fundo da pastilha do tipo no feed, da etiqueta de mídia e do espaço reservado de mídia. ink sobre ele dá 13,0:1 nos dois temas. É também o fundo do bloco de carregando, que no escuro não pode ser lavanda a 40% — acenderia a tela. **Não é mais o hover**: desde 5 de dezembro de 2026 quem clareia item com o mouse em cima é realce, porque no escuro este valor ficava a 1,03:1 do cartão de post. */
   lavenderSoft: "#E4DFFF",
   /** Ícone lavanda sobre lavenderSoft: a pastilha do tipo no feed e o ícone dos filtros. 3,8:1 no claro e 6,0:1 no escuro, acima dos 3:1 que a WCAG 1.4.11 pede para ícone que carrega sentido. */
   lavenderStrong: "#6C5CE0",
@@ -127,6 +131,8 @@ export const colorUsage: Record<string, string> = {
     "Cartão da contribuição de OUTRA pessoa. 1,1:1 contra paper nos dois temas, de propósito: é separação sutil, e só funciona sobre paper — a tela do tópico é branca por isso.",
   surfaceOwn:
     "Cartão da SUA contribuição. No claro é igual a surfacePage, como sempre foi; no escuro ganha matiz lavanda para se diferenciar de surfaceNeutral, mais o anel de shadow.anelProprio como segundo sinal além da cor.",
+  realce:
+    "O fundo que um cartão ou uma linha de lista ganha com o mouse em cima, nas duas telas inteiras. Separado de lavenderSoft porque aquele é também o fundo da pastilha do tipo e da etiqueta de mídia: no escuro ele valia #2A2545 e o cartão de post vale #2C2844, então o hover dava 1,03:1 e simplesmente não existia. Aqui ele dá 1,21:1 sobre o cartão de post, 1,33 sobre o de evento e 1,46 sobre paper — o mesmo degrau que o claro sempre teve. ink sobre ele: 13,0:1 e 10,4:1. inkMuted sobre ele: 5,8:1 e 4,9:1 — passa nos dois, e o escuro passa por pouco, então texto secundário sobre hover é o limite deste valor.",
   fillPrimary:
     "Preenchimento de ação: botão primário, aba e filtro selecionados, trilha de interruptor ligado, etapa concluída. No escuro inverte para claro — é o papel que `ink` cumpria e não podia continuar cumprindo.",
   onPrimary: "Texto e ícone sobre fillPrimary. 16,8:1 no claro e 15,1:1 no escuro.",
@@ -139,6 +145,8 @@ export const colorUsage: Record<string, string> = {
     'Texto secundário sobre destaque: "abriu este tópico" e a contagem. 9,5:1 no claro e 8,9:1 no escuro. Era inkMutedOnDark, cujo nome dizia o meio e não o papel.',
   destaqueLine:
     "Filete dentro do cartão de destaque, separando o rodapé. 1,3:1 contra destaque: é divisor decorativo, nunca borda de controle nem texto. Era inkLine.",
+  destaqueRealce:
+    "O hover do cartão de destaque. Ele não usa realce porque o fundo dele não é a página: é destaque, uma lavanda funda, e clarear para realce seria trocar o cartão de cor em vez de respondê-lo. 1,26:1 sobre destaque no claro e 1,25 no escuro, que é o degrau dos outros cartões. onDestaque sobre ele: 12,0:1 e 10,1:1.",
   avatar:
     "Fundo do avatar de iniciais, quando a pessoa não tem foto. Separado de fillPrimary porque o avatar recua e o botão avança — e isso o leva para lados opostos nos dois temas: no claro ele é uma lavanda pálida com as iniciais escuras, no escuro um roxo fundo com as iniciais claras. Com a cor do botão primário, uma lista de cinquenta membros viraria uma parede de discos pretos.",
   onAvatar:
@@ -146,7 +154,7 @@ export const colorUsage: Record<string, string> = {
   lavender:
     "Igual nos dois temas. Chip selecionado, botão de ícone, marca de comunidade, miniatura. Texto sobre ela é sempre onAccent. Contra surfacePage dá 2,1:1 no claro, então estado selecionado precisa de um segundo sinal além da cor (o ✓ do chip).",
   lavenderSoft:
-    "Hover e espaço reservado de mídia. ink sobre ele dá 13,0:1 nos dois temas. É também o fundo do bloco de carregando, que no escuro não pode ser lavanda a 40% — acenderia a tela.",
+    "Fundo da pastilha do tipo no feed, da etiqueta de mídia e do espaço reservado de mídia. ink sobre ele dá 13,0:1 nos dois temas. É também o fundo do bloco de carregando, que no escuro não pode ser lavanda a 40% — acenderia a tela. **Não é mais o hover**: desde 5 de dezembro de 2026 quem clareia item com o mouse em cima é realce, porque no escuro este valor ficava a 1,03:1 do cartão de post.",
   lavenderStrong:
     "Ícone lavanda sobre lavenderSoft: a pastilha do tipo no feed e o ícone dos filtros. 3,8:1 no claro e 6,0:1 no escuro, acima dos 3:1 que a WCAG 1.4.11 pede para ícone que carrega sentido.",
   sun: "Igual nos dois temas. Destaque do ciclo: selo Em destaque, botão Responder dentro do cartão de destaque, avatar dentro do destaque, aviso pendente. Um por tela. Texto sobre ela é onAccent.",
@@ -188,14 +196,14 @@ export const colorUsage: Record<string, string> = {
 };
 
 /**
- * As mesmas 41 cores no tema escuro — decidido.
+ * As mesmas 43 cores no tema escuro — decidido.
  *
  * Mapa vazio enquanto ninguém preencheu o campo `dark` no JSON, e por isso
  * o tipo é `Record`, não um objeto literal: o teste de contraste olha o
  * tamanho para saber se tem o que medir, em vez de o `typecheck` quebrar no
  * dia em que alguém decidir.
  *
- * O gerador só aceita 0 ou 41 — tema pela metade deixa a cor
+ * O gerador só aceita 0 ou 43 — tema pela metade deixa a cor
  * esquecida com o valor claro, e vira texto claro sobre fundo claro num canto
  * que ninguém abre.
  */
@@ -206,6 +214,7 @@ export const colorDark: Record<string, string> = {
   surfacePage: "#14111F",
   surfaceNeutral: "#221F33",
   surfaceOwn: "#332D55",
+  realce: "#3A3456",
   fillPrimary: "#F3F1FF",
   onPrimary: "#1E1A33",
   fillGray: "#2A2545",
@@ -213,6 +222,7 @@ export const colorDark: Record<string, string> = {
   onDestaque: "#F3F1FF",
   onDestaqueMuted: "#CFC9EE",
   destaqueLine: "#463F70",
+  destaqueRealce: "#3B3368",
   avatar: "#3A3456",
   onAvatar: "#F3F1FF",
   lavender: "#A69CFB",
@@ -543,4 +553,8 @@ export const contrastPairs = [
     expected: 3.8,
     usage: "sinal-grafico",
   },
+  { foreground: "ink", background: "realce", expected: 13, usage: "qualquer-texto" },
+  { foreground: "inkMuted", background: "realce", expected: 5.8, usage: "qualquer-texto" },
+  { foreground: "realce", background: "paper", expected: 1.3, usage: "superficie-sutil" },
+  { foreground: "onDestaque", background: "destaqueRealce", expected: 12, usage: "qualquer-texto" },
 ] as const;

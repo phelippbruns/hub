@@ -1072,11 +1072,24 @@ export function DesignGallery() {
               answers={31}
               comunidade="Vinil"
               icone={<StarIcon preenchida decorative className="size-[1em]" />}
+              href="#"
+              aoDispensar={
+                <button
+                  type="button"
+                  aria-label="Dispensar"
+                  className="text-onDestaqueMuted hover:text-onDestaque size-iconSm grid cursor-pointer place-items-center"
+                >
+                  <CloseIcon decorative className="size-iconSm" />
+                </button>
+              }
             />
             <p className="text-caption text-inkMuted">
               O rótulo é sempre &quot;EM DESTAQUE&quot;: o ciclo troca seis vezes por dia, e nenhuma
               delas é &quot;o dia&quot;. O nome da comunidade entra só no Início, onde o cartão vem
-              de uma comunidade qualquer entre as suas.
+              de uma comunidade qualquer entre as suas — e é lá também que ele leva o × de
+              dispensar. Com <code>href</code>, o cartão desenha a âncora esticada por dentro e o ×
+              é irmão dela; sem <code>href</code>, quem o envolve é o link de fora, que é como a
+              página da comunidade o usa.
             </p>
           </div>
         </Card>

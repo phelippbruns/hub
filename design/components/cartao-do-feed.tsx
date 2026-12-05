@@ -196,7 +196,7 @@ export function CartaoDoFeed(item: ItemDoFeed) {
 
   return (
     <article
-      className={`${FUNDO[item.tipo]} hover:ring-lavender relative flex flex-col gap-2 rounded-md p-3 hover:ring-2 hover:ring-inset`}
+      className={`${FUNDO[item.tipo]} hover:bg-realce relative flex flex-col gap-2 rounded-md p-3`}
     >
       {/*
         O link esticado vem **primeiro no HTML** e cobre o cartão inteiro.

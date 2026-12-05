@@ -788,14 +788,56 @@ describe("o cartão de destaque", () => {
   });
 
   /**
-   * **A barreira do clique.** O cartão não pode ter link nem botão próprio:
-   * quem o envolve é o `LinkDoTopico`, e âncora dentro de âncora é HTML
-   * inválido — foi assim que ele passou meses abrindo só pelo canto.
+   * **A barreira do clique, sem `href`.** Assim o cartão não pode ter link
+   * nem botão próprio: quem o envolve é o `LinkDoTopico`, e âncora dentro de
+   * âncora é HTML inválido — foi assim que ele passou meses abrindo só pelo
+   * canto. É a forma que a página da comunidade usa.
    */
-  it("o cartão não traz link nem botão por dentro", () => {
+  it("sem href, o cartão não traz link nem botão por dentro", () => {
     const html = renderToStaticMarkup(comUltima);
 
     expect(html, "quem abre o tópico é o link em volta").not.toContain("<a ");
     expect(html).not.toContain("Contribuir");
+  });
+
+  /**
+   * **Com `href`, ele vira link esticado** — a forma que o Início usa desde
+   * 5 de dezembro de 2026, quando o × passou para dentro do cartão.
+   *
+   * O teste de profundidade de `<a>` não pega o erro aqui: um botão dentro
+   * de uma âncora não é âncora aninhada. O que prova é a **âncora estar
+   * vazia** e o × levar `relative` — sem ele o clique no × abre o tópico em
+   * silêncio.
+   */
+  describe("com href, o link esticado", () => {
+    const html = renderToStaticMarkup(
+      <HotTopicCard
+        href="/c/musica?t=primeira-festa"
+        aoDispensar={<button type="button">x</button>}
+        topic="Primeira festa"
+        opening="Como foi?"
+        people={2}
+        answers={5}
+      />,
+    );
+
+    it("a âncora é vazia: nada clicável mora dentro dela", () => {
+      expect(/<a [^>]*><\/a>/.test(html), "a âncora do cartão tem conteúdo dentro").toBe(true);
+    });
+
+    it("o botão de dispensar existe, e fora da âncora", () => {
+      expect(html).toContain("<button");
+      expect(/<a [^>]*>[\s\S]*?<button[\s\S]*?<\/a>/.test(html)).toBe(false);
+    });
+
+    it("o controle leva relative, senão o link esticado pinta por cima", () => {
+      const abreOBotao = html.indexOf("<button");
+      const embrulho = html.slice(html.lastIndexOf("<span ", abreOBotao), abreOBotao);
+      const classes = /class="([^"]*)"/.exec(embrulho)?.[1]?.split(" ") ?? [];
+
+      expect(classes, "o botão de dispensar não está num elemento `relative`").toContain(
+        "relative",
+      );
+    });
   });
 });

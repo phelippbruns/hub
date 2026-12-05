@@ -1,5 +1,7 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Avatar } from "./avatar";
+import { cn } from "../cn";
 
 /**
  * Cartão do destaque: o tópico em destaque na comunidade (RN09).
@@ -31,6 +33,21 @@ import { Avatar } from "./avatar";
  * Contadores: pessoas e contribuições. Nunca a estrela (RN15): ela é de
  * uma contribuição, e o destaque do ciclo é do tópico. Nunca contador por
  * contribuição.
+ *
+ * ## Dois jeitos de ficar clicável, e o motivo de serem dois
+ *
+ * **Sem `href`**, o cartão não tem âncora nenhuma por dentro: quem o envolve
+ * é o `LinkDoTopico` da comunidade, que é componente de cliente e monta o
+ * endereço a partir dos parâmetros de busca de agora — o cartão não teria
+ * como montá-lo. É o caso da página da comunidade, e é o de sempre.
+ *
+ * **Com `href`**, ele desenha a âncora esticada por dentro, `absolute
+ * inset-0` e **irmã** dos controles, como o `CartaoDoFeed`. É o que permite
+ * o × de dispensar morar dentro dele, no Início: âncora envolvendo um
+ * `<button>` é HTML inválido, e o navegador desfaz do jeito dele.
+ *
+ * O × leva `relative`, e sem isso o clique nele **abre o tópico em
+ * silêncio** — nada quebra, a pessoa só deixa de conseguir dispensar.
  */
 export function HotTopicCard({
   topic,
@@ -43,6 +60,8 @@ export function HotTopicCard({
   rostos = [],
   action,
   icone,
+  href,
+  aoDispensar,
 }: {
   topic: string;
   opening: string;
@@ -86,9 +105,31 @@ export function HotTopicCard({
    * e ali o rótulo já é a única coisa em `sun` na tela.
    */
   icone?: ReactNode;
+  /**
+   * O endereço do tópico. Vira a **âncora esticada** por dentro do cartão.
+   *
+   * Só quem precisa de um controle aqui dentro passa: hoje o Início, por
+   * causa do ×. A comunidade continua envolvendo o cartão por fora.
+   */
+  href?: string;
+  /**
+   * O × que dispensa o item sem abri-lo (RN42), no canto do rótulo.
+   *
+   * Quem compõe passa o botão pronto, porque dispensar é Server Action e o
+   * design system não fala com a camada de dados.
+   */
+  aoDispensar?: ReactNode;
 }) {
   return (
-    <article className="hub-destaque bg-destaque text-onDestaque flex flex-col gap-2 rounded-md p-3">
+    <article className="hub-destaque bg-destaque text-onDestaque hover:bg-destaqueRealce relative flex flex-col gap-2 rounded-md p-3">
+      {/*
+        A âncora esticada vem **primeiro no HTML** e cobre o cartão inteiro.
+        Quem precisa continuar clicável — hoje só o × — ganha `relative` e
+        pinta por cima dela.
+      */}
+      {href ? (
+        <Link href={href} className="absolute inset-0 rounded-md" aria-label={topic} />
+      ) : null}
       {/*
         O rótulo em sun, dentro do cartão: é ele que diz o que este cartão é,
         agora que não há título de seção acima.
@@ -101,15 +142,25 @@ export function HotTopicCard({
 
         Na página da comunidade ele não vem: você já está nela.
       */}
-      <p className="text-label text-sun">
-        {icone ? (
-          <span aria-hidden="true" className="mr-1 inline-flex align-[-0.15em]">
-            {icone}
-          </span>
-        ) : null}
-        EM DESTAQUE
-        {comunidade ? <span className="text-onDestaqueMuted"> · {comunidade}</span> : null}
-      </p>
+      {/*
+        **A linha do rótulo só vira linha quando há ×.** Sem ele o rótulo é o
+        `<p>` de sempre, e a página da comunidade sai byte a byte igual — um
+        embrulho a mais ali não mudaria nada na tela, mas mudaria o snapshot
+        da tela mais usada do Hub por uma razão que não é dela.
+
+        Com o ×, ele encosta na quina por margem negativa e **continua no
+        fluxo**. Em `absolute` sairia do fluxo e passaria por cima do nome da
+        comunidade, que é o texto mais longo da linha — é o mesmo desenho do
+        `CartaoDoFeed`, e o motivo está escrito lá também.
+      */}
+      {aoDispensar ? (
+        <div className="flex items-start gap-2">
+          <Rotulo icone={icone} comunidade={comunidade} className="min-w-0 flex-1" />
+          <span className="relative -mt-1 -mr-1 grid">{aoDispensar}</span>
+        </div>
+      ) : (
+        <Rotulo icone={icone} comunidade={comunidade} />
+      )}
 
       <h3 className="text-question wrap-anywhere">{topic}</h3>
       <p className="text-body wrap-anywhere">{opening}</p>
@@ -197,5 +248,35 @@ export function HotTopicCard({
         {action ? <span className="flex shrink-0 items-center gap-2">{action}</span> : null}
       </div>
     </article>
+  );
+}
+
+/**
+ * O rótulo "EM DESTAQUE", com o ícone opcional e o nome da comunidade.
+ *
+ * Extraído porque ele é desenhado em dois lugares — solto, e dentro da linha
+ * que carrega o ×. Duas cópias do mesmo rótulo divergiriam na primeira
+ * correção feita só de um lado, e a diferença apareceria em uma das duas
+ * telas, que é o jeito mais caro de descobrir.
+ */
+function Rotulo({
+  icone,
+  comunidade,
+  className,
+}: {
+  icone?: ReactNode;
+  comunidade?: string;
+  className?: string;
+}) {
+  return (
+    <p className={cn("text-label text-sun", className)}>
+      {icone ? (
+        <span aria-hidden="true" className="mr-1 inline-flex align-[-0.15em]">
+          {icone}
+        </span>
+      ) : null}
+      EM DESTAQUE
+      {comunidade ? <span className="text-onDestaqueMuted"> · {comunidade}</span> : null}
+    </p>
   );
 }

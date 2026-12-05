@@ -800,7 +800,7 @@ describe("o feed do Início", () => {
     expect(item?.tipo === "topico" && item.rostos).toEqual([]);
   });
 
-  it("o destaque da janela entra no feed, marcado, na posição cronológica dele", async () => {
+  it("o destaque da janela entra no feed, marcado, e a consulta o devolve em ordem", async () => {
     const { eu, outra } = await euEOutra();
     const c = await comunidade("Música", eu);
     await joinCommunity(viewerFor(outra.id), c.id);
@@ -821,9 +821,15 @@ describe("o feed do Início", () => {
     expect(marcados[0]?.id).toBe(vencedor.id);
 
     /*
-     * **Na posição cronológica, não fixo no topo** (pedido do PO). O item
-     * mais recente vem acima do destaque — colado no topo, o feed mentiria
-     * sobre a ordem, que é a única promessa que ele faz.
+     * **A consulta devolve em ordem cronológica, e só isso** — o destaque
+     * é um item como os outros aqui dentro, e é isso que faz a marca de
+     * lido (RN42) e os filtros valerem para ele sem regra nova.
+     *
+     * Quem o puxa para o topo da tela é `features/inicio/feed.tsx`, desde
+     * 5 de dezembro de 2026. Até 3 de dezembro esta ordem **era** a da
+     * tela, e a reversão está no `vacilos.md`: não mude este teste
+     * achando que ele ficou errado — ele afirma a camada de dados, não o
+     * que a pessoa vê.
      */
     expect(feed[0]?.id).toBe(recente.id);
     expect(feed[1]?.id).toBe(vencedor.id);

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { CartaoDoFeed, HotTopicCard } from "@/design/components";
 import { StarIcon } from "@/design/icons";
 import { BotaoDeDispensar } from "./dispensar";
@@ -91,53 +90,65 @@ function enderecoDoItem(item: ItemDoFeedDeDados): string {
  *
  * É o `HotTopicCard`, o mesmo da comunidade, e não um cartão de feed com
  * outra cor: o cartão escuro é o que o Hub já usa para dizer "este é o do
- * ciclo", e quem lê a comunidade reconhece a forma. Ele entra **na posição
- * cronológica**, nunca fixo no topo — é a fonte do feed que decide a posição,
- * não a tela.
+ * ciclo", e quem lê a comunidade reconhece a forma.
  *
- * O cartão recebe agora o **fragmento da última contribuição**, que o Início
- * nunca passou: a prop existe no componente desde o protótipo v6 e ficava
- * nula aqui. É o que diz **o que** está sendo falado, e não só que há
- * movimento.
+ * **Ele fica no topo do feed**, por decisão do PO em 5 de dezembro de 2026 —
+ * e isso reverte a decisão de 3 de dezembro, que o queria na posição
+ * cronológica. O motivo da volta está no `vacilos.md`; a consequência boa é
+ * que a página da comunidade sempre fez assim, com o Hot Topic acima da
+ * lista, e agora as duas telas concordam.
+ *
+ * **Quem o fixa é esta tela, não a consulta.** `feedDoInicio` continua
+ * devolvendo o destaque na ordem cronológica, como um item qualquer, e é
+ * isso que faz a marca de lido (RN42) e os filtros valerem para ele sem
+ * nenhuma regra escrita de novo.
+ *
+ * O cartão recebe o **fragmento da última contribuição**: é o que diz **o
+ * que** está sendo falado, e não só que há movimento.
  */
 function CartaoDeDestaque({ item }: { item: Extract<ItemDoFeedDeDados, { tipo: "topico" }> }) {
   /*
-    **O destaque continua envolvido num `<Link>`**, e não com link esticado.
-    O `HotTopicCard` tem teste proibindo `<a>` e `<button>` dentro dele, e com
-    razão — ele é desenhado para ser o cartão inteiro clicável. O × fica
-    **fora** do cartão, logo abaixo, junto da linha explicativa.
+    **O × mora dentro do cartão**, no canto do rótulo, como nos outros três
+    tipos — pedido do PO em 5 de dezembro de 2026. Ele ficava fora, ao lado
+    da linha explicativa, e era o único cartão do Início em que dispensar
+    não estava onde a mão procura.
+
+    Isso é o que obriga o link esticado: com um `<button>` aqui dentro, um
+    `<Link>` em volta do cartão seria âncora com botão, que o navegador
+    desfaz do jeito dele. Quem desenha a âncora agora é o próprio
+    `HotTopicCard`, e ela é irmã do ×.
   */
   return (
-    <Link href={enderecoDoItem(item)} className="block">
-      <HotTopicCard
-        topic={item.nome}
-        comunidade={item.comunidade.nome}
-        opening={item.abertura}
-        people={item.pessoas}
-        answers={item.contribuicoes}
-        ultima={
-          item.ultima
-            ? {
-                texto: item.ultima.texto,
-                autorNome: item.ultima.autorNome,
-                autorHandle: item.ultima.autorHandle,
-                quando: haQuantoTempo(item.ocorridoEm),
-              }
-            : null
-        }
-        rostos={item.rostos.map((r) => ({ nome: r.nome, avatarUrl: r.avatarUrl }))}
-        // A estrela cheia antes do rótulo. Só aqui: no feed o cartão escuro
-        // disputa o olho com os cartões comuns, e na página da comunidade ele
-        // está sozinho no topo.
-        icone={<StarIcon preenchida decorative className="size-[1em]" />}
-      />
-    </Link>
+    <HotTopicCard
+      href={enderecoDoItem(item)}
+      aoDispensar={dispensador(item, "destaque")}
+      topic={item.nome}
+      comunidade={item.comunidade.nome}
+      opening={item.abertura}
+      people={item.pessoas}
+      answers={item.contribuicoes}
+      ultima={
+        item.ultima
+          ? {
+              texto: item.ultima.texto,
+              autorNome: item.ultima.autorNome,
+              autorHandle: item.ultima.autorHandle,
+              quando: haQuantoTempo(item.ocorridoEm),
+            }
+          : null
+      }
+      rostos={item.rostos.map((r) => ({ nome: r.nome, avatarUrl: r.avatarUrl }))}
+      // A estrela cheia antes do rótulo. Só aqui: no feed o cartão escuro
+      // disputa o olho com os cartões comuns, e na página da comunidade ele
+      // está sozinho no topo.
+      icone={<StarIcon preenchida decorative className="size-[1em]" />}
+    />
   );
 }
 
-function dispensador(item: ItemDoFeedDeDados) {
+function dispensador(item: ItemDoFeedDeDados, tom?: "padrao" | "destaque") {
   const oQue = item.tipo === "post" ? item.titulo : item.tipo === "evento" ? item.nome : item.nome;
-  return <BotaoDeDispensar tipo={item.tipo} objetoId={item.id} oQue={oQue} />;
+  return <BotaoDeDispensar tipo={item.tipo} objetoId={item.id} oQue={oQue} tom={tom} />;
 }
 
 function Cartao({ item }: { item: ItemDoFeedDeDados }) {
@@ -211,20 +222,74 @@ function Cartao({ item }: { item: ItemDoFeedDeDados }) {
   );
 }
 
+/** O destaque, quando existe — é ele que vai para o topo. */
+function ehDestaque(item: ItemDoFeedDeDados) {
+  return item.tipo === "topico" && item.destaque;
+}
+
+/**
+ * Um item do feed: o cartão e, no destaque, a linha que o explica.
+ *
+ * Existe porque o destaque passou a ser desenhado **fora do laço**, no topo,
+ * e a linha explicativa tem de ir com ele. Duas cópias do par cartão+linha
+ * divergiriam na primeira correção feita só de um lado.
+ */
+function ItemDoFeed({ item }: { item: ItemDoFeedDeDados }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <Cartao item={item} />
+      {ehDestaque(item) ? (
+        /*
+          A linha explicativa, **fora do cartão**: ela explica o cartão, e
+          dentro dele viraria parte da área clicável — quem tocasse na
+          explicação abriria o tópico.
+
+          **Sem o × desde 5 de dezembro de 2026**, porque ele passou para
+          dentro do cartão, no canto, como nos outros três tipos. A frase
+          ficou, e é ela que diz de onde o cartão veio e por quanto tempo
+          ele fica — sem ela, um cartão escuro no topo não se explica.
+
+          O texto diz "pessoas", não "contribuições". O pedido dizia
+          contribuições em dois lugares e a proteção dizia pessoas
+          diferentes; a RN09 decide, e ela conta pessoas de propósito,
+          para uma pessoa só não inflar o destaque respondendo muitas
+          vezes. E diz "4 horas" porque é o que o ciclo virou.
+        */
+        <p className="text-caption text-inkMuted px-1">
+          O tópico com mais pessoas contribuindo nas suas comunidades nas últimas 4 horas.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function Feed({ itens, vistoEm }: { itens: ItemDoFeedDeDados[]; vistoEm: Date | null }) {
+  /*
+   * **O destaque sai da fila e vai para o topo**, e o resto segue
+   * cronológico. Separar aqui, e não na consulta, é o que mantém o item
+   * sendo um item: a marca de lido, o filtro e o × continuam os mesmos.
+   */
+  const destaque = itens.find(ehDestaque);
+  const demais = itens.filter((i) => !ehDestaque(i));
+
   /*
    * O divisor separa o que chegou **desde a última visita**. Como o feed vem
    * em ordem decrescente, basta achar o primeiro item mais antigo que a
    * visita — dali para baixo é "mais cedo nesta semana".
    *
+   * **Contado sobre `demais`, nunca sobre `itens`.** Com o destaque fora da
+   * lista, um índice calculado sobre a lista inteira erraria o divisor em um
+   * item — e erraria calado, porque o divisor continuaria aparecendo.
+   *
    * Sem visita (primeiro acesso) não há divisor: tudo é novo, e um divisor no
    * topo ou no fim não separa nada.
    */
-  const corte = vistoEm ? itens.findIndex((i) => i.ocorridoEm <= vistoEm) : -1;
+  const corte = vistoEm ? demais.findIndex((i) => i.ocorridoEm <= vistoEm) : -1;
 
   return (
     <>
-      {itens.map((item, i) => (
+      {destaque ? <ItemDoFeed item={destaque} /> : null}
+      {demais.map((item, i) => (
         <div key={`${item.tipo}-${item.id}`} className="flex flex-col gap-2">
           {i === corte && i > 0 ? (
             <p className="text-caption text-inkMuted flex items-center gap-2 py-1">
@@ -233,26 +298,7 @@ export function Feed({ itens, vistoEm }: { itens: ItemDoFeedDeDados[]; vistoEm: 
               <span aria-hidden="true" className="bg-line h-px flex-1" />
             </p>
           ) : null}
-          <Cartao item={item} />
-          {item.tipo === "topico" && item.destaque ? (
-            /*
-              A linha explicativa, **fora do link**: ela explica o cartão, e
-              dentro dele viraria parte da área clicável — quem tocasse na
-              explicação abriria o tópico.
-
-              O texto diz "pessoas", não "contribuições". O pedido dizia
-              contribuições em dois lugares e a proteção dizia pessoas
-              diferentes; a RN09 decide, e ela conta pessoas de propósito,
-              para uma pessoa só não inflar o destaque respondendo muitas
-              vezes. E diz "4 horas" porque é o que o ciclo virou.
-            */
-            <p className="text-caption text-inkMuted flex items-center gap-2 px-1">
-              <span className="min-w-0 flex-1">
-                O tópico com mais pessoas contribuindo nas suas comunidades nas últimas 4 horas.
-              </span>
-              {dispensador(item)}
-            </p>
-          ) : null}
+          <ItemDoFeed item={item} />
         </div>
       ))}
     </>

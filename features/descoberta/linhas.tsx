@@ -77,11 +77,11 @@ export function LinhaComunidade({
     <div
       className={
         emGrupo
-          ? // O `hover` do grupo é fundo, não anel: anel dentro de um bloco
-            // com filetes desenha uma caixa em volta de uma linha que não é
-            // caixa. Quem o pinta é a `LinhaDoGrupo` em volta.
+          ? // Dentro do grupo quem pinta o `hover` é a `LinhaDoGrupo` em
+            // volta, e não esta linha: o fundo tem de cobrir a largura do
+            // bloco, não a do conteúdo.
             "flex items-center gap-3 p-3"
-          : "bg-paper hover:ring-lavender flex items-center gap-3 rounded-sm p-3 hover:ring-2 hover:ring-inset"
+          : "bg-paper hover:bg-realce flex items-center gap-3 rounded-sm p-3"
       }
     >
       <Link
