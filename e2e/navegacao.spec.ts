@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { cadastroConcluido, concluirOnboarding } from "./apoio-tela";
+import { size } from "../design/tokens";
 
 /**
  * Navegação e layout (F05).
@@ -223,9 +224,9 @@ test.describe("a barra recolhe e expande", () => {
     return Math.round(caixa!.x + caixa!.width / 2);
   }
 
-  test("68 px recolhida, 232 px com o mouse em cima", async ({ page }) => {
+  test("60 px recolhida, 232 px com o mouse em cima", async ({ page }) => {
     await entrarNoApp(page, "largura");
-    expect(await largura(page)).toBe(68);
+    expect(await largura(page)).toBe(60);
 
     await page.getByRole("navigation", { name: "Navegação principal" }).hover();
     await expect.poll(() => largura(page)).toBe(232);
@@ -246,7 +247,7 @@ test.describe("a barra recolhe e expande", () => {
 
   test("o teclado abre a barra, sem mouse nenhum", async ({ page }) => {
     await entrarNoApp(page, "teclado");
-    expect(await largura(page)).toBe(68);
+    expect(await largura(page)).toBe(60);
 
     // Quem navega por Tab não tem hover: sem isto, a barra ficaria com os
     // rótulos escondidos justamente para quem mais precisa deles.
@@ -258,9 +259,11 @@ test.describe("a barra recolhe e expande", () => {
     await entrarNoApp(page, "eixo");
 
     const recolhida = await eixoDoIcone(page, "Início");
-    // 8 px de respiro mais metade do `navItemBox` de 52: é o eixo que a
-    // referência pede, e o mesmo com a barra aberta.
-    expect(recolhida).toBe(34);
+    // 8 px de respiro mais metade do `navItemBox` de 44: é o eixo que a
+    // referência pede, e o mesmo com a barra aberta. Ele acompanha cada
+    // aperto da barra — 42 com ela a 84, 34 a 68, 30 a 60 — e é a metade
+    // exata dela que importa, não o número.
+    expect(recolhida).toBe(30);
 
     await page.getByRole("navigation", { name: "Navegação principal" }).hover();
     await expect.poll(() => largura(page)).toBe(232);
@@ -315,10 +318,10 @@ test.describe("a barra fecha sozinha", () => {
     // Tira o ponteiro de cima e confere: sem o `focus-visible`, o foco que
     // ficou no link a manteria aberta.
     await page.mouse.move(900, 400);
-    await expect.poll(async () => Math.round((await barra.boundingBox())!.width)).toBe(68);
+    await expect.poll(async () => Math.round((await barra.boundingBox())!.width)).toBe(60);
   });
 
-  test("os dois botões do rodapé têm ícones do mesmo tamanho", async ({ page }) => {
+  test("criar e configurações têm ícones do mesmo tamanho", async ({ page }) => {
     await entrarNoApp(page, "tamanhos");
     const barra = page.getByRole("navigation", { name: "Navegação principal" });
 
@@ -368,6 +371,51 @@ test.describe("a barra fecha sozinha", () => {
 
     // E o ícone não mora mais dentro de um disco: o `Eixo` o envolve direto.
     await expect(criar.locator("span > span")).toHaveCount(0);
+
+    /*
+      **Mas o glifo tem cor própria**, desde 5 de dezembro de 2026:
+      `acentoCriar`, roxo no claro e amarelo no escuro. A asserção é que ele
+      **difere** do glifo do vizinho, e não um valor fixo — fixar o
+      hexadecimal faria esta jornada mentir no dia em que o token mudasse, e
+      fixar nada deixaria a classe cair sem ninguém ver.
+    */
+    const corDoGlifo = (alvo: typeof criar) =>
+      alvo
+        .locator("svg")
+        .first()
+        .evaluate((no) => getComputedStyle(no).color);
+
+    expect(await corDoGlifo(criar), "o glifo do + perdeu a cor e virou igual ao vizinho").not.toBe(
+      await corDoGlifo(configuracoes),
+    );
+  });
+
+  test("criar vem logo depois de notificações, e o rodapé tem só tema e configurações", async ({
+    page,
+  }) => {
+    await entrarNoApp(page, "ordemdabarra");
+    const barra = page.getByRole("navigation", { name: "Navegação principal" });
+
+    /*
+      Criar morava no rodapé, entre o tema e Configurações, e subiu por
+      decisão do PO em 5 de dezembro de 2026: é a ação que se procura, e
+      procurá-la no fim custava varrer a coluna inteira.
+
+      **Medido pela posição vertical**, e não pela ordem no HTML: o que a
+      pessoa vê é a ordem na tela.
+    */
+    const y = async (papel: "link" | "button", nome: string) => {
+      const caixa = await barra.getByRole(papel, { name: nome, exact: true }).boundingBox();
+      return caixa!.y;
+    };
+
+    const notificacoes = await y("link", "Notificações");
+    const criar = await y("button", "Criar");
+    const tema = (await barra.getByRole("button", { name: /Modo / }).boundingBox())!.y;
+
+    expect(criar, "Criar não está abaixo de Notificações").toBeGreaterThan(notificacoes);
+    expect(criar, "Criar continua no rodapé, abaixo do tema").toBeLessThan(tema);
+    expect(await y("link", "Configurações")).toBeGreaterThan(tema);
   });
 
   test("o glifo fica centrado no botão fechado", async ({ page }) => {
@@ -499,17 +547,35 @@ test("o `+` se alinha com os outros, e os dois últimos são igualmente espaçad
 
     return {
       criar: eixo("Criar"),
+      notificacoes: eixo("Notificações"),
       configuracoes: eixo("Configurações"),
-      vao: topo("Configurações") - base("Criar"),
+      vaoDoCriar: topo("Criar") - base("Notificações"),
+      vaoDoRodape:
+        topo("Configurações") - base("Modo escuro") || topo("Configurações") - base("Modo claro"),
     };
   });
 
-  // `navItemBox` é 52 px, e os dois começam no mesmo x.
-  expect(medidas.criar).toEqual(medidas.configuracoes);
-  expect(medidas.criar.largura).toBe(52);
+  /*
+    **A largura vem do token, nunca escrita aqui.** Ela estava fixada em 52,
+    e quando o PO apertou a barra para 60 px em 5 de dezembro de 2026 esta
+    jornada reprovou dizendo "esperava 52" — uma segunda fonte da mesma
+    verdade, que é o erro que o CLAUDE.md manda não cometer.
+  */
+  const caixa = Number.parseInt(size.navItemBox, 10);
 
-  // `space2`, os mesmos 8 px que separam os outros itens da barra.
-  expect(medidas.vao, `vão de ${medidas.vao} px`).toBe(8);
+  expect(medidas.criar).toEqual(medidas.notificacoes);
+  expect(medidas.criar).toEqual(medidas.configuracoes);
+  expect(medidas.criar.largura).toBe(caixa);
+
+  /*
+    **Um ritmo só na coluna inteira**, desde 5 de dezembro de 2026. A lista de
+    navegação sempre andou a 4 px e o rodapé a 8; enquanto Criar morava no
+    rodapé, as duas cadências ficavam em blocos separados e ninguém as via
+    juntas. Com ele subindo para debaixo de Notificações, elas passaram a
+    aparecer na mesma coluna, e o PO pediu uma só.
+  */
+  expect(medidas.vaoDoCriar, `vão de ${medidas.vaoDoCriar} px`).toBe(4);
+  expect(medidas.vaoDoRodape, `vão do rodapé de ${medidas.vaoDoRodape} px`).toBe(4);
 });
 
 /**
