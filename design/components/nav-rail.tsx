@@ -40,9 +40,13 @@ import { cn } from "../cn";
  *
  * **O eixo dos ícones é o mesmo nos dois estados.** Cada linha começa por
  * uma caixa de `navItemBox` com o conteúdo centrado: com os 8 px de respiro
- * de cada lado, os 52 px da caixa preenchem exatamente os 68 de `navRail` e
- * o centro dela cai em 34 px, que é metade da barra. O rótulo
+ * de cada lado, os 44 px da caixa preenchem exatamente os 60 de `navRail` e
+ * o centro dela cai em 30 px, que é metade da barra. O rótulo
  * entra depois da caixa, então abrir a barra não empurra ícone nenhum.
+ *
+ * A conta tem de continuar fechando a cada aperto: a barra foi de 84 para 68
+ * em 4 de dezembro de 2026 e de 68 para 60 no dia 5, nas duas vezes com o PO
+ * olhando a tela no ar.
  *
  * A área atual leva `aria-current="page"` **e** o ícone preenchido: cor
  * sozinha não pode ser o único sinal de estado.
@@ -114,7 +118,7 @@ function areaAtual(pathname: string): string | null {
  * é justamente a largura dela que mantém o ícone no lugar.
  */
 /**
- * O eixo de 34 px em que todo ícone da barra fica centrado.
+ * O eixo de 30 px em que todo ícone da barra fica centrado.
  *
  * **Exportado** desde 12 de novembro de 2026: o item de criar virou um
  * slot montado em `app/(app)/`, e sem estas duas peças ele sairia
@@ -268,10 +272,10 @@ export function NavRail({
               {/*
                 A bolinha se pendura **no ícone**, e não na caixa do eixo.
 
-                Ela era `absolute` dentro do `Eixo`, que tem 52 px de largura:
+                Ela era `absolute` dentro do `Eixo`, que então tinha 52 px:
                 com a barra a 84 px sobrava folga de cada lado e o `right-1`
-                a deixava perto do sino por acidente. Com a barra a 68 px a
-                caixa passou a preencher a barra inteira, e a bolinha foi
+                a deixava perto do sino por acidente. Quando a barra apertou,
+                a caixa passou a preencher a barra inteira e a bolinha foi
                 para longe do desenho — ela apontava para o vazio ao lado.
 
                 Com este `span` de 24 px em volta do ícone, `top-0 right-0` é
@@ -314,27 +318,43 @@ export function NavRail({
       })}
 
       {/*
-        Criar fica no fim da barra, separado da navegação: é ação, não
-        lugar. **Mas desenhado como todos os outros** — ícone sem fundo,
-        `text-inkMuted`, `hover:bg-surfacePage`.
+        **Criar, logo depois das áreas.** Ele não é uma área — não há tela de
+        "Criar", há uma janela sobre a que está aberta —, e por isso ficou no
+        rodapé por três semanas. O PO o trouxe para cá em 5 de dezembro de
+        2026: é a ação que se procura, e procurá-la no fim custava varrer a
+        coluna inteira.
 
-        Ele já teve um círculo cheio em `bg-ink`, e era a única forma com
-        fundo da coluna inteira: na barra recolhida, onde só os ícones
-        aparecem, aquilo lia como um botão de outra natureza. Saiu por
-        decisão do PO em 15 de novembro de 2026.
+        Desenhado como os irmãos, e **o glifo em `acentoCriar`** — roxo no
+        claro, amarelo no escuro. O pedido era amarelo nos dois, como a logo,
+        e a medida mudou a resposta: `sun` sobre a página dá 1,20:1 no claro e
+        o `+` sumiria. A logo escapa disso por ser um quadrado amarelo com o
+        glifo escuro dentro, que é outra coisa.
 
-        Configurações entra no mesmo bloco, com o mesmo `gap-2`. Antes ele
-        vinha depois, com `mt-3`: 16 px de distância contra os 8 px dos dois
-        de cima, e os três empilhados mostravam a diferença.
-
-        E o tema vem **acima** de Criar, como o design novo pede: o bloco de
-        baixo passa a ser "o que é sobre o Hub e sobre você" — tema, criar,
-        configurações —, separado da navegação pelo `mt-auto`.
+        **Só o glifo tem cor.** O rótulo "Criar" segue `text-inkMuted` como os
+        outros: colorido, ele seria a única linha de texto em cor da barra
+        aberta, e o que distingue Criar é a ação, não a palavra.
       */}
-      <div className="mt-auto flex flex-col gap-2">
-        <BotaoDeTema />
+      {criar}
 
-        {criar}
+      {/*
+        **O bloco de baixo tem só tema e Configurações**, desde 5 de dezembro
+        de 2026. Criar morava aqui, entre os dois, e subiu para logo abaixo de
+        Notificações por decisão do PO.
+
+        O que a mudança reconhece: Criar **é** ação e não lugar, e por isso ele
+        tinha ido para o fim — mas é a ação que se procura, e procurá-la no
+        rodapé custava a varredura da coluna inteira. Tema e Configurações são
+        o que se mexe uma vez e esquece; esses sim pertencem ao fim.
+
+        **E o rodapé passou a `gap-1`**, que é o ritmo da lista de cima. Ele
+        tinha `gap-2`: 8 px contra os 4 px dos itens de navegação. Enquanto
+        Criar morava aqui a diferença ficava entre dois blocos separados e
+        ninguém a via; com ele subindo, os dois ritmos passaram a aparecer na
+        mesma coluna, e o PO pediu um só em 5 de dezembro de 2026. (Antes
+        disso Configurações vinha com `mt-3`, 16 px, que era um terceiro.)
+      */}
+      <div className="mt-auto flex flex-col gap-1">
+        <BotaoDeTema />
 
         <Link
           href="/configuracoes"

@@ -102,13 +102,25 @@ export function MenuDeCriar({ gifLigado = false }: { gifLigado?: boolean }) {
          * ([design/components/nav-rail.tsx]): ícone sem fundo, `text-inkMuted`,
          * `hover:bg-surfacePage`. Ele tinha um círculo cheio em `bg-ink`, que
          * era a única forma com fundo na coluna inteira — decisão do PO em 15
-         * de novembro de 2026.
+         * de novembro de 2026, e é por isso que a cor de agora está no glifo e
+         * não num fundo atrás dele.
          */
         className="rounded-pill text-label h-navItem text-inkMuted hover:bg-surfacePage flex cursor-pointer items-center gap-2 font-semibold"
       >
         <Eixo>
-          <CreateIcon decorative className="size-iconNav" />
+          {/*
+            **Só o glifo tem cor** — `acentoCriar`, roxo no claro e amarelo no
+            escuro (PO, 5 de dezembro de 2026). O pedido era amarelo nos dois,
+            como a logo; `sun` sobre a página dá 1,20:1 no claro e o + sumiria.
+
+            É token, e não `lavenderStrong` no claro com `sun` no escuro: esses
+            dois têm outro dono — a pastilha do tipo no feed e o ciclo —, e
+            mudá-los um dia levaria o + junto sem ninguém pedir.
+          */}
+          <CreateIcon decorative className="text-acentoCriar size-iconNav" />
         </Eixo>
+        {/* O rótulo segue `inkMuted` como os irmãos: colorido, ele seria a
+            única linha de texto em cor da barra aberta. */}
         <Rotulo>Criar</Rotulo>
       </button>
 

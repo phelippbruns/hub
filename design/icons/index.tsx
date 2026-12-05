@@ -300,16 +300,29 @@ export function LeaveIcon(props: IconProps) {
 }
 
 /**
- * Engrenagem, com os dentes no contorno em vez de raios soltos.
+ * Engrenagem: oito dentes no contorno, raiz plana entre eles, e o cubo no
+ * meio.
  *
- * O desenho anterior era um círculo com oito risquinhos em volta; em 24 px
- * ele lia como sol. A geometria agora é a da referência do menu lateral.
+ * **Dois desenhos já saíram daqui, por motivos opostos.** O primeiro era um
+ * círculo com oito risquinhos soltos em volta, e em 24 px lia como sol — por
+ * isso os dentes vivem no contorno, e não como raios. O segundo veio de outra
+ * biblioteca, em curvas Bézier orgânicas, e ocupava **3 a 21** da grade de 24
+ * contra os 3,5 a 20,5 dos ícones de navegação: com o traço de 2 px ele era o
+ * único da barra a encostar na borda, e o PO o apontou como "maior e diferente
+ * dos demais" em 5 de dezembro de 2026.
+ *
+ * Este é gerado por geometria — raio externo 8,5, raiz 6,5, oito dentes — e
+ * sai em **3,63 a 20,37**, dentro do quadro da família. Segmentos retos, que é
+ * a linguagem dos irmãos (casa, quadrado, sino), e não curvas.
+ *
+ * A raiz é plana, e não um V: entre dois dentes, um vértice único traria de
+ * volta a silhueta de estrela que fez o primeiro desenho ser descartado.
  */
 export function SettingsIcon(props: IconProps) {
   return (
     <IconBase {...props}>
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+      <path d="M10.28 5.73L10.54 3.63L13.46 3.63L13.72 5.73L15.22 6.35L16.89 5.05L18.95 7.11L17.65 8.78L18.27 10.28L20.37 10.54L20.37 13.46L18.27 13.72L17.65 15.22L18.95 16.89L16.89 18.95L15.22 17.65L13.72 18.27L13.46 20.37L10.54 20.37L10.28 18.27L8.78 17.65L7.11 18.95L5.05 16.89L6.35 15.22L5.73 13.72L3.63 13.46L3.63 10.54L5.73 10.28L6.35 8.78L5.05 7.11L7.11 5.05L8.78 6.35Z" />
+      <circle cx="12" cy="12" r="2.8" />
     </IconBase>
   );
 }

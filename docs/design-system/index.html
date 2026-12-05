@@ -37,6 +37,7 @@
         --lavender: #a69cfb;
         --lavenderSoft: #e4dfff;
         --lavenderStrong: #6c5ce0;
+        --acentoCriar: #6c5ce0;
         --sun: #ffd95e;
         --onAccent: #1e1a33;
         --veu: #1e1a33;
@@ -314,7 +315,7 @@
       <header>
         <h1>Hub</h1>
         <p class="intro">
-          O design system do Hub: 43 cores, 12 estilos de texto, 6 espaçamentos, 5 raios e 46
+          O design system do Hub: 44 cores, 12 estilos de texto, 6 espaçamentos, 5 raios e 46
           medidas de controle e de layout. Tudo o que está aqui é o que o app usa — não há valor de
           exemplo.
         </p>
@@ -339,7 +340,7 @@
       <section id="cores">
         <h2>Cores</h2>
         <p class="sub">
-          35 cores, e cada nível da hierarquia tem a sua, fixa em toda a rede: comunidade é
+          36 cores, e cada nível da hierarquia tem a sua, fixa em toda a rede: comunidade é
           <code>lavender</code>, tópico é <code>ink</code>, e a marca do Hub é <code>sun</code>.
           Nenhum hex é escrito à mão no código.
         </p>
@@ -632,6 +633,25 @@
                 Ícone lavanda sobre lavenderSoft: a pastilha do tipo no feed e o ícone dos filtros.
                 3,8:1 no claro e 6,0:1 no escuro, acima dos 3:1 que a WCAG 1.4.11 pede para ícone
                 que carrega sentido.
+              </p>
+            </div>
+          </article>
+          <article class="cor">
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #6c5ce0" title="Claro"></div>
+              <div class="amostra" style="background: #ffd95e" title="Escuro"></div>
+            </div>
+            <div class="texto">
+              <p class="nome"><span>acentoCriar</span><span class="hex">#6C5CE0 · #FFD95E</span></p>
+              <p class="uso">
+                O glifo do + de Criar na barra lateral, e só ele. Roxo no claro, amarelo no escuro —
+                decisão do PO em 5 de dezembro de 2026, e os dois valores são a mesma decisão, não
+                dois acertos. O pedido era amarelo nos dois temas, como a logo, e a medida mudou a
+                resposta: sun sobre a página dá 1,20:1 no claro e o + sumiria. A logo funciona
+                porque é um quadrado amarelo com o glifo escuro dentro, não um traço amarelo. Aqui
+                dá 4,3:1 no claro e 13,6:1 no escuro, acima dos 3:1 da WCAG 1.4.11. Token próprio e
+                não lavenderStrong com sun: aqueles dois têm outro dono (a pastilha do tipo e o
+                ciclo), e mudá-los levaria o + junto sem ninguém pedir.
               </p>
             </div>
           </article>
@@ -974,7 +994,7 @@
       <section id="contraste">
         <h2>Contraste</h2>
         <p class="sub">
-          Os 43 pares permitidos, pela fórmula de luminância relativa do WCAG 2. A amostra ao lado é
+          Os 44 pares permitidos, pela fórmula de luminância relativa do WCAG 2. A amostra ao lado é
           o par de verdade: o texto está na cor da frente, sobre a cor de fundo.
           <code>design/contrast.test.ts</code> mede cada um e reprova se o valor publicado divergir.
         </p>
@@ -1401,6 +1421,16 @@
               </td>
               <td class="valor">12,0:1</td>
               <td>Qualquer texto</td>
+            </tr>
+            <tr>
+              <td><code>acentoCriar</code> sobre <code>surfacePage</code></td>
+              <td>
+                <span class="par" style="background: var(--surfacePage); color: var(--acentoCriar)"
+                  >Hub</span
+                >
+              </td>
+              <td class="valor">4,3:1</td>
+              <td>sinal-grafico</td>
             </tr>
           </tbody>
         </table>
@@ -1881,12 +1911,13 @@
             </div>
           </div>
           <div class="linha medida">
-            <p class="rotulo">navItemBox<span>52px</span></p>
+            <p class="rotulo">navItemBox<span>44px</span></p>
             <div>
-              <div class="barra" style="width: 52px"></div>
+              <div class="barra" style="width: 44px"></div>
               <p class="uso">
                 Caixa que abre cada linha da barra. Centrada nela, a marca, o ícone e o botão de
-                criar caem sempre no mesmo eixo, recolhida ou expandida.
+                criar caem sempre no mesmo eixo, recolhida ou expandida. Com navItem valendo os
+                mesmos 44 px, a cápsula do item ativo é um círculo exato na barra recolhida.
               </p>
             </div>
           </div>
@@ -1969,12 +2000,14 @@
         <p class="sub">Desenhadas a 50%: a maior tem 1120 px e não caberia na página.</p>
         <div class="escala">
           <div class="linha medida">
-            <p class="rotulo">navRail<span>68px</span></p>
+            <p class="rotulo">navRail<span>60px</span></p>
             <div>
-              <div class="barra" style="width: 34px"></div>
+              <div class="barra" style="width: 30px"></div>
               <p class="uso">
-                Largura da barra de navegação lateral recolhida. A metade dela, 34 px, é o eixo em
+                Largura da barra de navegação lateral recolhida. A metade dela, 30 px, é o eixo em
                 que todo ícone da barra fica centrado: 8 px de margem mais a metade de navItemBox.
+                Eram 84 px até 4 de dezembro de 2026 e 68 até o dia 5 — o PO apertou as duas vezes,
+                olhando a barra no ar.
               </p>
             </div>
           </div>
@@ -2095,8 +2128,8 @@
 
       <footer>
         <p>
-          Hub · design system versão 20 · 43 cores, 12 estilos, 6 espaçamentos, 5 raios, 46 medidas,
-          43 pares de contraste.
+          Hub · design system versão 20 · 44 cores, 12 estilos, 6 espaçamentos, 5 raios, 46 medidas,
+          44 pares de contraste.
         </p>
         <p>
           Os componentes não estão aqui: um HTML estático não roda React, e desenhá-los à mão
