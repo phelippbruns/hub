@@ -576,6 +576,65 @@ Fica registrado o que **não** mudou junto, porque a confusão é fácil: a tela
 continua dinâmica. A marca posiciona o divisor e **não** decide o que a
 consulta busca; conteúdo novo aparece a cada carregamento, como sempre.
 
+### 4.17 A descoberta do Início só funciona para quem não tem nada
+
+Levantado em 6 de dezembro de 2026, por pergunta do PO: "a função de
+descoberta do Início não ficou nada para trás?". Ficou.
+
+As Recomendações do Hub, depois do "Você está em dia", escolhem a lista por
+dois caminhos diferentes — e o bom é o que quase ninguém percorre:
+
+| Quem você é | O que recebe | Como é escolhido |
+| --- | --- | --- |
+| **Sem nenhuma comunidade** | `paraVoce` | Primeiro as dos Universos que você frequenta, depois por número de membros. É recomendação de verdade. |
+| **Membro de alguma** | `comunidadesNovas` | Comunidades criadas nos **últimos 7 dias** (`DIAS_DE_NOVIDADE`), em ordem de criação. |
+
+Ou seja: **quem usa o Hub nunca recebe uma recomendação.** Recebe "o que
+nasceu esta semana", que é novidade e não sugestão.
+
+**E isso expira sozinho.** Num Hub em que ninguém cria comunidade há oito
+dias, `comunidadesNovas` volta vazia — e `RecomendacoesDoHub`
+([app/(app)/inicio/page.tsx](<../app/(app)/inicio/page.tsx>)) devolve `null`
+quando a lista é vazia, então **a seção inteira some da tela**. Sem erro, sem
+teste vermelho, sem print feio: o fim do Início simplesmente deixa de ter o
+que ver depois do "Você está em dia". É a mesma família do 1.3.1 e do destaque
+ausente — coisas que não quebram, só deixam de aparecer.
+
+Em 6 de dezembro ela ainda aparecia em produção porque as 19 comunidades da
+plataforma são recentes. É uma data, não um estado.
+
+**A correção é pequena, e o código já existe:** quando `comunidadesNovas` não
+encher a lista, completar com `paraVoce`. Ela já respeita o corte de membros
+da RN05 (hoje em 0, item 1.4) e já ordena por afinidade. Falta só ser chamada
+no caso que todo mundo vive.
+
+**O que eu não chamaria de pendência, e fica registrado como leitura:** o
+Início recomenda **comunidades** e nunca **pessoas**. O Princípio 1 diz que o
+Hub começa pelo interesse e não pela pessoa, e uma lista de "gente para
+seguir" no fim do feed seria a primeira peça de rede de perfil dentro de um
+produto que escolheu não ser isso. Se um dia virar pedido, entra como proposta
+e não como conserto.
+
+### 4.18 A RN19 contradiz o código desde 5 de dezembro de 2026
+
+A RN19 em [escopo.md](escopo.md) ainda diz que o tópico em destaque "entra na
+posição cronológica dele e **não** fixo no topo". **O código põe no topo**
+desde 5 de dezembro, por decisão do PO, e a reversão está no `vacilos.md` 28.
+
+Registrei a mudança no `vacilos.md` e no `CLAUDE.md` e **esqueci o escopo**,
+que é onde as RNs moram — ou seja, o único dos três documentos que alguém lê
+para saber qual é a regra.
+
+É barato de corrigir e caro de deixar: quem for implementar o Destaque global
+(4.15) vai ler a RN19 para saber onde o cartão entra, e vai ler a frase
+errada.
+
+**Vale conferir as vizinhas na mesma passada**, porque a rodada de 5 de
+dezembro mexeu em mais de uma coisa que a RN descreve: a RN42 fala do × do
+cartão, que mudou de lugar (passou para dentro do cartão de destaque), e a
+RN19 fala das Recomendações, que é o 4.17 acima.
+
+
 ## 5. Fila de features
 
 Feito: **F00 a F16**, contando a F12.1. Faltam 5 — e o Web Push, que saiu da
