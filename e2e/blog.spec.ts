@@ -693,19 +693,39 @@ test.describe("RN39: escrever um post", () => {
       });
     }
 
-    await expect(faixa.getByRole("listitem")).toHaveCount(2);
+    const itens = faixa.getByRole("listitem");
+    await expect(itens).toHaveCount(2);
     await expect(faixa.getByText("capa")).toHaveCount(1);
+    await expect(itens.first().getByText("capa")).toBeVisible();
 
     /*
-      Mover a segunda para frente troca quem é a capa. O selo é o que diz
-      isso na tela, e é por ele que se mede: ele vive na primeira posição,
-      então basta ver de quem ele é vizinho.
+      **Pelo endereço da prévia, não pelo selo.** O selo vive na primeira
+      posição, então "o selo está na primeira" é verdade antes e depois de
+      qualquer troca — a asserção passaria com a ordem intacta. O `src` é um
+      blob por arquivo (`useMemo`), então ele identifica a foto, e é a única
+      coisa na tela que distingue uma da outra.
     */
-    await faixa.getByRole("button", { name: "Mover a foto 2 para trás" }).click();
-    await expect(faixa.getByRole("listitem").first().getByText("capa")).toBeVisible();
+    const endereco = (n: number) => itens.nth(n).locator("img").getAttribute("src");
+    const antes = (await endereco(1)) ?? "";
+    expect(antes).not.toBe("");
 
-    await faixa.getByRole("button", { name: "Tirar a foto 2" }).click();
-    await expect(faixa.getByRole("listitem")).toHaveCount(1);
+    /*
+      **Pelo teclado**, porque o arrasto não existe nele e as setas na tela
+      saíram a pedido do PO. É o caminho de quem tecla, e é o único dos dois
+      que dá para medir sem simular ponteiro.
+    */
+    await itens.nth(1).focus();
+    await page.keyboard.press("ArrowLeft");
+
+    await expect(async () => {
+      expect(await endereco(0)).toBe(antes);
+    }).toPass();
+    await expect(itens.first().getByText("capa")).toBeVisible();
+
+    // E o × mora dentro da miniatura.
+    await itens.nth(1).getByRole("button", { name: "Tirar a foto 2" }).click();
+    await expect(itens).toHaveCount(1);
+    await expect(itens.first().locator("img")).toHaveAttribute("src", antes);
   });
 
   test("as cinco formatações sobrevivem a publicar e reabrir", async ({ page }) => {
