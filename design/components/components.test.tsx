@@ -835,3 +835,42 @@ describe("o cartão de destaque", () => {
     });
   });
 });
+
+/**
+ * **Nada escrito abaixo de um botão, em lugar nenhum do Hub** (PO, 10 de
+ * dezembro de 2026).
+ *
+ * Custava duas coisas. A visível: o botão virava uma coluna de duas linhas e
+ * o irmão ao lado **esticava** para a altura dela, então o par
+ * Cancelar/Publicar saía de tamanhos diferentes sem ninguém ter pedido. A
+ * outra: uma frase de erro permanente embaixo de todo formulário vazio,
+ * antes de a pessoa ter tentado qualquer coisa.
+ *
+ * O motivo foi para o `title`, que o leitor de tela anuncia e o mouse parado
+ * revela. Esta varredura é sobre o `Button`, que é por onde todo botão do
+ * Hub passa — o dia em que alguém devolver o `<span>` abaixo dele, ela
+ * reprova.
+ */
+describe("o botão desativado diz o que falta sem ocupar a tela", () => {
+  const html = renderToStaticMarkup(
+    <Button disabled disabledHint="Escolha ao menos 3 comunidades.">
+      Continuar
+    </Button>,
+  );
+
+  it("o motivo está no title, e não no texto", () => {
+    expect(html).toContain('title="Escolha ao menos 3 comunidades."');
+    expect(html.replace(/<[^>]*>/g, "")).toBe("Continuar");
+  });
+
+  it("o botão é a raiz: não há embrulho que empilhe nada abaixo dele", () => {
+    expect(html.startsWith("<button"), `o botão veio embrulhado: ${html.slice(0, 60)}`).toBe(true);
+    expect(html.endsWith("</button>")).toBe(true);
+  });
+
+  it("desativado é vazado: não empresta a cor da ação a quem não age", () => {
+    const classes = /class="([^"]*)"/.exec(html)?.[1]?.split(" ") ?? [];
+    expect(classes).toContain("bg-transparent");
+    expect(classes.filter((c) => c.startsWith("bg-"))).toEqual(["bg-transparent"]);
+  });
+});
