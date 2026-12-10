@@ -256,6 +256,10 @@ const CLASSE_DO_ESTILO = {
   lead: "text-lead",
   body: "text-body",
   bodyStrong: "text-bodyStrong",
+  bodySm: "text-bodySm",
+  postTitle: "text-postTitle",
+  postSubtitle: "text-postSubtitle",
+  postBody: "text-postBody",
   label: "text-label",
   caption: "text-caption",
 } as const;
@@ -271,6 +275,10 @@ const FAMILIA_DO_ESTILO = {
   lead: "sans",
   body: "sans",
   bodyStrong: "sans",
+  bodySm: "sans",
+  postTitle: "sans",
+  postSubtitle: "sans",
+  postBody: "sans",
   label: "sans",
   caption: "sans",
 } as const;
