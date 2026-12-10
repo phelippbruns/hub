@@ -191,12 +191,7 @@ export function MenuDeCriar({ gifLigado = false }: { gifLigado?: boolean }) {
              * `/<handle>` redireciona para `/perfil`, e o redirect comia o
              * `?post=`, que está no `faustao.md`.
              */
-            <FormularioDePost
-              handle={handle}
-              base="/perfil"
-              gifLigado={gifLigado}
-              onFechar={fechar}
-            />
+            <FormularioDePost handle={handle} base="/perfil" onFechar={fechar} />
           )
         ) : null}
 

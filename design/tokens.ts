@@ -471,6 +471,8 @@ export const size = {
   sliderTrack: "6px",
   /** Diâmetro do botão do controle deslizante. 20 px é o mínimo em que o contorno de foco cabe sem encostar na trilha. */
   sliderKnob: "20px",
+  /** Altura mínima da caixa de escrever o post. O código usava `min-h-postEditor` desde a F22 e o token NUNCA EXISTIU: a classe não resolvia para nada, e a caixa ficava na altura do conteúdo — uma linha. Tailwind não reclama de utilitário inexistente, então nada quebrou e ninguém viu. 240 px é mais de 2,5× o que havia, que é o que o PO pediu em 10 de dezembro de 2026. */
+  postEditor: "240px",
   /** Prévia do post na lista do blog, na forma orgânica do perfil. 120 px: maior que a miniatura da comunidade (36) porque aqui ela é a imagem do post, e menor que a da contribuição (213) porque divide a linha com duas linhas de texto. */
   postThumb: "120px",
 } as const;

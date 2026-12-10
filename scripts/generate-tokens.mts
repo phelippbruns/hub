@@ -598,6 +598,7 @@ const GRUPOS_DE_MEDIDA: { nome: string; escala: number; nota?: string; medidas: 
       "thumb",
       "avatarMd",
       "avatarLg",
+      "postEditor",
       "postThumb",
       "avatarPerfil",
       "mediaThumb",

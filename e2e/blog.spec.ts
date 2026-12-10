@@ -197,7 +197,16 @@ test.describe("RN39: a lista do blog", () => {
 
     await expect(page.getByRole("heading", { name: "O que eu escrevi" })).toBeVisible();
     // Tempo de leitura e data juntos, discretos, no fim da linha de selos.
-    await expect(page.getByText("2 min · há 2 dias")).toBeVisible();
+    /*
+      **Só a data**, desde 10 de dezembro de 2026. A linha dizia
+      "2 min · há 2 dias", e o PO tirou o tempo de leitura do cartão: numa
+      lista, o que importa é quando a pessoa escreveu.
+
+      A asserção negativa vem **depois** da positiva, de propósito: sozinha,
+      ela passaria com a lista inteira ausente.
+    */
+    await expect(page.getByText("há 2 dias")).toBeVisible();
+    await expect(page.getByText(/\d+ min · /)).toHaveCount(0);
   });
 
   test("sem imagem nenhuma, a prévia é a inicial do título", async ({ page }) => {

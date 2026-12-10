@@ -4,9 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import { Button, Input, Janela, RoundIconButton } from "@/design/components";
-import { GifIcon, ImageIcon } from "@/design/icons";
-import { EscolherGif, type GifEscolhido } from "@/design/components";
-import { problemaNaImagem } from "@/lib/midia/limites";
+import { ImageIcon } from "@/design/icons";
 import { enderecoDoPost } from "@/lib/rotas";
 import { LIMITE_DO_CORPO, LIMITE_DO_TITULO } from "./shared";
 import { extensoesDoPost, type DocumentoDoEditor } from "./tiptap";
@@ -50,7 +48,6 @@ export function EditorDePost({
   onFechar,
   handle,
   base,
-  gifLigado,
   post = null,
 }: {
   aberto: boolean;
@@ -58,7 +55,6 @@ export function EditorDePost({
   handle: string;
   /** O endereço desta tela, para ir ao post depois de publicar. */
   base: string;
-  gifLigado: boolean;
   post?: PostParaEditar | null;
 }) {
   return (
@@ -66,13 +62,7 @@ export function EditorDePost({
       {/* Montado só quando abre: cada abertura começa limpa, em vez de
           guardar o que foi escrito e desistido na vez anterior. */}
       {aberto ? (
-        <FormularioDePost
-          handle={handle}
-          base={base}
-          gifLigado={gifLigado}
-          post={post}
-          onFechar={onFechar}
-        />
+        <FormularioDePost handle={handle} base={base} post={post} onFechar={onFechar} />
       ) : null}
     </Janela>
   );
@@ -89,21 +79,17 @@ export function EditorDePost({
 export function FormularioDePost({
   handle,
   base,
-  gifLigado,
   post = null,
   onFechar,
 }: {
   handle: string;
   base: string;
-  gifLigado: boolean;
   /** Preenchido quando a janela abriu para editar um post publicado. */
   post?: PostParaEditar | null;
   onFechar: () => void;
 }) {
   const router = useRouter();
   const [titulo, setTitulo] = useState(post?.titulo ?? "");
-  const [capa, setCapa] = useState<File | null>(null);
-  const [escolhendoGif, setEscolhendoGif] = useState(false);
   const [estado, enviar, enviando] = useActionState<EstadoDoEditor, FormData>(salvarPost, {});
   const arquivoRef = useRef<HTMLInputElement>(null);
 
@@ -133,7 +119,11 @@ export function FormularioDePost({
     editorProps: {
       attributes: {
         class:
-          "text-body text-ink bg-surfacePage min-h-postEditor rounded-sm p-3 focus:outline-none",
+          // Sem borda e sem fundo próprios: a moldura é do embrulho, que
+          // envolve a barra junto. A altura mínima é o token `postEditor`,
+          // que **não existia** até esta rodada — a classe estava escrita e
+          // não resolvia para nada, e a caixa ficava na altura do conteúdo.
+          "text-body text-ink min-h-postEditor rounded-sm p-3 focus:outline-none",
         "aria-label": "Corpo do post",
       },
     },
@@ -168,32 +158,27 @@ export function FormularioDePost({
 
   const caracteres = estadoDoEditor?.caracteres ?? 0;
   const temTexto = caracteres > 0;
-  const problemaDaCapa = capa ? problemaNaImagem(capa) : null;
+  /*
+    A capa deixou de ser campo em 10 de dezembro de 2026: a primeira imagem
+    do texto vira a capa, que já era o que a frase embaixo do campo dizia.
+    O servidor continua aceitando `capa` no formulário — a action não mudou
+    —, só não há mais tela que a envie.
+  */
 
   const oQueFalta =
-    problemaDaCapa ??
-    (titulo.trim().length === 0
+    titulo.trim().length === 0
       ? "Dê um título ao post."
       : !temTexto
         ? "Escreva ao menos um parágrafo."
         : caracteres > LIMITE_DO_CORPO
           ? `O texto passa de ${LIMITE_DO_CORPO.toLocaleString("pt-BR")} caracteres.`
-          : null);
+          : null;
 
   /** Acrescenta uma imagem ao documento, com o índice do arquivo. */
   function acrescentarImagem(arquivo: File) {
     const indice = arquivos.length;
     setArquivos((atuais) => [...atuais, arquivo]);
     editor?.chain().focus().setImage({ arquivo: indice }).run();
-  }
-
-  /** Acrescenta um GIF: ele já vem com endereço e medidas do GIPHY. */
-  function acrescentarGif(gif: GifEscolhido) {
-    editor
-      ?.chain()
-      .focus()
-      .setImage({ gif: gif.url, largura: gif.largura, altura: gif.altura })
-      .run();
   }
 
   /**
@@ -213,7 +198,6 @@ export function FormularioDePost({
     // Com `postId`, a action chama `editarPost` em vez de `criarPost`
     // (RN39). Sem ele, é post novo.
     if (post) dados.set("postId", post.id);
-    if (capa) dados.set("capa", capa);
     enviar(dados);
   }
 
@@ -230,23 +214,24 @@ export function FormularioDePost({
         autoFocus
       />
 
-      <div className="flex flex-col gap-1">
-        <span className="text-caption text-ink font-bold">Foto de capa</span>
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          onChange={(evento) => setCapa(evento.target.files?.[0] ?? null)}
-          aria-label="Foto de capa do post"
-          className="text-caption text-inkMuted"
-        />
-        <p className="text-caption text-inkMuted">
-          Aparece como prévia na lista. Sem capa, a prévia usa a primeira imagem do texto.
-        </p>
+      {/*
+        **A barra mora dentro da caixa**, desde 10 de dezembro de 2026. Ela
+        ficava acima, solta, e o PO pediu "um design minimalista, fácil de
+        usar e funcional, já embutido na caixa de texto".
+
+        A moldura é deste `div`, e não do `EditorContent`: assim a barra e o
+        texto dividem a mesma borda, e o campo lê como um objeto só. O
+        `focus-within` acende a borda, que é o que um campo de texto faz
+        quando recebe o cursor.
+
+        **O campo de capa saiu.** A primeira imagem do texto vira a capa, que
+        já era o que a frase embaixo dele dizia — o campo existia para
+        escolher outra, e ninguém escolhia.
+      */}
+      <div className="border-line focus-within:border-ink flex flex-col rounded-sm border transition-colors">
+        {editor ? <BarraDeFormato editor={editor} /> : null}
+        <EditorContent editor={editor} />
       </div>
-
-      {editor ? <BarraDeFormato editor={editor} /> : null}
-
-      <EditorContent editor={editor} />
 
       <div className="flex flex-wrap items-center gap-2">
         {/*
@@ -273,39 +258,12 @@ export function FormularioDePost({
           <ImageIcon decorative className="size-icon" />
         </RoundIconButton>
 
-        {gifLigado ? (
-          <RoundIconButton label="Inserir GIF" onClick={() => setEscolhendoGif(true)}>
-            <GifIcon decorative className="size-icon" />
-          </RoundIconButton>
-        ) : null}
-
         <span
           className={`text-caption ml-auto ${caracteres > LIMITE_DO_CORPO ? "text-error" : "text-inkMuted"}`}
         >
           {caracteres.toLocaleString("pt-BR")} de {LIMITE_DO_CORPO.toLocaleString("pt-BR")}
         </span>
       </div>
-
-      {/*
-        **Logo abaixo dos botões, não no fim do formulário.** `EscolherGif` é
-        uma folha desenhada no fluxo, sem véu nem portal; aberta no fim de um
-        formulário dentro de uma janela que rola, ela nasce abaixo da dobra —
-        e para quem clica, o botão de GIF não faz nada.
-      */}
-      <EscolherGif
-        aberto={escolhendoGif}
-        onFechar={() => setEscolhendoGif(false)}
-        onEscolher={(gif) => {
-          acrescentarGif(gif);
-          setEscolhendoGif(false);
-        }}
-      />
-
-      {problemaDaCapa ? (
-        <p role="alert" className="text-caption text-error">
-          {problemaDaCapa}
-        </p>
-      ) : null}
 
       {estado.erro ? (
         <p role="alert" className="text-caption text-error">
@@ -355,8 +313,13 @@ function BarraDeFormato({ editor }: { editor: Editor }) {
     }),
   });
 
+  /*
+    Minimalista: o botão desligado não tem fundo nenhum, e só acende ao
+    passar o mouse. Sete pílulas cinza empilhadas dentro do campo eram mais
+    desenho do que o texto que elas formatam.
+  */
   const ligado = "bg-fillPrimary text-onPrimary";
-  const desligado = "bg-surfacePage text-ink";
+  const desligado = "text-inkMuted hover:bg-realce hover:text-ink";
 
   const botao = (rotulo: string, ativo: boolean, aoClicar: () => void, conteudo: string) => (
     <button
@@ -371,7 +334,11 @@ function BarraDeFormato({ editor }: { editor: Editor }) {
   );
 
   return (
-    <div role="toolbar" aria-label="Formatação do texto" className="flex flex-wrap gap-1">
+    <div
+      role="toolbar"
+      aria-label="Formatação do texto"
+      className="border-line flex flex-wrap items-center gap-1 border-b px-2 py-1"
+    >
       {botao("Negrito", ativo.bold, () => editor.chain().focus().toggleBold().run(), "B")}
       {botao("Itálico", ativo.italic, () => editor.chain().focus().toggleItalic().run(), "I")}
       {botao(

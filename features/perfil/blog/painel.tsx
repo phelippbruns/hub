@@ -42,7 +42,6 @@ export function PainelDoPost({
   fixado,
   corpo,
   base,
-  gifLigado,
   children,
 }: {
   postId: string;
@@ -64,7 +63,6 @@ export function PainelDoPost({
   corpo: unknown;
   /** O endereço desta tela, para o editor voltar ao post depois de salvar. */
   base: string;
-  gifLigado: boolean;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -242,7 +240,6 @@ export function PainelDoPost({
         onFechar={() => setAberto("nenhum")}
         handle={handle}
         base={base}
-        gifLigado={gifLigado}
         post={{ id: postId, titulo, corpo }}
       />
 

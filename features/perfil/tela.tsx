@@ -18,7 +18,6 @@ import { comunidadesDoPerfil, perfilNaTela, respostasDoPerfil } from "@/lib/data
 import { marcarItemDoFeedComoLido } from "@/lib/data/inicio";
 import { getCollection } from "@/lib/data/follows";
 import { getViewer } from "@/lib/auth/session";
-import { gifEstaLigado } from "@/lib/midia/giphy";
 
 type Aba = "blog" | "contribuicoes" | "comunidades" | "colecao";
 
@@ -139,7 +138,6 @@ export async function TelaDePerfil({
                 souEu={perfil.souEu}
                 base={base}
                 handle={perfil.handle}
-                gifLigado={gifEstaLigado()}
                 aberto={post}
               />
             ) : null}
@@ -238,7 +236,6 @@ async function PainelAoLado({
       fixado={dados.fixado}
       corpo={dados.corpo}
       base={base}
-      gifLigado={gifEstaLigado()}
     >
       <CorpoDoPost post={dados} />
     </PainelDoPost>

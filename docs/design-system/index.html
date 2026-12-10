@@ -316,7 +316,7 @@
       <header>
         <h1>Hub</h1>
         <p class="intro">
-          O design system do Hub: 45 cores, 12 estilos de texto, 6 espaçamentos, 5 raios e 46
+          O design system do Hub: 45 cores, 12 estilos de texto, 6 espaçamentos, 5 raios e 47
           medidas de controle e de layout. Tudo o que está aqui é o que o app usa — não há valor de
           exemplo.
         </p>
@@ -1718,7 +1718,7 @@
       <section id="medidas">
         <h2>Medidas</h2>
         <p class="sub">
-          As 46 medidas de controle e de layout, agrupadas como são usadas e desenhadas em escala.
+          As 47 medidas de controle e de layout, agrupadas como são usadas e desenhadas em escala.
           Elas são metade do sistema e até aqui não apareciam em lugar nenhum. No código viram
           utilitário do Tailwind: <code>size-mark</code>, <code>h-toggleH</code>,
           <code>max-w-contentColumn</code> — não existe pixel escrito à mão.
@@ -1986,6 +1986,19 @@
             </div>
           </div>
           <div class="linha medida">
+            <p class="rotulo">postEditor<span>240px</span></p>
+            <div>
+              <div class="barra" style="width: 240px"></div>
+              <p class="uso">
+                Altura mínima da caixa de escrever o post. O código usava `min-h-postEditor` desde a
+                F22 e o token NUNCA EXISTIU: a classe não resolvia para nada, e a caixa ficava na
+                altura do conteúdo — uma linha. Tailwind não reclama de utilitário inexistente,
+                então nada quebrou e ninguém viu. 240 px é mais de 2,5× o que havia, que é o que o
+                PO pediu em 10 de dezembro de 2026.
+              </p>
+            </div>
+          </div>
+          <div class="linha medida">
             <p class="rotulo">postThumb<span>120px</span></p>
             <div>
               <div class="barra" style="width: 120px"></div>
@@ -2152,7 +2165,7 @@
 
       <footer>
         <p>
-          Hub · design system versão 20 · 45 cores, 12 estilos, 6 espaçamentos, 5 raios, 46 medidas,
+          Hub · design system versão 20 · 45 cores, 12 estilos, 6 espaçamentos, 5 raios, 47 medidas,
           45 pares de contraste.
         </p>
         <p>

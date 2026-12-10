@@ -28,7 +28,6 @@ export function AbaBlog({
   souEu,
   base,
   handle,
-  gifLigado,
   aberto,
 }: {
   posts: PostNaLista[];
@@ -37,7 +36,6 @@ export function AbaBlog({
   base: string;
   handle: string;
   /** Sem a chave do GIPHY, o botão de GIF simplesmente não aparece. */
-  gifLigado: boolean;
   /** O endereço do post aberto no painel, para destacar a linha. */
   aberto?: string;
 }) {
@@ -47,7 +45,7 @@ export function AbaBlog({
       <span className="text-caption text-inkMuted">
         {posts.length} {posts.length === 1 ? "post" : "posts"}
       </span>
-      <CriarPost handle={handle} base={base} gifLigado={gifLigado} />
+      <CriarPost handle={handle} base={base} />
     </div>
   ) : null;
 
