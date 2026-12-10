@@ -79,40 +79,65 @@ export function FormularioDePerfil({
   const medidasAtuais = nova?.medidas ?? medidasDaFoto;
   const cores = fundoDaPagina(fundo);
 
+  /*
+   * O "Trocar foto" vira **slot** do `AjusteDeImagem`.
+   *
+   * Ele é do formulário — quem tem o `<input type="file">` é esta tela —, e
+   * o alinhamento pedido é com a régua e o "Centralizar", que são do design
+   * system. Passá-lo por prop é o que deixa os três na largura da foto sem
+   * o design system importar de `features/`.
+   */
+  const trocarFoto = (
+    <Button variant="secondary" size="sm" onClick={() => arquivoRef.current?.click()}>
+      {fotoAtual ? "Trocar foto" : "Enviar foto"}
+    </Button>
+  );
+
   return (
     <form action={acao} className={`${cores.pagina} flex flex-col gap-3 rounded-md p-3`}>
       <section className={`${cores.cartao} flex flex-col gap-2 rounded-sm p-3`}>
         <SectionTitle>Foto de perfil</SectionTitle>
 
+        {/*
+          **A instrução vem antes da foto**, e os controles depois dela, numa
+          coluna da largura da foto (PO, 10 de dezembro de 2026). Antes ela
+          ficava ao lado, junto dos controles, e a pessoa lia como ajustar
+          depois de já ter tentado.
+        */}
         {fotoAtual && medidasAtuais ? (
-          <AjusteDeImagem
-            forma="hexagono"
-            className="size-fotoAjuste"
-            // Trocar a foto recomeça o ajuste do zero, em vez de herdar o
-            // enquadramento da anterior, que foi feito para outra imagem.
-            key={fotoAtual}
-            url={fotoAtual}
-            medidas={medidasAtuais}
-            inicial={nova ? ENQUADRAMENTO_PADRAO : enquadramento}
-            onMudar={setEnquadramento}
-          />
-        ) : (
-          <div className="flex items-center gap-3">
-            <Avatar nome={nome} url={fotoAtual} tamanho="perfil" />
+          <>
             <p className="text-caption text-inkMuted">
-              Sem foto, o Hub mostra as suas iniciais.
-              {fotoAtual && !medidasAtuais
-                ? " Esta imagem não pôde ser medida, então fica centralizada."
-                : ""}
+              Arraste a imagem para posicionar, ou use as setas do teclado. O controle aproxima.
             </p>
-          </div>
+            <AjusteDeImagem
+              forma="hexagono"
+              className="size-fotoAjuste"
+              // Trocar a foto recomeça o ajuste do zero, em vez de herdar o
+              // enquadramento da anterior, que foi feito para outra imagem.
+              key={fotoAtual}
+              url={fotoAtual}
+              medidas={medidasAtuais}
+              inicial={nova ? ENQUADRAMENTO_PADRAO : enquadramento}
+              onMudar={setEnquadramento}
+              acoes={trocarFoto}
+            />
+          </>
+        ) : (
+          <>
+            <div className="flex items-center gap-3">
+              <Avatar nome={nome} url={fotoAtual} tamanho="perfil" />
+              <p className="text-caption text-inkMuted">
+                Sem foto, o Hub mostra as suas iniciais.
+                {fotoAtual && !medidasAtuais
+                  ? " Esta imagem não pôde ser medida, então fica centralizada."
+                  : ""}
+              </p>
+            </div>
+            {/* Sem foto não há o que ajustar, então o botão fica sozinho e
+                em largura própria. */}
+            <div className="flex flex-wrap gap-2">{trocarFoto}</div>
+          </>
         )}
-
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" size="sm" onClick={() => arquivoRef.current?.click()}>
-            {fotoAtual ? "Trocar foto" : "Enviar foto"}
-          </Button>
-        </div>
 
         <p
           className={problemaDaFoto ? "text-caption text-error" : "text-caption text-inkMuted"}
@@ -301,6 +326,7 @@ export function FormularioDePerfil({
       ) : null}
 
       <Button
+        size="sm"
         type="submit"
         disabled={pendente || link !== null || problemaDaFoto !== null}
         disabledHint={problemaDaFoto ?? (link ? "Tire o endereço do Sobre mim." : undefined)}

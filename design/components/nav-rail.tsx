@@ -324,7 +324,7 @@ export function NavRail({
         2026: é a ação que se procura, e procurá-la no fim custava varrer a
         coluna inteira.
 
-        Desenhado como os irmãos, e **o glifo em `acentoCriar`** — roxo no
+        Desenhado como os irmãos, e **o glifo em `acao`** — roxo no
         claro, amarelo no escuro. O pedido era amarelo nos dois, como a logo,
         e a medida mudou a resposta: `sun` sobre a página dá 1,20:1 no claro e
         o `+` sumiria. A logo escapa disso por ser um quadrado amarelo com o

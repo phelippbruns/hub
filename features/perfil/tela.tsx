@@ -177,7 +177,7 @@ export async function TelaDePerfil({
             daqui.
           */
           <Suspense fallback={null}>
-            <PainelAoLado handle={perfil.handle} post={post} />
+            <PainelAoLado handle={perfil.handle} post={post} base={base} />
           </Suspense>
         ) : null}
       </div>
@@ -195,7 +195,16 @@ export async function TelaDePerfil({
  * `?post=` velho de um post apagado não pode transformar a página inteira
  * numa tela de erro.
  */
-async function PainelAoLado({ handle, post }: { handle: string; post: string }) {
+async function PainelAoLado({
+  handle,
+  post,
+  base,
+}: {
+  handle: string;
+  post: string;
+  /** O endereço desta tela, para o editor voltar ao post depois de salvar. */
+  base: string;
+}) {
   const viewer = await getViewer();
 
   let dados;
@@ -227,6 +236,9 @@ async function PainelAoLado({ handle, post }: { handle: string; post: string }) 
       larguraInicial={larguraDoPainelDoPost((await cookies()).get(COOKIE_DO_POST)?.value)}
       souAutor={dados.souAutor}
       fixado={dados.fixado}
+      corpo={dados.corpo}
+      base={base}
+      gifLigado={gifEstaLigado()}
     >
       <CorpoDoPost post={dados} />
     </PainelDoPost>

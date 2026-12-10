@@ -36,12 +36,22 @@ import { salvarPost, type EstadoDoEditor } from "./actions";
 /** Fora do componente: um literal novo a cada render trocaria as opções. */
 const DOCUMENTO_VAZIO = { type: "doc", content: [{ type: "paragraph" }] };
 
+/**
+ * O post que está sendo editado, quando há um (RN39: post se edita).
+ *
+ * Nulo é "post novo". É a mesma janela e o mesmo formulário nos dois casos,
+ * porque editar é escrever de novo — uma segunda janela quase igual
+ * divergiria na primeira correção feita só de um lado.
+ */
+export type PostParaEditar = { id: string; titulo: string; corpo: unknown };
+
 export function EditorDePost({
   aberto,
   onFechar,
   handle,
   base,
   gifLigado,
+  post = null,
 }: {
   aberto: boolean;
   onFechar: () => void;
@@ -49,13 +59,20 @@ export function EditorDePost({
   /** O endereço desta tela, para ir ao post depois de publicar. */
   base: string;
   gifLigado: boolean;
+  post?: PostParaEditar | null;
 }) {
   return (
-    <Janela titulo="Novo post" aberta={aberto} onFechar={onFechar}>
+    <Janela titulo={post ? "Editar post" : "Novo post"} aberta={aberto} onFechar={onFechar}>
       {/* Montado só quando abre: cada abertura começa limpa, em vez de
           guardar o que foi escrito e desistido na vez anterior. */}
       {aberto ? (
-        <FormularioDePost handle={handle} base={base} gifLigado={gifLigado} onFechar={onFechar} />
+        <FormularioDePost
+          handle={handle}
+          base={base}
+          gifLigado={gifLigado}
+          post={post}
+          onFechar={onFechar}
+        />
       ) : null}
     </Janela>
   );
@@ -73,15 +90,18 @@ export function FormularioDePost({
   handle,
   base,
   gifLigado,
+  post = null,
   onFechar,
 }: {
   handle: string;
   base: string;
   gifLigado: boolean;
+  /** Preenchido quando a janela abriu para editar um post publicado. */
+  post?: PostParaEditar | null;
   onFechar: () => void;
 }) {
   const router = useRouter();
-  const [titulo, setTitulo] = useState("");
+  const [titulo, setTitulo] = useState(post?.titulo ?? "");
   const [capa, setCapa] = useState<File | null>(null);
   const [escolhendoGif, setEscolhendoGif] = useState(false);
   const [estado, enviar, enviando] = useActionState<EstadoDoEditor, FormData>(salvarPost, {});
@@ -98,7 +118,15 @@ export function FormularioDePost({
 
   const editor = useEditor({
     extensions: extensoesDoPost,
-    content: DOCUMENTO_VAZIO,
+    /*
+      O corpo do post que está sendo editado, ou o documento vazio.
+
+      `post.corpo` vem do servidor como `unknown` — quem desenha valida de
+      novo antes de usar, e o Tiptap descarta sozinho o nó que o schema dele
+      não conhece. Confiar aqui não abre porta nenhuma: o que vale na hora de
+      salvar é o que `documentoEnviadoSchema` aceitar, no servidor.
+    */
+    content: (post?.corpo as typeof DOCUMENTO_VAZIO | undefined) ?? DOCUMENTO_VAZIO,
     // O Next avisa sobre diferença entre servidor e navegador se o editor
     // tentar desenhar na renderização do servidor.
     immediatelyRender: false,
@@ -182,6 +210,9 @@ export function FormularioDePost({
     arquivos.forEach((arquivo, i) => dados.set(`imagem${i}`, arquivo));
     dados.set("documento", JSON.stringify(documento));
     dados.set("handle", handle);
+    // Com `postId`, a action chama `editarPost` em vez de `criarPost`
+    // (RN39). Sem ele, é post novo.
+    if (post) dados.set("postId", post.id);
     if (capa) dados.set("capa", capa);
     enviar(dados);
   }

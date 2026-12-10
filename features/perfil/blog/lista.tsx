@@ -121,7 +121,6 @@ function Linha({
       <PostRow
         titulo={post.titulo}
         resumo={post.resumo}
-        minutos={post.minutos}
         quando={haQuantoTempo(post.quando)}
         fixado={post.fixado}
         comGif={post.comGif}

@@ -12,6 +12,7 @@ import {
 import { CloseIcon, MoreOptionsIcon, PinIcon } from "@/design/icons";
 import { COOKIE_DO_POST, LARGURA_MINIMA_DO_POST } from "./shared";
 import { apagarMeuPost, fixarMeuPost } from "./actions";
+import { EditorDePost } from "./editor";
 
 /**
  * O post aberto ao lado do perfil.
@@ -39,6 +40,9 @@ export function PainelDoPost({
   larguraInicial,
   souAutor,
   fixado,
+  corpo,
+  base,
+  gifLigado,
   children,
 }: {
   postId: string;
@@ -50,12 +54,23 @@ export function PainelDoPost({
   larguraInicial: number;
   souAutor: boolean;
   fixado: boolean;
+  /**
+   * O documento do post, para o editor abrir preenchido (RN39).
+   *
+   * Vem de cima e não de uma busca nova: a tela já carregou o corpo para
+   * desenhar o post, e buscar outra vez ao abrir o menu seria pagar duas
+   * vezes pela mesma leitura.
+   */
+  corpo: unknown;
+  /** O endereço desta tela, para o editor voltar ao post depois de salvar. */
+  base: string;
+  gifLigado: boolean;
   children: ReactNode;
 }) {
   const router = useRouter();
   const caminho = usePathname();
   const parametros = useSearchParams();
-  const [aberto, setAberto] = useState<"nenhum" | "menu" | "apagar">("nenhum");
+  const [aberto, setAberto] = useState<"nenhum" | "menu" | "apagar" | "editar">("nenhum");
   const [largura, setLargura] = useState(larguraInicial);
   const [pendente, iniciar] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
@@ -159,6 +174,18 @@ export function PainelDoPost({
                 onFechar={() => setAberto("nenhum")}
                 ancora={grupoDoMenu}
               >
+                {/*
+                  **Os três itens têm o mesmo peso**, desde 10 de dezembro de
+                  2026. "Fixar" era `secondary` (preenchido) e "Apagar" era
+                  `danger` (vazado), e o PO relatou isso como "ficou feio
+                  apagar post não estar preenchido e fixar no perfil
+                  preenchido" — duas formas de botão empilhadas num menu,
+                  onde todos os itens fazem a mesma coisa: escolher.
+
+                  Agora só a **cor** distingue o destrutivo. `highlight`
+                  continua marcando o estado fixado, que é informação e não
+                  hierarquia.
+                */}
                 <Button
                   variant={fixado ? "highlight" : "secondary"}
                   size="sm"
@@ -182,7 +209,26 @@ export function PainelDoPost({
                   Posts fixados aparecem no topo do seu blog. Cabem três.
                 </p>
 
-                <Button variant="danger" size="sm" onClick={() => setAberto("apagar")}>
+                {/*
+                  **Editar post**, abaixo de Fixar (pedido do PO, 10 de
+                  dezembro de 2026). A RN39 sempre disse que post se edita —
+                  ao contrário de contribuição, que é fala numa conversa — e
+                  `editarPost` já existia na camada de dados. Faltava a porta.
+
+                  A data da lista **não muda** ao editar: ela é a de
+                  publicação, e mudá-la faria corrigir uma vírgula subir o
+                  post no próprio blog.
+                */}
+                <Button variant="secondary" size="sm" onClick={() => setAberto("editar")}>
+                  Editar post
+                </Button>
+
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="text-error"
+                  onClick={() => setAberto("apagar")}
+                >
                   Apagar post
                 </Button>
               </MenuSuspenso>
@@ -190,6 +236,15 @@ export function PainelDoPost({
           </div>
         ) : null}
       </div>
+
+      <EditorDePost
+        aberto={aberto === "editar"}
+        onFechar={() => setAberto("nenhum")}
+        handle={handle}
+        base={base}
+        gifLigado={gifLigado}
+        post={{ id: postId, titulo, corpo }}
+      />
 
       {erro ? (
         <p role="alert" className="text-caption text-error">

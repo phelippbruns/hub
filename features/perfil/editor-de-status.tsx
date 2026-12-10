@@ -132,11 +132,17 @@ function Formulario({ atual, onFechar }: { atual: StatusDaTela; onFechar: () => 
             <span />
           )}
 
+          {/*
+            `size="sm"` nos dois, como o "Limpar status" ao lado — pedido do
+            PO em 10 de dezembro de 2026: os três estavam no tamanho `md` e
+            pesavam mais que o campo de texto que eles confirmam.
+          */}
           <div className="flex gap-2">
-            <Button variant="secondary" type="button" onClick={onFechar}>
+            <Button variant="secondary" size="sm" type="button" onClick={onFechar}>
               Cancelar
             </Button>
             <Button
+              size="sm"
               type="submit"
               disabled={vazio || passou || salvando}
               disabledHint={

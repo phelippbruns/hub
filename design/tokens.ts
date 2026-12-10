@@ -45,8 +45,10 @@ export const color = {
   lavenderSoft: "#E4DFFF",
   /** Ícone lavanda sobre lavenderSoft: a pastilha do tipo no feed e o ícone dos filtros. 3,8:1 no claro e 6,0:1 no escuro, acima dos 3:1 que a WCAG 1.4.11 pede para ícone que carrega sentido. */
   lavenderStrong: "#6C5CE0",
-  /** O glifo do + de Criar na barra lateral, e só ele. Roxo no claro, amarelo no escuro — decisão do PO em 5 de dezembro de 2026, e os dois valores são a mesma decisão, não dois acertos. O pedido era amarelo nos dois temas, como a logo, e a medida mudou a resposta: sun sobre a página dá 1,20:1 no claro e o + sumiria. A logo funciona porque é um quadrado amarelo com o glifo escuro dentro, não um traço amarelo. Aqui dá 4,3:1 no claro e 13,6:1 no escuro, acima dos 3:1 da WCAG 1.4.11. Token próprio e não lavenderStrong com sun: aqueles dois têm outro dono (a pastilha do tipo e o ciclo), e mudá-los levaria o + junto sem ninguém pedir. */
-  acentoCriar: "#6C5CE0",
+  /** A cor da AÇÃO no Hub: o fundo do botão primário (Salvar, Publicar, Entrar) e o glifo do + na barra lateral. Roxo no claro, amarelo no escuro — decisão do PO em 5 de dezembro de 2026 para o + e repetida em 10 de dezembro para o botão, que é como as duas viraram um token só: dois nomes para a mesma decisão divergem na primeira vez que um deles muda. O pedido original era amarelo nos dois temas, como a logo, e a medida mudou a resposta: sun sobre a página dá 1,20:1 no claro. Aqui dá 4,3:1 contra a página no claro e 13,6:1 no escuro. Não é lavenderStrong com sun: aqueles dois têm outro dono — a pastilha do tipo no feed e o ciclo — e mudá-los levaria a ação junto sem ninguém pedir. */
+  acao: "#6C5CE0",
+  /** Texto e glifo sobre acao. Branco no claro e ink no escuro, porque a cor de baixo inverte de clara para escura: 4,95:1 e 12,3:1. É o único par do Hub em que o texto troca de lado junto com o tema. */
+  onAcao: "#FFFFFF",
   /** Igual nos dois temas. Destaque do ciclo: selo Em destaque, botão Responder dentro do cartão de destaque, avatar dentro do destaque, aviso pendente. Um por tela. Texto sobre ela é onAccent. */
   sun: "#FFD95E",
   /** FIXO nos dois temas. Texto e glifo sobre lavender e sobre sun: 7,0:1 e 12,3:1, iguais no claro e no escuro, porque as duas cores de acento não mudam. É o princípio 5 do design system depois do tema escuro. */
@@ -159,8 +161,9 @@ export const colorUsage: Record<string, string> = {
     "Fundo da pastilha do tipo no feed, da etiqueta de mídia e do espaço reservado de mídia. ink sobre ele dá 13,0:1 nos dois temas. É também o fundo do bloco de carregando, que no escuro não pode ser lavanda a 40% — acenderia a tela. **Não é mais o hover**: desde 5 de dezembro de 2026 quem clareia item com o mouse em cima é realce, porque no escuro este valor ficava a 1,03:1 do cartão de post.",
   lavenderStrong:
     "Ícone lavanda sobre lavenderSoft: a pastilha do tipo no feed e o ícone dos filtros. 3,8:1 no claro e 6,0:1 no escuro, acima dos 3:1 que a WCAG 1.4.11 pede para ícone que carrega sentido.",
-  acentoCriar:
-    "O glifo do + de Criar na barra lateral, e só ele. Roxo no claro, amarelo no escuro — decisão do PO em 5 de dezembro de 2026, e os dois valores são a mesma decisão, não dois acertos. O pedido era amarelo nos dois temas, como a logo, e a medida mudou a resposta: sun sobre a página dá 1,20:1 no claro e o + sumiria. A logo funciona porque é um quadrado amarelo com o glifo escuro dentro, não um traço amarelo. Aqui dá 4,3:1 no claro e 13,6:1 no escuro, acima dos 3:1 da WCAG 1.4.11. Token próprio e não lavenderStrong com sun: aqueles dois têm outro dono (a pastilha do tipo e o ciclo), e mudá-los levaria o + junto sem ninguém pedir.",
+  acao: "A cor da AÇÃO no Hub: o fundo do botão primário (Salvar, Publicar, Entrar) e o glifo do + na barra lateral. Roxo no claro, amarelo no escuro — decisão do PO em 5 de dezembro de 2026 para o + e repetida em 10 de dezembro para o botão, que é como as duas viraram um token só: dois nomes para a mesma decisão divergem na primeira vez que um deles muda. O pedido original era amarelo nos dois temas, como a logo, e a medida mudou a resposta: sun sobre a página dá 1,20:1 no claro. Aqui dá 4,3:1 contra a página no claro e 13,6:1 no escuro. Não é lavenderStrong com sun: aqueles dois têm outro dono — a pastilha do tipo no feed e o ciclo — e mudá-los levaria a ação junto sem ninguém pedir.",
+  onAcao:
+    "Texto e glifo sobre acao. Branco no claro e ink no escuro, porque a cor de baixo inverte de clara para escura: 4,95:1 e 12,3:1. É o único par do Hub em que o texto troca de lado junto com o tema.",
   sun: "Igual nos dois temas. Destaque do ciclo: selo Em destaque, botão Responder dentro do cartão de destaque, avatar dentro do destaque, aviso pendente. Um por tela. Texto sobre ela é onAccent.",
   onAccent:
     "FIXO nos dois temas. Texto e glifo sobre lavender e sobre sun: 7,0:1 e 12,3:1, iguais no claro e no escuro, porque as duas cores de acento não mudam. É o princípio 5 do design system depois do tema escuro.",
@@ -200,14 +203,14 @@ export const colorUsage: Record<string, string> = {
 };
 
 /**
- * As mesmas 44 cores no tema escuro — decidido.
+ * As mesmas 45 cores no tema escuro — decidido.
  *
  * Mapa vazio enquanto ninguém preencheu o campo `dark` no JSON, e por isso
  * o tipo é `Record`, não um objeto literal: o teste de contraste olha o
  * tamanho para saber se tem o que medir, em vez de o `typecheck` quebrar no
  * dia em que alguém decidir.
  *
- * O gerador só aceita 0 ou 44 — tema pela metade deixa a cor
+ * O gerador só aceita 0 ou 45 — tema pela metade deixa a cor
  * esquecida com o valor claro, e vira texto claro sobre fundo claro num canto
  * que ninguém abre.
  */
@@ -232,7 +235,8 @@ export const colorDark: Record<string, string> = {
   lavender: "#A69CFB",
   lavenderSoft: "#2A2545",
   lavenderStrong: "#A69CFB",
-  acentoCriar: "#FFD95E",
+  acao: "#FFD95E",
+  onAcao: "#1E1A33",
   sun: "#FFD95E",
   onAccent: "#1E1A33",
   veu: "#1E1A33",
@@ -562,5 +566,6 @@ export const contrastPairs = [
   { foreground: "inkMuted", background: "realce", expected: 5.8, usage: "qualquer-texto" },
   { foreground: "realce", background: "paper", expected: 1.3, usage: "superficie-sutil" },
   { foreground: "onDestaque", background: "destaqueRealce", expected: 12, usage: "qualquer-texto" },
-  { foreground: "acentoCriar", background: "surfacePage", expected: 4.3, usage: "sinal-grafico" },
+  { foreground: "acao", background: "surfacePage", expected: 4.3, usage: "sinal-grafico" },
+  { foreground: "onAcao", background: "acao", expected: 4.9, usage: "qualquer-texto" },
 ] as const;

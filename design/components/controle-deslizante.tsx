@@ -34,6 +34,7 @@ export function ControleDeslizante({
   onMudar,
   /** `escuro` é sobre a imagem: a trilha e o texto viram claros. */
   tom = "claro",
+  comDegraus = true,
   className,
 }: {
   rotulo: string;
@@ -44,6 +45,18 @@ export function ControleDeslizante({
   degrau?: number;
   onMudar: (valor: number) => void;
   tom?: "claro" | "escuro";
+  /**
+   * Os botões `−` e `+` ao lado da trilha.
+   *
+   * Ligados por padrão. Desligados no ajuste da foto de perfil desde 10 de
+   * dezembro de 2026: o PO pediu a régua "com a mesma largura da foto, não
+   * é necessário destaque (ícone de menos)", e ali os dois botões comiam a
+   * largura e desenhavam um `−` preenchido ao lado de um `+` solto.
+   *
+   * **Não se perde o degrau fino**: o `<input type="range">` responde às
+   * setas do teclado sozinho, e é dele que a precisão vinha.
+   */
+  comDegraus?: boolean;
   className?: string;
 }) {
   const id = useId();
@@ -62,15 +75,17 @@ export function ControleDeslizante({
         {rotulo}
       </label>
 
-      <RoundIconButton
-        label={`Diminuir ${rotulo.toLowerCase()}`}
-        tamanho="sm"
-        disabled={valor <= minimo}
-        disabledHint="Já está no mínimo"
-        onClick={() => mover(-degrau)}
-      >
-        −
-      </RoundIconButton>
+      {comDegraus ? (
+        <RoundIconButton
+          label={`Diminuir ${rotulo.toLowerCase()}`}
+          tamanho="sm"
+          disabled={valor <= minimo}
+          disabledHint="Já está no mínimo"
+          onClick={() => mover(-degrau)}
+        >
+          −
+        </RoundIconButton>
+      ) : null}
 
       <input
         id={id}
@@ -90,15 +105,17 @@ export function ControleDeslizante({
         className={cn("hub-deslizante min-w-0 flex-1", escuro && "hub-deslizante-escuro")}
       />
 
-      <RoundIconButton
-        label={`Aumentar ${rotulo.toLowerCase()}`}
-        tamanho="sm"
-        disabled={valor >= maximo}
-        disabledHint="Já está no máximo"
-        onClick={() => mover(degrau)}
-      >
-        +
-      </RoundIconButton>
+      {comDegraus ? (
+        <RoundIconButton
+          label={`Aumentar ${rotulo.toLowerCase()}`}
+          tamanho="sm"
+          disabled={valor >= maximo}
+          disabledHint="Já está no máximo"
+          onClick={() => mover(degrau)}
+        >
+          +
+        </RoundIconButton>
+      ) : null}
     </div>
   );
 }

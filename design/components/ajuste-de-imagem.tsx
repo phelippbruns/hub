@@ -59,6 +59,7 @@ export function AjusteDeImagem({
   controles = "ao-lado",
   camposEscondidos = true,
   className,
+  acoes,
   children,
 }: {
   url: string;
@@ -91,6 +92,15 @@ export function AjusteDeImagem({
   prefixo?: string;
   /** `"dentro"` põe a régua e os botões sobre a própria imagem. */
   controles?: "ao-lado" | "dentro";
+  /**
+   * Ações de quem compõe, ao lado do "Centralizar" (só com
+   * `controles="ao-lado"`).
+   *
+   * Existe por causa do "Trocar foto": ele é do formulário do perfil, e o
+   * design system não pode importar de `features/`. Com slot, quem tem o
+   * botão o passa, e quem conhece a largura da foto o alinha.
+   */
+  acoes?: ReactNode;
   /**
    * Quem renderiza os três campos escondidos.
    *
@@ -287,6 +297,9 @@ export function AjusteDeImagem({
         minimo={ZOOM_MINIMO}
         maximo={ZOOM_MAXIMO}
         tom={dentro ? "escuro" : "claro"}
+        // Fora da imagem a régua ocupa a largura da foto, sem os botões de
+        // degrau: pedido do PO em 10 de dezembro de 2026.
+        comDegraus={dentro}
         onMudar={(zoom) => {
           tocado.current = true;
           aplicar({ ...enquadramento, zoom }, emUso);
@@ -297,7 +310,7 @@ export function AjusteDeImagem({
   );
 
   return (
-    <div className={cn(dentro ? "contents" : "flex flex-wrap items-center gap-4")}>
+    <div className={cn(dentro ? "contents" : "flex flex-col gap-2")}>
       <div
         ref={medirCaixa}
         /*
@@ -483,18 +496,26 @@ export function AjusteDeImagem({
 
       {dentro ? null : (
         /*
-          Com os controles **ao lado** — a foto de perfil —, a ordem é a
-          mesma da faixa de dentro: a régua e o Centralizar embaixo da
-          instrução, e o Centralizar na linha dos botões quando há botões.
-          Aqui não há outros, então ele fica sozinho.
+          **Uma coluna, na largura da foto** — pedido do PO em 10 de dezembro
+          de 2026: "a aproximação embaixo da foto, com a mesma largura;
+          centralizar ao lado de trocar foto".
+
+          Os controles ficavam **ao lado** da foto, numa linha de flex, e por
+          isso tinham três larguras e três alinhamentos diferentes. Pior: o
+          "Trocar foto" nem morava aqui — ele é do formulário do perfil, uma
+          camada acima —, então não havia como alinhá-lo com nada daqui.
+
+          A saída é o slot `acoes`: quem compõe passa o botão dele, e o
+          componente põe os dois lado a lado numa grade de duas colunas
+          iguais. O design system continua sem importar de `features/`.
         */
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <p className="text-caption text-inkMuted">
-            Arraste a imagem para posicionar, ou use as setas do teclado. O controle aproxima.
-          </p>
+        <>
           <span className="flex w-full items-center gap-2">{regua}</span>
-          <span className="flex flex-wrap justify-end gap-2">{centralizar}</span>
-        </div>
+          <div className={cn("grid gap-2", acoes ? "grid-cols-2" : "grid-cols-1")}>
+            {acoes}
+            {centralizar}
+          </div>
+        </>
       )}
 
       {/* O que vai para o servidor — que confere de novo, com as medidas dele. */}

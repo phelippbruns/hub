@@ -109,15 +109,17 @@ export function MenuDeCriar({ gifLigado = false }: { gifLigado?: boolean }) {
       >
         <Eixo>
           {/*
-            **Só o glifo tem cor** — `acentoCriar`, roxo no claro e amarelo no
-            escuro (PO, 5 de dezembro de 2026). O pedido era amarelo nos dois,
-            como a logo; `sun` sobre a página dá 1,20:1 no claro e o + sumiria.
+            **Só o glifo tem cor** — `acao`, roxo no claro e amarelo no escuro
+            (PO, 5 de dezembro de 2026). O pedido era amarelo nos dois, como a
+            logo; `sun` sobre a página dá 1,20:1 no claro e o + sumiria.
 
-            É token, e não `lavenderStrong` no claro com `sun` no escuro: esses
-            dois têm outro dono — a pastilha do tipo no feed e o ciclo —, e
-            mudá-los um dia levaria o + junto sem ninguém pedir.
+            O token chamava-se `acentoCriar` até 10 de dezembro, quando o PO
+            pediu **a mesma cor** para o botão primário. Duas decisões iguais
+            com nomes diferentes divergem na primeira vez que uma muda, então
+            viraram uma: `acao` é a cor da ação no Hub, aqui como glifo e no
+            botão como fundo.
           */}
-          <CreateIcon decorative className="text-acentoCriar size-iconNav" />
+          <CreateIcon decorative className="text-acao size-iconNav" />
         </Eixo>
         {/* O rótulo segue `inkMuted` como os irmãos: colorido, ele seria a
             única linha de texto em cor da barra aberta. */}
