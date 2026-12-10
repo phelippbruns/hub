@@ -1,5 +1,5 @@
 /**
- * RN40: os seis tipos de status do perfil, e o que cada um vale.
+ * RN40: os cinco tipos de status do perfil, e o que cada um vale.
  *
  * **Sem `"use client"` e sem import nenhum**, de propósito — como
  * `lib/rotas.ts`. Este arquivo atravessa as três camadas: a pílula e o
@@ -13,13 +13,11 @@
  */
 
 /*
- * A ordem é a da tela, e ela diz alguma coisa: os quatro primeiros são
- * lazer e o trabalho fecha a lista, com o Personalizado por último porque
- * ele é a saída para o que não cabe nos outros.
- *
- * `playing` entrou em 10 de dezembro de 2026, a pedido do PO.
+ * **Todos os tipos que o Hub sabe ler**, incluindo os que ele não oferece
+ * mais. O banco guarda o que foi escolhido no dia em que foi escolhido, e
+ * apagar um valor daqui quebraria a leitura de uma linha antiga.
  */
-export const TIPOS_DE_STATUS = [
+export const TIPOS_DE_STATUS_CONHECIDOS = [
   "listening",
   "reading",
   "watching",
@@ -27,13 +25,31 @@ export const TIPOS_DE_STATUS = [
   "working",
   "custom",
 ] as const;
-export type TipoDeStatus = (typeof TIPOS_DE_STATUS)[number];
+export type TipoDeStatus = (typeof TIPOS_DE_STATUS_CONHECIDOS)[number];
+
+/*
+ * **Os que o editor oferece**, na ordem da tela: os quatro primeiros são
+ * lazer e o trabalho fecha.
+ *
+ * `playing` entrou em 10 de dezembro de 2026, e **`custom` saiu no mesmo
+ * dia**, a pedido do PO — ele queria os tipos numa linha só, e o
+ * Personalizado era o sexto, o que quebrava a linha. Ele era também o único
+ * sem prefixo e o único que ia a 60 caracteres: sair dele é sair da exceção.
+ *
+ * Duas listas, e não uma, porque elas dizem coisas diferentes: esta é o que
+ * se pode escolher **hoje**, a de cima é o que se pode **ler**. Um teste
+ * exige que esta seja subconjunto daquela — senão o editor ofereceria um
+ * tipo que a pílula não sabe desenhar.
+ */
+export const TIPOS_DE_STATUS = ["listening", "reading", "watching", "playing", "working"] as const;
 
 /**
  * O prefixo que a tela põe antes do texto, ou `null` no Personalizado.
  *
- * "Ouvindo Floating Points" é uma frase; o Personalizado já é a frase
- * inteira ("De férias até segunda") e um prefixo a quebraria.
+ * "Ouvindo Floating Points" é uma frase; o Personalizado já era a frase
+ * inteira ("De férias até segunda") e um prefixo a quebraria. Ele não é
+ * mais oferecido, mas linhas antigas continuam existindo e continuam sendo
+ * desenhadas.
  */
 export function prefixoDoStatus(tipo: TipoDeStatus): string | null {
   // `switch` e não objeto indexado: o lint do Hub barra indexar por variável.
@@ -61,10 +77,10 @@ export function nomeDoStatus(tipo: TipoDeStatus): string {
 /**
  * O limite de caracteres de cada tipo.
  *
- * Diferentes de propósito: nos quatro com prefixo, o que a pessoa escreve é
- * só o complemento, e 40 bastam. O Personalizado é a frase toda, e aí os 60
- * são dela. Um limite único de 60 deixaria "Ouvindo " mais 60 caracteres
- * passar, e a pílula estouraria a linha no perfil de todo mundo.
+ * Diferentes de propósito: nos cinco com prefixo, o que a pessoa escreve é
+ * só o complemento, e 40 bastam. O Personalizado era a frase toda, e aí os
+ * 60 eram dela. Um limite único de 60 deixaria "Ouvindo " mais 60
+ * caracteres passar, e a pílula estouraria a linha no perfil de todo mundo.
  */
 export function limiteDoStatus(tipo: TipoDeStatus): number {
   return tipo === "custom" ? 60 : 40;

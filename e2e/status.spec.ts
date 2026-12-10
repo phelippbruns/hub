@@ -7,8 +7,8 @@ import { cadastroConcluido, concluirOnboarding } from "./apoio-tela";
  *
  * O que esta jornada guarda, e que teste de unidade não alcança: que a
  * pílula **não existe** no perfil de quem não tem status, que o prefixo
- * aparece em quatro tipos e some no quinto, e que o editor fecha só depois
- * de o servidor aceitar.
+ * aparece nos cinco tipos, que os cinco cabem numa linha, e que o editor
+ * fecha só depois de o servidor aceitar.
  */
 
 function unico(p: string) {
@@ -73,7 +73,9 @@ test.describe("RN40: o status no perfil", () => {
     await expect(page.getByRole("button", { name: "Definir status" })).toHaveCount(0);
   });
 
-  test("RN40: os quatro tipos levam prefixo, e o personalizado não", async ({ page }) => {
+  test("RN40: todos os tipos levam prefixo, e o Personalizado não se escolhe mais", async ({
+    page,
+  }) => {
     const handle = await entrarNoApp(page, "prefixo");
     await page.goto("/perfil");
 
@@ -86,21 +88,51 @@ test.describe("RN40: o status no perfil", () => {
       page.getByRole("button", { name: "Status: Ouvindo Floating Points, Cascade" }),
     ).toBeVisible();
 
-    // O mesmo texto em Personalizado perde o prefixo.
+    // O tipo que entrou no mesmo dia em que o Personalizado saiu.
     await abrirEditor(page);
-    await page.getByRole("button", { name: "Personalizado", exact: true }).click();
-    await page.getByLabel("Escreva seu status").fill("De férias até segunda");
+    await page.getByRole("button", { name: "Jogando", exact: true }).click();
+    await page.getByLabel("Jogando…").fill("Outer Wilds");
     await page.getByRole("button", { name: "Salvar" }).click();
 
-    await expect(page.getByRole("button", { name: "Status: De férias até segunda" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Status: Jogando Outer Wilds" })).toBeVisible();
 
     const [linha] = await consultar<{ kind: string; text: string }>(
       `SELECT kind, text FROM profile_statuses
         WHERE profile_id = (SELECT id FROM profiles WHERE handle = '${handle}')
           AND ended_at IS NULL`,
     );
-    expect(linha?.kind).toBe("custom");
-    expect(linha?.text).toBe("De férias até segunda");
+    expect(linha?.kind).toBe("playing");
+    expect(linha?.text).toBe("Outer Wilds");
+
+    // Positivo antes do negativo: o editor está aberto e tem tipos.
+    await abrirEditor(page);
+    await expect(page.getByRole("button", { name: "Trabalhando em", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Personalizado", exact: true })).toHaveCount(0);
+  });
+
+  /**
+   * **Os cinco numa linha** (PO, 10 de dezembro de 2026).
+   *
+   * A medida é o topo de cada chip: numa linha só, os cinco têm o mesmo.
+   * `toBeVisible` nos cinco passa com o quinto embaixo — foi exatamente o
+   * que acontecia com seis, e ninguém mediu.
+   */
+  test("RN40: os cinco tipos cabem numa linha", async ({ page }) => {
+    await entrarNoApp(page, "umalinha");
+    await page.goto("/perfil");
+    await abrirEditor(page);
+
+    const chips = page.getByRole("dialog", { name: "Seu status" }).getByRole("button", {
+      name: /^(Ouvindo|Lendo|Assistindo|Jogando|Trabalhando em)$/,
+    });
+    await expect(chips).toHaveCount(5);
+
+    const topos = await chips.evaluateAll((nos) =>
+      nos.map((no) => Math.round(no.getBoundingClientRect().top)),
+    );
+    expect(new Set(topos).size, `os chips caíram em linhas diferentes: ${topos.join(", ")}`).toBe(
+      1,
+    );
   });
 
   test("RN40: o anterior vai para o histórico, e não some", async ({ page }) => {
@@ -109,10 +141,10 @@ test.describe("RN40: o status no perfil", () => {
 
     for (const texto of ["Primeiro", "Segundo"]) {
       await abrirEditor(page);
-      await page.getByRole("button", { name: "Personalizado", exact: true }).click();
-      await page.getByLabel("Escreva seu status").fill(texto);
+      await page.getByRole("button", { name: "Lendo", exact: true }).click();
+      await page.getByLabel("Lendo…").fill(texto);
       await page.getByRole("button", { name: "Salvar" }).click();
-      await expect(page.getByRole("button", { name: `Status: ${texto}` })).toBeVisible();
+      await expect(page.getByRole("button", { name: `Status: Lendo ${texto}` })).toBeVisible();
     }
 
     const encerrados = await consultar<{ text: string }>(
@@ -128,12 +160,14 @@ test.describe("RN40: o status no perfil", () => {
     await page.goto("/perfil");
 
     await abrirEditor(page);
-    await page.getByRole("button", { name: "Personalizado", exact: true }).click();
-    await page.getByLabel("Escreva seu status").fill("Some daqui a pouco");
+    await page.getByRole("button", { name: "Lendo", exact: true }).click();
+    await page.getByLabel("Lendo…").fill("Some daqui a pouco");
     await page.getByRole("button", { name: "Salvar" }).click();
-    await expect(page.getByRole("button", { name: "Status: Some daqui a pouco" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Status: Lendo Some daqui a pouco" }),
+    ).toBeVisible();
 
-    await page.getByRole("button", { name: "Status: Some daqui a pouco" }).click();
+    await page.getByRole("button", { name: "Status: Lendo Some daqui a pouco" }).click();
     await page.getByRole("button", { name: "Limpar status" }).click();
 
     await expect(page.getByRole("button", { name: "Definir status" })).toBeVisible();
@@ -152,9 +186,9 @@ test.describe("RN40: o status no perfil", () => {
     await expect(page.getByText(/Este tipo aceita 40 caracteres\. Encurte/)).toBeVisible();
 
     // E o que foi escrito continua lá: trocar de tipo não apaga o texto.
-    await page.getByRole("button", { name: "Personalizado", exact: true }).click();
-    await expect(page.getByLabel("Escreva seu status")).toHaveValue("a".repeat(41));
-    await expect(salvar).toBeEnabled();
+    await page.getByRole("button", { name: "Jogando", exact: true }).click();
+    await expect(page.getByLabel("Jogando…")).toHaveValue("a".repeat(41));
+    await expect(salvar).toBeDisabled();
   });
 
   test("RN40: o status aparece no perfil para quem visita", async ({ page }) => {

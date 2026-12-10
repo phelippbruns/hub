@@ -45,7 +45,15 @@ export function EditorDeStatus({
 }
 
 function Formulario({ atual, onFechar }: { atual: StatusDaTela; onFechar: () => void }) {
-  const [tipo, setTipo] = useState<TipoDeStatus>(atual?.tipo ?? "listening");
+  /*
+    **Tipo que não se oferece mais não pode vir selecionado.** Quem tinha um
+    status Personalizado quando ele saiu (PO, 10 de dezembro de 2026) abriria
+    o editor com chip nenhum aceso e o salvar recusado pelo Zod, sem nada na
+    tela explicando. Cai em "Ouvindo", que é o primeiro — o texto escrito
+    continua ali, e a pessoa escolhe outro antes de salvar.
+  */
+  const oferecido = TIPOS_DE_STATUS.some((opcao) => opcao === atual?.tipo);
+  const [tipo, setTipo] = useState<TipoDeStatus>(oferecido ? atual!.tipo : "listening");
   const [texto, setTexto] = useState(atual?.texto ?? "");
   const [estado, salvar, salvando] = useActionState<EstadoDoStatus, FormData>(salvarMeuStatus, {});
   const [limpando, limparAction, limpandoAgora] = useActionState<EstadoDoStatus, FormData>(
@@ -71,7 +79,14 @@ function Formulario({ atual, onFechar }: { atual: StatusDaTela; onFechar: () => 
     <div className="flex flex-col gap-3">
       <fieldset className="flex flex-col gap-2">
         <legend className="text-caption text-ink mb-2 font-bold">Tipo</legend>
-        <div className="flex flex-wrap gap-2">
+        {/*
+          **Os cinco numa linha** (PO, 10 de dezembro de 2026). Eram seis com
+          `flex-wrap`, e o sexto caía sozinho numa segunda linha — uma lista
+          de escolha quebrada ao meio parece duas listas. Sem o `flex-wrap`,
+          o número de tipos passa a ser uma decisão com consequência visível:
+          um sétimo apertaria os outros em vez de sumir para baixo.
+        */}
+        <div className="flex gap-2">
           {TIPOS_DE_STATUS.map((opcao) => {
             const escolhido = opcao === tipo;
             return (

@@ -627,6 +627,42 @@ test.describe("RN39: escrever um post", () => {
   });
 
   /**
+   * **Aceso é estado, não enfeite.** O botão de Link é um componente à parte
+   * dos outros seis, e nasceu com um fundo próprio no estado desligado: numa
+   * barra em que ninguém tem fundo, ele parecia pressionado o tempo todo, e
+   * dizia que havia um link onde não havia nenhum.
+   *
+   * A medida é o `background-color` computado dos sete, com o cursor numa
+   * caixa vazia — aí nenhum deles está ativo, e qualquer fundo é mentira.
+   * `toBeVisible` passa com o defeito em pé; a cor, não.
+   */
+  test("sem formatação aplicada, nenhum botão da barra parece aceso", async ({ page }) => {
+    const handle = await entrarNoApp(page, "barra");
+    await page.goto("/perfil");
+    await perfilCarregado(page, handle);
+
+    await page.getByRole("button", { name: "Novo post" }).click();
+    await corpoDoPost(page).click();
+
+    const barra = page.getByRole("toolbar", { name: "Formatação do texto" });
+    const botoes = barra.getByRole("button");
+
+    // Positivo antes de medir: uma barra vazia passaria o laço calada.
+    await expect(botoes).toHaveCount(7);
+
+    for (const botao of await botoes.all()) {
+      const rotulo = await botao.getAttribute("aria-label");
+      expect(await botao.getAttribute("aria-pressed"), `${rotulo} nasceu pressionado`).toBe(
+        "false",
+      );
+      const fundo = await botao.evaluate((no) => getComputedStyle(no).backgroundColor);
+      expect(fundo, `${rotulo} tem fundo sem estar aceso`).toMatch(
+        /rgba\(0, 0, 0, 0\)|transparent/,
+      );
+    }
+  });
+
+  /**
    * **As fotos saem do texto e viram uma faixa**, com a primeira de capa
    * (PO, 10 de dezembro de 2026). O campo "Foto de capa" saiu junto.
    *

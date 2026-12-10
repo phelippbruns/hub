@@ -177,7 +177,75 @@ test.describe("seguir", () => {
   });
 });
 
+const PNG_DE_UM_PIXEL = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
 test.describe("editar o perfil", () => {
+  /**
+   * **A coluna da foto tem a largura da foto, e fica no centro** (PO, 10 de
+   * dezembro de 2026).
+   *
+   * A régua e os dois botões atravessavam o cartão inteiro enquanto a foto
+   * ocupava 240 px à esquerda — a aproximação parecia pertencer à seção, não
+   * à imagem. A medida é geométrica, e é a única que pega isto: `toBeVisible`
+   * passa com o controle de qualquer largura, em qualquer lugar.
+   */
+  test("os controles da foto não passam da largura dela, e a coluna é centrada", async ({
+    page,
+  }) => {
+    await entrarNoApp(page, "fotocol");
+    await page.goto("/perfil/editar");
+
+    await page.getByLabel("Escolher foto do perfil").setInputFiles({
+      name: "foto.png",
+      mimeType: "image/png",
+      buffer: PNG_DE_UM_PIXEL,
+    });
+
+    // Positivo antes de medir: sem o quadro, não há o que comparar.
+    const quadro = page.getByRole("group", { name: /Posicionar a imagem/ });
+    await expect(quadro).toBeVisible();
+
+    const caixa = async (alvo: ReturnType<typeof page.getByRole>) => {
+      const r = await alvo.boundingBox();
+      if (!r) throw new Error("elemento sem caixa");
+      return r;
+    };
+
+    const foto = await caixa(quadro);
+    const regua = await caixa(page.getByLabel("Aproximação", { exact: true }));
+    const trocar = await caixa(page.getByRole("button", { name: "Trocar foto" }));
+    const centralizar = await caixa(page.getByRole("button", { name: "Centralizar" }));
+
+    const dentro = (nome: string, r: { x: number; width: number }) => {
+      expect(r.x, `${nome} começa antes da foto`).toBeGreaterThanOrEqual(foto.x - 1);
+      expect(r.x + r.width, `${nome} passa da borda direita da foto`).toBeLessThanOrEqual(
+        foto.x + foto.width + 1,
+      );
+    };
+
+    dentro("a régua", regua);
+    dentro("o Trocar foto", trocar);
+    dentro("o Centralizar", centralizar);
+
+    /*
+      Centrada no cartão: a sobra à esquerda e a sobra à direita são iguais.
+      Um pixel de folga porque a largura do cartão pode ser ímpar.
+    */
+    const cartao = await caixa(
+      page
+        .getByRole("group", { name: /Posicionar a imagem/ })
+        .locator("xpath=ancestor::section[1]"),
+    );
+    const esquerda = foto.x - cartao.x;
+    const direita = cartao.x + cartao.width - (foto.x + foto.width);
+    expect(Math.abs(esquerda - direita), "a foto não está centrada no cartão").toBeLessThanOrEqual(
+      2,
+    );
+  });
+
   test("salva nome e descrição", async ({ page }) => {
     await entrarNoApp(page, "editar");
     await page.goto("/perfil/editar");

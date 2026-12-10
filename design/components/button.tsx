@@ -95,6 +95,24 @@ export const sizes: Record<Size, string> = {
   sm: "px-3 py-2 text-caption",
 };
 
+/**
+ * **Desativado é a própria cor, apagada** — e não uma cor de desativado.
+ *
+ * Era `bg-line` com texto em `inkMuted`, e isso tinha dois problemas que o
+ * PO viu no mesmo dia, em duas telas. O primeiro: contra o `fillGray` do
+ * Cancelar ao lado dá **1,23:1** — as duas pílulas eram a mesma pílula, e a
+ * hierarquia invertia, porque o Cancelar tem texto escuro e parecia o botão
+ * principal. O segundo: a cor da ação — roxo no
+ * claro, amarelo no escuro — **sumia** justamente no estado em que a pessoa
+ * mais olha para o botão, procurando o que falta.
+ *
+ * Com `opacity-60` ele continua sendo o botão que é, só desligado. É o mesmo
+ * padrão que `features/perfil/botao-do-canto.tsx` já usava.
+ *
+ * Contraste de texto não se aplica a controle desativado (WCAG 1.4.3), e o
+ * `disabledHint` ao lado continua dizendo o que falta — a cor nunca carrega
+ * esse sentido sozinha.
+ */
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: Variant;
   size?: Size;
@@ -122,9 +140,8 @@ export function Button({
       className={cn(
         "rounded-pill box-border inline-flex cursor-pointer items-center justify-center gap-1 font-semibold",
         variant === "icon" ? "" : sizes[size],
-        disabled
-          ? "border-line bg-line text-inkMuted cursor-not-allowed border-2"
-          : variants[variant],
+        variants[variant],
+        disabled ? "cursor-not-allowed opacity-60" : "",
         className,
       )}
       {...props}

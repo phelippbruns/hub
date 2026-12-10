@@ -332,6 +332,20 @@ export function FormularioDePost({
   );
 }
 
+/*
+  Minimalista: o botão desligado não tem fundo nenhum, e só acende ao passar
+  o mouse. Sete pílulas cinza empilhadas dentro do campo eram mais desenho do
+  que o texto que elas formatam.
+
+  Os dois moram no módulo, e não dentro da barra, porque o botão de Link é um
+  componente à parte — ele nasceu com `bg-surfacePage text-ink` no estado
+  desligado e **parecia aceso o tempo todo**, sozinho entre seis irmãos sem
+  fundo. Medido: #F1EEFF contra o branco do campo dá 1,14:1, o bastante para
+  ler como pílula e pouco para ler como cor.
+*/
+const BOTAO_LIGADO = "bg-fillPrimary text-onPrimary";
+const BOTAO_DESLIGADO = "text-inkMuted hover:bg-realce hover:text-ink";
+
 /**
  * A barra de formatação.
  *
@@ -358,21 +372,13 @@ function BarraDeFormato({ editor }: { editor: Editor }) {
     }),
   });
 
-  /*
-    Minimalista: o botão desligado não tem fundo nenhum, e só acende ao
-    passar o mouse. Sete pílulas cinza empilhadas dentro do campo eram mais
-    desenho do que o texto que elas formatam.
-  */
-  const ligado = "bg-fillPrimary text-onPrimary";
-  const desligado = "text-inkMuted hover:bg-realce hover:text-ink";
-
   const botao = (rotulo: string, ativo: boolean, aoClicar: () => void, conteudo: string) => (
     <button
       type="button"
       aria-label={rotulo}
       aria-pressed={ativo}
       onClick={aoClicar}
-      className={`rounded-sm px-2 py-1 ${ativo ? ligado : desligado} text-caption cursor-pointer font-bold`}
+      className={`rounded-sm px-2 py-1 ${ativo ? BOTAO_LIGADO : BOTAO_DESLIGADO} text-caption cursor-pointer font-bold`}
     >
       {conteudo}
     </button>
@@ -446,7 +452,7 @@ function BotaoDeLink({ editor }: { editor: Editor }) {
       aria-label={ativo ? "Tirar o link" : "Inserir link"}
       aria-pressed={ativo}
       onClick={alternar}
-      className={`rounded-sm px-2 py-1 ${ativo ? "bg-fillPrimary text-onPrimary" : "bg-surfacePage text-ink"} text-caption cursor-pointer font-bold`}
+      className={`rounded-sm px-2 py-1 ${ativo ? BOTAO_LIGADO : BOTAO_DESLIGADO} text-caption cursor-pointer font-bold`}
     >
       Link
     </button>

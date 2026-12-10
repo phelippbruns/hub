@@ -1668,6 +1668,39 @@ conferência não é olhar a tela — é procurar a regra no CSS gerado.
 
 ---
 
+### Um irmão do componente, com o estilo de ninguém
+
+**Quando:** 10 de dezembro de 2026, na barra de formatação do post.
+
+A barra tem sete botões. Seis saem de um ajudante com dois estados escritos
+num lugar só — aceso é fundo cheio, apagado é sem fundo nenhum. O sétimo, o
+de Link, é um componente à parte, porque ele abre um `prompt` antes de
+aplicar. Ele nasceu com os próprios estilos: `bg-surfacePage` no estado
+**apagado**.
+
+O resultado é que ele parecia pressionado o tempo todo, sozinho entre seis
+irmãos sem fundo — e o que ele dizia, para quem olhasse, é que havia um link
+onde não havia nenhum.
+
+**Por que passou:** `typecheck`, `lint`, a varredura de valores arbitrários e
+a de tokens olham se o que está escrito é legítimo, e `bg-surfacePage` é um
+token. Nenhuma delas compara um botão com os irmãos dele. A jornada que
+existia media o `aria-pressed`, que estava **certo** — era só a cor que
+mentia.
+
+**Como foi resolvido:** os dois estados subiram para constantes do módulo, e o
+botão de Link passou a usar as mesmas. Jornada nova: com o cursor numa caixa
+vazia, o `background-color` computado dos sete tem de ser transparente.
+`toBeVisible` passa com o defeito em pé; a cor, não.
+
+**Barreira automática:** sim — "sem formatação aplicada, nenhum botão da barra
+parece aceso", em `e2e/blog.spec.ts`.
+
+**A lição:** quando um componente nasce irmão de outro por causa de um
+comportamento diferente, ele herda o comportamento novo e **perde o estilo
+compartilhado em silêncio**. O estilo que dois componentes dividem tem de
+morar fora dos dois.
+
 ## 5. Limites de camada
 
 ### A CSP bloqueou o Realtime, e o sintoma foi "a mensagem não chega"
