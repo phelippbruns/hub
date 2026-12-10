@@ -91,7 +91,7 @@ type NoEnviado =
   | z.infer<typeof quebraSchema>
   | z.infer<typeof imagemSchema>
   | { type: "paragraph"; content?: NoEnviado[] }
-  | { type: "heading"; attrs: { level: 2 }; content?: NoEnviado[] }
+  | { type: "heading"; attrs: { level: 2 | 3 }; content?: NoEnviado[] }
   | { type: "blockquote"; content?: NoEnviado[] }
   | { type: "bulletList"; content?: NoEnviado[] }
   | { type: "orderedList"; content?: NoEnviado[] }
@@ -100,9 +100,12 @@ type NoEnviado =
 /**
  * O nó, recursivo.
  *
- * `heading` só no nível 2, porque o desenho desenha todo heading como
- * `<h2>` — nível 3 voltaria como 2, e um sumário fora de ordem é pior que
- * um sumário raso.
+ * `heading` nos níveis **2 e 3**, e em nenhum outro. O `h1` é o título do
+ * post, que é campo; no corpo cabem Título (`h2`) e Subtítulo (`h3`). O
+ * desenho **respeita** o nível desde 10 de dezembro de 2026 — antes ele
+ * desenhava todo heading como `h2`, e por isso o schema aceitava só o 2.
+ * Aceitar um nível que o desenho não distingue devolveria o texto achatado,
+ * sem erro nenhum.
  */
 const noSchema: z.ZodType<NoEnviado> = z.lazy(() =>
   z.discriminatedUnion("type", [
@@ -112,7 +115,7 @@ const noSchema: z.ZodType<NoEnviado> = z.lazy(() =>
     z.object({ type: z.literal("paragraph"), content: z.array(noSchema).optional() }),
     z.object({
       type: z.literal("heading"),
-      attrs: z.object({ level: z.literal(2) }),
+      attrs: z.object({ level: z.union([z.literal(2), z.literal(3)]) }),
       content: z.array(noSchema).optional(),
     }),
     z.object({ type: z.literal("blockquote"), content: z.array(noSchema).optional() }),

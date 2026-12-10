@@ -6,7 +6,8 @@ import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/r
 import { Button, Input, Janela, RoundIconButton } from "@/design/components";
 import { CloseIcon, ImageIcon } from "@/design/icons";
 import { enderecoDoPost } from "@/lib/rotas";
-import { LIMITE_DO_CORPO, LIMITE_DO_TITULO } from "./shared";
+import { problemaNaImagem } from "@/lib/midia/limites";
+import { LIMITE_DO_CORPO, LIMITE_DO_TITULO, MAXIMO_DE_FOTOS } from "./shared";
 import { extensoesDoPost, type DocumentoDoEditor } from "./tiptap";
 import { salvarPost, type EstadoDoEditor } from "./actions";
 
@@ -101,6 +102,7 @@ export function FormularioDePost({
    * do documento não daria certo: o documento é serializado para JSON.
    */
   const [arquivos, setArquivos] = useState<FotoEscolhida[]>([]);
+  const [problemaDasFotos, setProblemaDasFotos] = useState<string | null>(null);
 
   const editor = useEditor({
     extensions: extensoesDoPost,
@@ -186,18 +188,58 @@ export function FormularioDePost({
    * enviar**, no fim do documento e na ordem da faixa. Assim arrastar uma
    * miniatura é mexer num array, e não reescrever o documento do Tiptap.
    */
-  function acrescentarImagem(arquivo: File) {
+  function acrescentarImagens(escolhidas: File[]) {
+    /*
+      **Uma foto ruim não derruba as boas.** Escolher cinco e ter uma acima
+      do limite entregava, antes, só o erro — e a pessoa recomeçava a
+      seleção inteira. Aqui as boas entram, e a frase nomeia o que ficou de
+      fora. Com uma foto por vez isso nem se colocava; com `multiple`, é a
+      diferença entre um aviso e um retrabalho.
+
+      O servidor confere tudo de novo. Esta conferência é só para a pessoa
+      saber na hora, em vez de depois de enviar.
+
+      **A conta fica fora do atualizador de estado**, e isso não é estilo: a
+      função passada a `setArquivos` tem de ser pura, e o React pode chamá-la
+      mais de uma vez. Avisar de dentro dela fazia a mensagem não aparecer —
+      a jornada mediu, e nada no build, no lint ou no `typecheck` viu.
+    */
+    const recusadas: string[] = [];
+    const boas: File[] = [];
+
+    for (const arquivo of escolhidas) {
+      if (problemaNaImagem(arquivo)) recusadas.push(arquivo.name);
+      else boas.push(arquivo);
+    }
+
+    const vagas = Math.max(MAXIMO_DE_FOTOS - arquivos.length, 0);
+    const entram = boas.slice(0, vagas);
+    const sobraram = boas.length - entram.length;
+
+    const partes: string[] = [];
+    if (recusadas.length === 1) {
+      partes.push(`"${recusadas[0]}" não é uma imagem aceita, ou passa do tamanho.`);
+    } else if (recusadas.length > 1) {
+      partes.push(`${recusadas.length} arquivos não são imagens aceitas, ou passam do tamanho.`);
+    }
+    if (sobraram > 0) {
+      partes.push(`Um post leva no máximo ${MAXIMO_DE_FOTOS} fotos; ${sobraram} ficaram de fora.`);
+    }
+    setProblemaDasFotos(partes.length > 0 ? partes.join(" ") : null);
+
     /*
       **O endereço da prévia nasce aqui**, uma vez por arquivo, e não na
       renderização da faixa. Criado no meio do JSX ele virava um blob novo a
       cada passada — a prévia piscava ao reordenar e nenhum era liberado.
       Preso ao arquivo, ele vive o que o arquivo viver.
     */
-    setArquivos((atuais) => [...atuais, { arquivo, endereco: URL.createObjectURL(arquivo) }]);
+    const novas = entram.map((arquivo) => ({ arquivo, endereco: URL.createObjectURL(arquivo) }));
+    setArquivos((atuais) => [...atuais, ...novas]);
   }
 
   /** Tira uma foto da galeria. */
   function tirarImagem(indice: number) {
+    setProblemaDasFotos(null);
     setArquivos((atuais) => {
       const saindo = atuais.at(indice);
       if (saindo) URL.revokeObjectURL(saindo.endereco);
@@ -284,6 +326,19 @@ export function FormularioDePost({
         <EditorContent editor={editor} />
       </div>
 
+      {/*
+        **O contador fica logo abaixo da caixa** (PO, 10 de dezembro de
+        2026). Ele morava no rodapé, na mesma linha do botão de imagem e
+        **depois** da faixa de fotos: quem escrevia tinha de procurar o
+        número do outro lado da janela, com as miniaturas no meio do
+        caminho. Contador é sobre o texto, e mora onde o texto termina.
+      */}
+      <span
+        className={`text-caption -mt-2 self-end ${caracteres > LIMITE_DO_CORPO ? "text-error" : "text-inkMuted"}`}
+      >
+        {caracteres.toLocaleString("pt-BR")} de {LIMITE_DO_CORPO.toLocaleString("pt-BR")}
+      </span>
+
       {arquivos.length > 0 ? (
         <GaleriaDoPost arquivos={arquivos} onMover={moverImagem} onTirar={tirarImagem} />
       ) : null}
@@ -298,26 +353,31 @@ export function FormularioDePost({
           ref={arquivoRef}
           type="file"
           accept="image/jpeg,image/png,image/webp"
+          multiple
           className="sr-only"
           aria-hidden="true"
           tabIndex={-1}
           onChange={(evento) => {
-            const escolhido = evento.target.files?.[0];
-            if (escolhido) acrescentarImagem(escolhido);
+            acrescentarImagens([...(evento.target.files ?? [])]);
             // Limpa, senão escolher o mesmo arquivo duas vezes não dispara.
             evento.target.value = "";
           }}
         />
 
-        <RoundIconButton label="Inserir imagem" onClick={() => arquivoRef.current?.click()}>
+        <RoundIconButton
+          label="Inserir imagem"
+          disabled={arquivos.length >= MAXIMO_DE_FOTOS}
+          disabledHint={`Um post leva no máximo ${MAXIMO_DE_FOTOS} fotos.`}
+          onClick={() => arquivoRef.current?.click()}
+        >
           <ImageIcon decorative className="size-icon" />
         </RoundIconButton>
 
-        <span
-          className={`text-caption ml-auto ${caracteres > LIMITE_DO_CORPO ? "text-error" : "text-inkMuted"}`}
-        >
-          {caracteres.toLocaleString("pt-BR")} de {LIMITE_DO_CORPO.toLocaleString("pt-BR")}
-        </span>
+        {problemaDasFotos ? (
+          <span role="alert" className="text-caption text-error">
+            {problemaDasFotos}
+          </span>
+        ) : null}
       </div>
 
       {estado.erro ? (
@@ -374,7 +434,8 @@ function BarraDeFormato({ editor }: { editor: Editor }) {
     selector: ({ editor: atual }) => ({
       bold: atual.isActive("bold"),
       italic: atual.isActive("italic"),
-      heading: atual.isActive("heading"),
+      titulo: atual.isActive("heading", { level: 2 }),
+      subtitulo: atual.isActive("heading", { level: 3 }),
       bulletList: atual.isActive("bulletList"),
       orderedList: atual.isActive("orderedList"),
       blockquote: atual.isActive("blockquote"),
@@ -402,10 +463,22 @@ function BarraDeFormato({ editor }: { editor: Editor }) {
     >
       {botao("Negrito", ativo.bold, () => editor.chain().focus().toggleBold().run(), "B")}
       {botao("Itálico", ativo.italic, () => editor.chain().focus().toggleItalic().run(), "I")}
+      {/*
+        **Dois degraus, e o nível é o que os separa** (PO, 10 de dezembro de
+        2026). Título é `h2` e Subtítulo é `h3`; o `h1` é o título do post,
+        que é campo e não texto do corpo. `isActive` recebe o nível, senão os
+        dois botões acenderiam juntos em qualquer cabeçalho.
+      */}
+      {botao(
+        "Título",
+        ativo.titulo,
+        () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
+        "Título",
+      )}
       {botao(
         "Subtítulo",
-        ativo.heading,
-        () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
+        ativo.subtitulo,
+        () => editor.chain().focus().toggleHeading({ level: 3 }).run(),
         "Subtítulo",
       )}
       {botao(
@@ -513,7 +586,7 @@ function GaleriaDoPost({
 
   /*
     **A prévia chega pronta.** O endereço é criado uma vez, quando a foto
-    entra (`acrescentarImagem`), e não aqui: no meio do JSX ele viraria um
+    entra (`acrescentarImagens`), e não aqui: no meio do JSX ele viraria um
     blob novo a cada passada, e nenhum seria liberado. Preso ao arquivo, ele
     também passa a **identificar** a foto — é por ele que a jornada afirma
     qual delas está na frente depois de reordenar.

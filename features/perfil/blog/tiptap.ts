@@ -15,9 +15,12 @@ import StarterKit from "@tiptap/starter-kit";
  * O que fica de fora do `StarterKit`, e por quê:
  *
  * - `strike`, `code`, `codeBlock`, `horizontalRule`: o desenho não os tem;
- * - `heading` só no **nível 2**, porque o desenho desenha todo heading como
- *   `<h2>` — um `h3` voltaria como `h2`, e sumário fora de ordem atrapalha
- *   quem lê por leitor de tela;
+ * - `heading` nos níveis **2 e 3**, e só neles. O `h1` é o título do post,
+ *   que é campo e não texto do corpo; abaixo dele cabem Título (`h2`) e
+ *   Subtítulo (`h3`). Era um nível só até 10 de dezembro de 2026, quando o
+ *   PO notou que não dava para abrir uma seção e uma subseção dentro dela.
+ *   Nível 4 em diante fica de fora: o desenho não o tem, e cabeçalho mais
+ *   fundo que isso num texto de blog é sumário, não leitura;
  * - `link` entra configurado, não como vem: RN41 deixa o post ter endereços,
  *   e eles saem com `rel="noopener noreferrer nofollow"` em outra aba. Quem
  *   põe esses atributos é o desenho, não o editor.
@@ -104,7 +107,7 @@ export const ImagemDoPost = Node.create({
 
 export const extensoesDoPost = [
   StarterKit.configure({
-    heading: { levels: [2] },
+    heading: { levels: [2, 3] },
     strike: false,
     code: false,
     codeBlock: false,

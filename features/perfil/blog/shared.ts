@@ -80,3 +80,17 @@ export const LIMITE_DO_SUBTITULO = 120;
  * memória antes de qualquer regra rodar.
  */
 export const MAXIMO_DE_NOS = 400;
+
+/**
+ * Quantas fotos cabem na faixa de um post.
+ *
+ * **Teto de sanidade, não de produto.** Ele nasceu junto com a escolha de
+ * várias fotos de uma vez (PO, 10 de dezembro de 2026): até ali era um
+ * arquivo por ida ao seletor, e ninguém mandava vinte sem querer. Com
+ * `multiple`, selecionar uma pasta inteira põe duzentos arquivos numa
+ * requisição só.
+ *
+ * Dez é bem mais do que a faixa mostra sem rolar, e bem menos do que
+ * derruba um envio.
+ */
+export const MAXIMO_DE_FOTOS = 10;

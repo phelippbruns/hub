@@ -60,16 +60,32 @@ function desenhar(no: No, imagens: string[], contador: Contador): ReactNode {
       return <p className="text-body text-ink wrap-anywhere">{linha(no, imagens, contador)}</p>;
 
     /*
-     * Um nível só de subtítulo, e sempre `h2`: o `h1` é o título do post,
-     * e níveis soltos quebram a ordem de leitura de quem usa leitor de
-     * tela. O editor também só oferece este.
+     * **Dois níveis, e o desenho respeita o nível** (PO, 10 de dezembro de
+     * 2026). O `h1` é o título do post; no corpo, Título é `h2` e Subtítulo
+     * é `h3`.
+     *
+     * Era um nível só, sempre `h2`, e o editor oferecia só esse — as três
+     * listas concordavam num degrau. Elas continuam tendo de concordar: um
+     * `h4` que o editor oferecesse cairia no `h3` daqui e voltaria achatado,
+     * sem erro nenhum. O schema do servidor recusa 4 em diante por isso.
+     *
+     * Posts escritos antes só têm nível 2, e continuam saindo idênticos.
      */
-    case "heading":
+    case "heading": {
+      const nivel = (no as { attrs?: { level?: number } }).attrs?.level;
+      if (nivel === 3) {
+        return (
+          <h3 className="text-caption text-ink mt-3 font-bold wrap-anywhere">
+            {linha(no, imagens, contador)}
+          </h3>
+        );
+      }
       return (
         <h2 className="text-bodyStrong text-ink mt-3 wrap-anywhere">
           {linha(no, imagens, contador)}
         </h2>
       );
+    }
 
     case "blockquote":
       return (

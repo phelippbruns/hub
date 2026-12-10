@@ -84,13 +84,30 @@ describe("a lista fechada de nós e marcas", () => {
     expect(documentoEnviadoSchema.safeParse(tachado).success).toBe(false);
   });
 
-  it("subtítulo fora do nível 2 é recusado: o desenho só faz h2", () => {
-    const nivelTres = doc(p("antes"), {
-      type: "heading",
-      attrs: { level: 3 },
-      content: [{ type: "text", text: "fundo demais" }],
-    });
-    expect(documentoEnviadoSchema.safeParse(nivelTres).success).toBe(false);
+  /**
+   * **Dois degraus, e só dois.** Título é `h2` e Subtítulo é `h3` desde 10
+   * de dezembro de 2026; até ali havia um nível só, e este teste recusava o
+   * 3. O que ele guarda não mudou: um nível que o desenho não distingue
+   * volta **achatado**, com a cara de outro, sem erro e sem teste vermelho.
+   */
+  it("os níveis 2 e 3 passam, e o 4 em diante é recusado", () => {
+    for (const level of [2, 3]) {
+      const aceito = doc(p("antes"), {
+        type: "heading",
+        attrs: { level },
+        content: [{ type: "text", text: "um degrau" }],
+      });
+      expect(documentoEnviadoSchema.safeParse(aceito).success, `nível ${level}`).toBe(true);
+    }
+
+    for (const level of [1, 4, 5, 6]) {
+      const recusado = doc(p("antes"), {
+        type: "heading",
+        attrs: { level },
+        content: [{ type: "text", text: "fundo demais" }],
+      });
+      expect(documentoEnviadoSchema.safeParse(recusado).success, `nível ${level}`).toBe(false);
+    }
   });
 });
 
