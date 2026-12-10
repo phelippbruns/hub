@@ -1580,6 +1580,44 @@ usando, e dos 47 testes de `comunidades.spec.ts` só 15 chegaram a rodar — com
 saída `0`, porque os outros nunca começaram. Resultado que parece verde e não
 é. Ou se espera a rodada, ou se deixa para a CI.
 
+### Uma classe de Tailwind que não existe não dá erro nenhum
+
+**10 de dezembro de 2026.** O PO pediu "a caixa de texto do post precisa ser
+maior, pelo menos 2,5×". Fui medir antes de mudar e achei outra coisa: a caixa
+usava `min-h-postEditor`, e **o token `postEditor` nunca foi criado**. A classe
+não existia no CSS gerado. Ela não resolvia para nada.
+
+A caixa não estava pequena — ela estava **sem altura mínima**, na altura do
+conteúdo, desde a F22.
+
+*Por que passou:* Tailwind não reclama de utilitário inexistente. Ele varre o
+código em busca de classes que conhece e ignora o resto, em silêncio. Então:
+
+- o `build` passa;
+- o `typecheck` passa, porque `className` é string;
+- o `lint` passa;
+- `design/tokens.test.ts` passa, porque ele procura valor **arbitrário**
+  (`min-h-[240px]`), que é o erro oposto — escrever o número à mão;
+- `npm run tokens:check` passa, porque ele compara o JSON com os gerados, e os
+  dois concordavam: o token não existia em lugar nenhum;
+- nenhuma jornada mede altura de caixa de texto.
+
+Seis conferências, e o defeito é **a ausência de uma linha**. Todas elas
+conferem o que está escrito; nenhuma confere o que foi escrito e não existe.
+
+*Como foi resolvido:* o token entrou com 240 px, e o critério de aceite da
+rodada passou a ser **a regra existir no CSS construído** — `grep
+"min-h-postEditor" design/paginas-de-referencia/ativos/app.css` tem de achar —,
+e não "a caixa parece maior".
+
+**Barreira automática:** nenhuma, ainda. A varredura que pegaria isso é o
+inverso da que existe: ler toda classe `*-<nome>` escrita no código e exigir
+que `<nome>` esteja nos tokens. Fica registrado como o próximo teste a
+escrever; é barato e cobre uma família inteira de defeitos invisíveis.
+
+**Regra:** classe de token escrita à mão é uma aposta de que o token existe. A
+conferência não é olhar a tela — é procurar a regra no CSS gerado.
+
 ---
 
 ## 5. Limites de camada
