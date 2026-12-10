@@ -1701,6 +1701,40 @@ comportamento diferente, ele herda o comportamento novo e **perde o estilo
 compartilhado em silêncio**. O estilo que dois componentes dividem tem de
 morar fora dos dois.
 
+### Avisar de dentro de um `setState` não avisa
+
+**Quando:** 10 de dezembro de 2026, ao deixar o editor de post aceitar
+várias fotos de uma vez.
+
+A conta de quantas fotos cabem precisa da lista atual, então ela foi parar
+dentro do atualizador de `setArquivos` — e o aviso "duas ficaram de fora"
+junto com ela, num `setProblemaDasFotos` ali no meio.
+
+**A função passada a um `setState` tem de ser pura**, e o React pode
+chamá-la mais de uma vez. O aviso simplesmente não aparecia: as fotos
+entravam certas, o teto era respeitado, e a frase que explicava o que
+faltava nunca chegava à tela.
+
+**Por que passou:** `typecheck`, `lint` e o build não têm o que dizer sobre
+isso — é código válido. Os testes de unidade não montam o componente. A
+única coisa que viu foi a jornada, porque ela afirma o **texto do aviso**, e
+não só a contagem de miniaturas.
+
+**Como foi resolvido:** a conta usa a lista do escopo (`arquivos.length`), o
+aviso sai antes, e o atualizador voltou a ser uma linha pura.
+
+**Barreira automática:** sim — a jornada "dá para escolher várias fotos de
+uma vez, até 10" afirma a frase.
+
+**E uma segunda, no mesmo teste:** `getByRole("alert")` solto casou **dois**
+elementos, porque o Next mantém um `role="alert"` próprio para anunciar
+mudança de rota. Asserção de aviso vai sempre **escopada** ao diálogo ou à
+seção que a produz.
+
+**A lição:** efeito colateral dentro de um atualizador de estado não falha —
+ele some. É a mesma família de `min-h-postEditor`: código que parece certo,
+não quebra nada, e não faz o que diz.
+
 ## 5. Limites de camada
 
 ### A CSP bloqueou o Realtime, e o sintoma foi "a mensagem não chega"

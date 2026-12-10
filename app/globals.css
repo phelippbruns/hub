@@ -1454,6 +1454,19 @@ html.escuro main img:not(.hub-capa) {
   margin-top: var(--spacing-3);
 }
 
+/*
+  O Subtítulo é o segundo degrau, e ele tem de se distinguir do Título
+  **dentro** do editor, não só depois de publicar — é a mesma regra que
+  trouxe este bloco à vida. Ele é menor, e compensa em peso: `caption` com
+  negrito, que é o que o desenho faz com `<h3>`.
+*/
+.hub-editor .ProseMirror h3 {
+  font-size: var(--text-caption);
+  line-height: var(--text-caption--line-height);
+  font-weight: 700;
+  margin-top: var(--spacing-3);
+}
+
 .hub-editor .ProseMirror ul,
 .hub-editor .ProseMirror ol {
   padding-left: var(--spacing-5);

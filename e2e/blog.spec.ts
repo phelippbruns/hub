@@ -468,10 +468,10 @@ test.describe("RN39: escrever um post", () => {
     await escrever(page, "Toquei das 2h às 5h num galpão sem janela nenhuma.");
     await page.keyboard.press("Enter");
 
-    await aplicar(page, "Subtítulo");
+    await aplicar(page, "Título");
     await page.keyboard.type("O que funcionou");
 
-    // Sair do subtítulo: o Enter abre um parágrafo, que é o que se quer.
+    // Sair do cabeçalho: o Enter abre um parágrafo, que é o que se quer.
     await page.keyboard.press("Enter");
     await page.keyboard.type("Começar mais lento do que eu queria.");
 
@@ -646,26 +646,49 @@ test.describe("RN39: escrever um post", () => {
 
     await page.keyboard.type("um parágrafo");
     await page.keyboard.press("Enter");
+    await aplicar(page, "Título");
+    await page.keyboard.type("um título");
+    await page.keyboard.press("Enter");
     await aplicar(page, "Subtítulo");
     await page.keyboard.type("um subtítulo");
 
     // Positivo antes de medir: sem isto, um editor vazio passaria.
-    const subtitulo = corpoDoPost(page).locator("h2");
-    await expect(subtitulo).toHaveText("um subtítulo");
+    const umTitulo = corpoDoPost(page).locator("h2");
+    const umSubtitulo = corpoDoPost(page).locator("h3");
+    await expect(umTitulo).toHaveText("um título");
+    await expect(umSubtitulo).toHaveText("um subtítulo");
 
     /*
-      **Pelo peso, não pelo tamanho.** O subtítulo do Hub é `bodyStrong`:
-      os mesmos 16 px do parágrafo, com peso 600 — quem o distingue é o
-      peso, e é exatamente ele que o preflight zerava dentro do editor
-      (`font-weight: inherit`). Medir tamanho aqui mediria uma diferença
-      que o desenho nunca teve.
+      **Pelo peso, não pelo tamanho.** O Título do Hub é `bodyStrong`: os
+      mesmos 16 px do parágrafo, com peso 600 — quem o distingue é o peso, e
+      é exatamente ele que o preflight zerava dentro do editor
+      (`font-weight: inherit`). Medir tamanho aqui mediria uma diferença que
+      o desenho nunca teve.
     */
     const peso = (alvo: ReturnType<typeof corpoDoPost>) =>
       alvo.evaluate((no) => Number.parseInt(getComputedStyle(no).fontWeight, 10));
 
     const doParagrafo = await peso(corpoDoPost(page).locator("p").first());
-    const doSubtitulo = await peso(subtitulo);
-    expect(doSubtitulo, "o subtítulo sai com o peso de um parágrafo").toBeGreaterThan(doParagrafo);
+    expect(await peso(umTitulo), "o Título sai com o peso de um parágrafo").toBeGreaterThan(
+      doParagrafo,
+    );
+    expect(await peso(umSubtitulo), "o Subtítulo sai com o peso de um parágrafo").toBeGreaterThan(
+      doParagrafo,
+    );
+
+    /*
+      **E os dois degraus se distinguem entre si.** Dois níveis que saem
+      idênticos não são dois níveis: o texto volta achatado, sem erro e sem
+      teste vermelho. O Subtítulo é menor, e é pelo tamanho que se separa do
+      Título — o peso dos dois é alto de propósito.
+    */
+    const tamanho = (alvo: ReturnType<typeof corpoDoPost>) =>
+      alvo.evaluate((no) => Number.parseFloat(getComputedStyle(no).fontSize));
+
+    expect(
+      await tamanho(umSubtitulo),
+      "o Título e o Subtítulo saem do mesmo tamanho dentro do editor",
+    ).toBeLessThan(await tamanho(umTitulo));
 
     await page.keyboard.press("Enter");
     await aplicar(page, "Lista com marcadores");
@@ -689,11 +712,11 @@ test.describe("RN39: escrever um post", () => {
 
   /**
    * **Aceso é estado, não enfeite.** O botão de Link é um componente à parte
-   * dos outros seis, e nasceu com um fundo próprio no estado desligado: numa
+   * dos outros sete, e nasceu com um fundo próprio no estado desligado: numa
    * barra em que ninguém tem fundo, ele parecia pressionado o tempo todo, e
    * dizia que havia um link onde não havia nenhum.
    *
-   * A medida é o `background-color` computado dos sete, com o cursor numa
+   * A medida é o `background-color` computado dos oito, com o cursor numa
    * caixa vazia — aí nenhum deles está ativo, e qualquer fundo é mentira.
    * `toBeVisible` passa com o defeito em pé; a cor, não.
    */
@@ -709,7 +732,7 @@ test.describe("RN39: escrever um post", () => {
     const botoes = barra.getByRole("button");
 
     // Positivo antes de medir: uma barra vazia passaria o laço calada.
-    await expect(botoes).toHaveCount(7);
+    await expect(botoes).toHaveCount(8);
 
     for (const botao of await botoes.all()) {
       const rotulo = await botao.getAttribute("aria-label");
@@ -789,7 +812,61 @@ test.describe("RN39: escrever um post", () => {
     await expect(itens.first().locator("img")).toHaveAttribute("src", antes);
   });
 
-  test("as cinco formatações sobrevivem a publicar e reabrir", async ({ page }) => {
+  /**
+   * **Várias fotos de uma vez** (PO, 10 de dezembro de 2026), com teto de 10.
+   *
+   * O teto nasceu junto com o `multiple`: até ali era um arquivo por ida ao
+   * seletor, e ninguém mandava vinte sem querer. Escolher uma pasta inteira
+   * põe duzentos arquivos numa requisição só.
+   *
+   * E uma foto ruim não derruba as boas — com uma por vez isso nem se
+   * colocava.
+   */
+  test("RN39: dá para escolher várias fotos de uma vez, até 10", async ({ page }) => {
+    const handle = await entrarNoApp(page, "varias");
+    await page.goto("/perfil");
+    await perfilCarregado(page, handle);
+
+    await page.getByRole("button", { name: "Novo post" }).click();
+    await titulo(page).fill("Com muitas fotos");
+    await escrever(page, "o texto vem antes das fotos");
+
+    const campo = page.locator('input[type="file"]');
+    const foto = (n: number) => ({
+      name: `foto-${n}.png`,
+      mimeType: "image/png",
+      buffer: PNG_DE_UM_PIXEL,
+    });
+
+    // Três de uma vez, numa seleção só.
+    await campo.setInputFiles([foto(1), foto(2), foto(3)]);
+
+    const faixa = page.getByRole("list", { name: "Fotos do post" });
+    const itens = faixa.getByRole("listitem");
+    await expect(itens).toHaveCount(3);
+    await expect(itens.first().getByText("capa")).toBeVisible();
+
+    /*
+      Mais nove, com sete vagas: entram sete, e a frase diz quantas ficaram
+      de fora. O positivo (10) vem antes do negativo, senão a contagem
+      passaria com a faixa parada em três.
+    */
+    await campo.setInputFiles([4, 5, 6, 7, 8, 9, 10, 11, 12].map(foto));
+    await expect(itens).toHaveCount(10);
+    /*
+      **Dentro do diálogo**, e não na página: o Next mantém um
+      `role="alert"` próprio para anunciar mudança de rota, e um seletor
+      solto casa os dois.
+    */
+    await expect(page.getByRole("dialog", { name: "Novo post" }).getByRole("alert")).toContainText(
+      "máximo 10 fotos",
+    );
+
+    // No teto, o botão de inserir não convida mais.
+    await expect(page.getByRole("button", { name: "Inserir imagem" })).toBeDisabled();
+  });
+
+  test("as formatações sobrevivem a publicar e reabrir", async ({ page }) => {
     const handle = await entrarNoApp(page, "formato");
     await page.goto("/perfil");
     await perfilCarregado(page, handle);
@@ -815,6 +892,19 @@ test.describe("RN39: escrever um post", () => {
 
     await aplicar(page, "Citação");
     await page.keyboard.type("alguém disse");
+    await page.keyboard.press("Enter");
+
+    /*
+      **Os dois degraus, e pelo nível.** O desenho passou a respeitar
+      `attrs.level` em 10 de dezembro de 2026; antes ele achatava tudo em
+      `h2`. Um nível achatado não some — volta com a cara do outro, sem erro
+      nenhum —, então a asserção tem de ser sobre a tag, nunca sobre o texto.
+    */
+    await aplicar(page, "Título");
+    await page.keyboard.type("uma seção");
+    await page.keyboard.press("Enter");
+    await aplicar(page, "Subtítulo");
+    await page.keyboard.type("uma subseção");
 
     await page.getByRole("button", { name: "Publicar" }).click();
     await page.waitForURL(/post=com-tudo-que-da/);
@@ -830,6 +920,8 @@ test.describe("RN39: escrever um post", () => {
     await expect(painel.locator("em", { hasText: "torto" })).toBeVisible();
     await expect(painel.locator("li", { hasText: "um item" })).toBeVisible();
     await expect(painel.locator("blockquote", { hasText: "alguém disse" })).toBeVisible();
+    await expect(painel.locator("h2", { hasText: "uma seção" })).toBeVisible();
+    await expect(painel.locator("h3", { hasText: "uma subseção" })).toBeVisible();
   });
 
   test("a barra não oferece o que o desenho não sabe desenhar", async ({ page }) => {

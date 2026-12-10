@@ -67,14 +67,57 @@ describe("o editor não oferece o que o desenho não sabe desenhar", () => {
     }
   });
 
-  it("o subtítulo fica só no nível 2, porque o desenho só faz h2", () => {
+  /**
+   * **Os níveis de cabeçalho são a quarta lista**, e ela tem os mesmos três
+   * lados: o que o editor oferece, o que o desenho desenha e o que o
+   * servidor aceita.
+   *
+   * Até 10 de dezembro de 2026 havia um nível só, e esta regra dizia o
+   * contrário — que o desenho **não** podia ler `attrs.level`, porque
+   * desenhava todo cabeçalho como `h2`. A mensagem dela já previa o dia:
+   * "o desenho passou a respeitar attrs.level — revise esta regra".
+   *
+   * O perigo mudou de forma, não de natureza. Um nível que o editor
+   * oferecesse e o desenho não distinguisse não sumiria — voltaria
+   * **achatado**, com a cara de outro nível, sem erro e sem teste vermelho.
+   * É o mesmo silêncio que a lista de nós existe para impedir.
+   */
+  it("todo nível de cabeçalho que o editor oferece, o desenho e o servidor conhecem", () => {
     const fonte = ler("features", "perfil", "blog", "tiptap.ts");
-    expect(fonte).toContain("heading: { levels: [2] }");
+    const achado = /heading:\s*\{\s*levels:\s*\[([0-9,\s]+)\]/.exec(fonte);
+
+    expect(achado, "não achei `heading: { levels: [...] }` em tiptap.ts").not.toBeNull();
+    const niveis = achado![1]!
+      .split(",")
+      .map((n) => Number(n.trim()))
+      .filter((n) => !Number.isNaN(n));
+
+    // Varredura que não acha nada passa vazia e não guarda coisa nenhuma.
+    expect(niveis.length).toBeGreaterThan(0);
 
     const desenho = ler("features", "perfil", "blog", "documento.tsx");
-    expect(desenho, "o desenho passou a respeitar attrs.level — revise esta regra").not.toMatch(
-      /attrs\??\.\s*level/,
-    );
+    const schema = ler("lib", "data", "documento-do-post.ts");
+
+    for (const nivel of niveis) {
+      expect(desenho, `o desenho não tem um <h${nivel}> para o nível ${nivel}`).toContain(
+        `<h${nivel}`,
+      );
+      expect(schema, `o schema do servidor não aceita o nível ${nivel}`).toContain(
+        `z.literal(${nivel})`,
+      );
+    }
+
+    /*
+      E o contrário: um `<h4>` no desenho sem o editor oferecer nível 4 é
+      código morto que parece regra. O `h1` fica de fora de propósito — ele
+      é o título do post, que é campo, e não texto do corpo.
+    */
+    for (const nivel of [1, 4, 5, 6]) {
+      if (niveis.includes(nivel)) continue;
+      expect(desenho, `o desenho faz <h${nivel}>, que o editor não oferece`).not.toContain(
+        `<h${nivel}`,
+      );
+    }
   });
 
   /**
