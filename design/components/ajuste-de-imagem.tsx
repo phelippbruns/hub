@@ -310,7 +310,7 @@ export function AjusteDeImagem({
   );
 
   return (
-    <div className={cn(dentro ? "contents" : "flex flex-col gap-2")}>
+    <div className={cn(dentro ? "contents" : "flex w-full flex-col items-center gap-2")}>
       <div
         ref={medirCaixa}
         /*
@@ -511,7 +511,7 @@ export function AjusteDeImagem({
         */
         <>
           <span className="flex w-full items-center gap-2">{regua}</span>
-          <div className={cn("grid gap-2", acoes ? "grid-cols-2" : "grid-cols-1")}>
+          <div className={cn("grid w-full gap-2", acoes ? "grid-cols-2" : "grid-cols-1")}>
             {acoes}
             {centralizar}
           </div>

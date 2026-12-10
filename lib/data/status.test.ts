@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { definirStatusSchema } from "./validation";
-import { TIPOS_DE_STATUS, limiteDoStatus } from "@/lib/status";
+import { TIPOS_DE_STATUS, TIPOS_DE_STATUS_CONHECIDOS, limiteDoStatus } from "@/lib/status";
 
 /**
  * RN40: os limites do status, conferidos **no servidor**.
@@ -22,18 +22,13 @@ describe("RN40: o limite depende do tipo", () => {
     },
   );
 
-  it("RN40: personalizado aceita 60 e recusa 61", () => {
-    expect(valido("custom", "a".repeat(60))).toBe(true);
-    expect(valido("custom", "a".repeat(61))).toBe(false);
-  });
-
   /**
    * A armadilha que o `superRefine` existe para evitar: um `max(60)` solto
    * no campo deixaria 60 caracteres passarem em "Ouvindo", e a pílula —
    * que ainda põe o prefixo — estouraria a linha no perfil de todo mundo.
    */
   it("RN40: 60 caracteres num tipo com prefixo é recusado", () => {
-    expect(valido("custom", "a".repeat(60))).toBe(true);
+    expect(valido("listening", "a".repeat(40))).toBe(true);
     expect(valido("listening", "a".repeat(60))).toBe(false);
   });
 
@@ -48,8 +43,25 @@ describe("RN40: o limite depende do tipo", () => {
 
 describe("RN40: o que não é status", () => {
   it("texto em branco é recusado", () => {
-    expect(valido("custom", "")).toBe(false);
-    expect(valido("custom", "   ")).toBe(false);
+    expect(valido("listening", "")).toBe(false);
+    expect(valido("listening", "   ")).toBe(false);
+  });
+
+  /**
+   * **O Personalizado saiu da escolha e continua legível** (PO, 10 de
+   * dezembro de 2026). São duas listas de propósito, e o perigo é elas
+   * divergirem na direção errada: oferecer um tipo que a pílula não sabe
+   * desenhar some em silêncio — nenhum ícone, nenhum prefixo, nenhum erro.
+   */
+  it("RN40: tudo que o editor oferece, a tela sabe desenhar", () => {
+    expect(TIPOS_DE_STATUS.length).toBeGreaterThan(0);
+    for (const tipo of TIPOS_DE_STATUS) {
+      expect(TIPOS_DE_STATUS_CONHECIDOS).toContain(tipo);
+    }
+  });
+
+  it("RN40: o Personalizado não é mais aceito pelo servidor", () => {
+    expect(valido("custom", "De férias até segunda")).toBe(false);
   });
 
   it("tipo inventado é recusado", () => {
@@ -57,8 +69,8 @@ describe("RN40: o que não é status", () => {
   });
 
   it("RN16: link no status é recusado", () => {
-    expect(valido("custom", "ouve em https://exemplo.com")).toBe(false);
-    expect(valido("custom", "ouve em exemplo.com/faixa")).toBe(false);
+    expect(valido("listening", "ouve em https://exemplo.com")).toBe(false);
+    expect(valido("listening", "exemplo.com/faixa")).toBe(false);
   });
 
   it("o espaço das pontas sai antes de medir", () => {

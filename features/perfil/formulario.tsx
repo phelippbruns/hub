@@ -109,18 +109,29 @@ export function FormularioDePerfil({
             <p className="text-caption text-inkMuted">
               Arraste a imagem para posicionar, ou use as setas do teclado. O controle aproxima.
             </p>
-            <AjusteDeImagem
-              forma="hexagono"
-              className="size-fotoAjuste"
-              // Trocar a foto recomeça o ajuste do zero, em vez de herdar o
-              // enquadramento da anterior, que foi feito para outra imagem.
-              key={fotoAtual}
-              url={fotoAtual}
-              medidas={medidasAtuais}
-              inicial={nova ? ENQUADRAMENTO_PADRAO : enquadramento}
-              onMudar={setEnquadramento}
-              acoes={trocarFoto}
-            />
+            {/*
+              **A coluna tem a largura da foto, e fica no centro do cartão**
+              (PO, 10 de dezembro de 2026). Quem fixa a largura é este
+              embrulho, e não o `AjusteDeImagem`: o componente é do design
+              system e serve também à capa da comunidade, que é larga. Com
+              `w-fotoAjuste` aqui, a régua e os dois botões param exatamente
+              na borda da foto — antes eles atravessavam o cartão inteiro, e
+              a aproximação parecia pertencer à seção, não à imagem.
+            */}
+            <div className="w-fotoAjuste mx-auto">
+              <AjusteDeImagem
+                forma="hexagono"
+                className="size-fotoAjuste"
+                // Trocar a foto recomeça o ajuste do zero, em vez de herdar
+                // o enquadramento da anterior, feito para outra imagem.
+                key={fotoAtual}
+                url={fotoAtual}
+                medidas={medidasAtuais}
+                inicial={nova ? ENQUADRAMENTO_PADRAO : enquadramento}
+                onMudar={setEnquadramento}
+                acoes={trocarFoto}
+              />
+            </div>
           </>
         ) : (
           <>

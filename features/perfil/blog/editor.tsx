@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import { Button, Input, Janela, RoundIconButton } from "@/design/components";
-import { ImageIcon } from "@/design/icons";
+import { CloseIcon, ImageIcon } from "@/design/icons";
 import { enderecoDoPost } from "@/lib/rotas";
 import { LIMITE_DO_CORPO, LIMITE_DO_TITULO } from "./shared";
 import { extensoesDoPost, type DocumentoDoEditor } from "./tiptap";
@@ -100,7 +100,7 @@ export function FormularioDePost({
    * viaja no formulário como `imagem0`, `imagem1`. Guardar o `File` dentro
    * do documento não daria certo: o documento é serializado para JSON.
    */
-  const [arquivos, setArquivos] = useState<File[]>([]);
+  const [arquivos, setArquivos] = useState<FotoEscolhida[]>([]);
 
   const editor = useEditor({
     extensions: extensoesDoPost,
@@ -187,12 +187,22 @@ export function FormularioDePost({
    * miniatura é mexer num array, e não reescrever o documento do Tiptap.
    */
   function acrescentarImagem(arquivo: File) {
-    setArquivos((atuais) => [...atuais, arquivo]);
+    /*
+      **O endereço da prévia nasce aqui**, uma vez por arquivo, e não na
+      renderização da faixa. Criado no meio do JSX ele virava um blob novo a
+      cada passada — a prévia piscava ao reordenar e nenhum era liberado.
+      Preso ao arquivo, ele vive o que o arquivo viver.
+    */
+    setArquivos((atuais) => [...atuais, { arquivo, endereco: URL.createObjectURL(arquivo) }]);
   }
 
   /** Tira uma foto da galeria. */
   function tirarImagem(indice: number) {
-    setArquivos((atuais) => atuais.filter((_, i) => i !== indice));
+    setArquivos((atuais) => {
+      const saindo = atuais.at(indice);
+      if (saindo) URL.revokeObjectURL(saindo.endereco);
+      return atuais.filter((_, i) => i !== indice);
+    });
   }
 
   /** Move uma foto um lugar para o lado — é o que a seta e o arrasto fazem. */
@@ -233,7 +243,7 @@ export function FormularioDePost({
       ],
     };
 
-    arquivos.forEach((arquivo, i) => dados.set(`imagem${i}`, arquivo));
+    arquivos.forEach((foto, i) => dados.set(`imagem${i}`, foto.arquivo));
     dados.set("documento", JSON.stringify(documento));
     dados.set("handle", handle);
     // Com `postId`, a action chama `editarPost` em vez de `criarPost`
@@ -332,6 +342,20 @@ export function FormularioDePost({
   );
 }
 
+/*
+  Minimalista: o botão desligado não tem fundo nenhum, e só acende ao passar
+  o mouse. Sete pílulas cinza empilhadas dentro do campo eram mais desenho do
+  que o texto que elas formatam.
+
+  Os dois moram no módulo, e não dentro da barra, porque o botão de Link é um
+  componente à parte — ele nasceu com `bg-surfacePage text-ink` no estado
+  desligado e **parecia aceso o tempo todo**, sozinho entre seis irmãos sem
+  fundo. Medido: #F1EEFF contra o branco do campo dá 1,14:1, o bastante para
+  ler como pílula e pouco para ler como cor.
+*/
+const BOTAO_LIGADO = "bg-fillPrimary text-onPrimary";
+const BOTAO_DESLIGADO = "text-inkMuted hover:bg-realce hover:text-ink";
+
 /**
  * A barra de formatação.
  *
@@ -358,21 +382,13 @@ function BarraDeFormato({ editor }: { editor: Editor }) {
     }),
   });
 
-  /*
-    Minimalista: o botão desligado não tem fundo nenhum, e só acende ao
-    passar o mouse. Sete pílulas cinza empilhadas dentro do campo eram mais
-    desenho do que o texto que elas formatam.
-  */
-  const ligado = "bg-fillPrimary text-onPrimary";
-  const desligado = "text-inkMuted hover:bg-realce hover:text-ink";
-
   const botao = (rotulo: string, ativo: boolean, aoClicar: () => void, conteudo: string) => (
     <button
       type="button"
       aria-label={rotulo}
       aria-pressed={ativo}
       onClick={aoClicar}
-      className={`rounded-sm px-2 py-1 ${ativo ? ligado : desligado} text-caption cursor-pointer font-bold`}
+      className={`rounded-sm px-2 py-1 ${ativo ? BOTAO_LIGADO : BOTAO_DESLIGADO} text-caption cursor-pointer font-bold`}
     >
       {conteudo}
     </button>
@@ -446,7 +462,7 @@ function BotaoDeLink({ editor }: { editor: Editor }) {
       aria-label={ativo ? "Tirar o link" : "Inserir link"}
       aria-pressed={ativo}
       onClick={alternar}
-      className={`rounded-sm px-2 py-1 ${ativo ? "bg-fillPrimary text-onPrimary" : "bg-surfacePage text-ink"} text-caption cursor-pointer font-bold`}
+      className={`rounded-sm px-2 py-1 ${ativo ? BOTAO_LIGADO : BOTAO_DESLIGADO} text-caption cursor-pointer font-bold`}
     >
       Link
     </button>
@@ -462,38 +478,63 @@ function BotaoDeLink({ editor }: { editor: Editor }) {
  *
  * ## Arrastar, e também não arrastar
  *
- * Arrastar é o gesto que o PO pediu ("alterar a ordem das fotos arrastando
- * para o lado"), e ele é **o único que não serve a todo mundo**: não há
- * arrasto no teclado, e num leitor de tela ele não existe. Por isso cada
- * miniatura leva dois botões de seta, que fazem a mesma coisa e são o
- * caminho de quem tecla — e são eles que a jornada mede, porque é o
- * caminho que dá para medir sem simular ponteiro.
+ * Arrastar é o gesto que o PO pediu, e ele é **o único que não serve a todo
+ * mundo**: não há arrasto no teclado, e num leitor de tela ele não existe.
+ *
+ * A primeira versão resolvia isso com dois botões de seta por miniatura, e
+ * o PO os derrubou no mesmo dia — "não precisa dessas setas". Ele tem razão
+ * sobre o desenho: seis controles para reordenar duas fotos pesavam mais que
+ * as fotos. Mas a capacidade não podia sair com eles, então ela mudou de
+ * forma: **a miniatura é focável, e as setas do teclado a movem**. É o mesmo
+ * padrão que `AjusteDeImagem` já usa para posicionar a foto do perfil, e o
+ * `aria-label` de cada miniatura diz as duas formas, porque nenhuma das duas
+ * está escrita na tela.
+ *
+ * `Delete` e `Backspace` tiram a foto, e o × dentro da miniatura faz o mesmo
+ * para quem usa o mouse.
  *
  * HTML5 puro, sem biblioteca: são `draggable`, `onDragStart` e `onDrop`
  * sobre um array de cinco itens no máximo. Uma biblioteca de arrasto aqui
  * seria 40 KB no pacote para reordenar uma lista que cabe na tela.
  */
+/** Uma foto escolhida e o endereço local da prévia dela, criado uma vez. */
+type FotoEscolhida = { arquivo: File; endereco: string };
+
 function GaleriaDoPost({
   arquivos,
   onMover,
   onTirar,
 }: {
-  arquivos: File[];
+  arquivos: FotoEscolhida[];
   onMover: (de: number, para: number) => void;
   onTirar: (indice: number) => void;
 }) {
   const [arrastando, setArrastando] = useState<number | null>(null);
 
+  /*
+    **A prévia chega pronta.** O endereço é criado uma vez, quando a foto
+    entra (`acrescentarImagem`), e não aqui: no meio do JSX ele viraria um
+    blob novo a cada passada, e nenhum seria liberado. Preso ao arquivo, ele
+    também passa a **identificar** a foto — é por ele que a jornada afirma
+    qual delas está na frente depois de reordenar.
+  */
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-caption text-inkMuted">
-        A primeira foto é a capa. Arraste para mudar a ordem.
-      </span>
+      <span className="text-caption text-inkMuted">Arraste para organizar a ordem das fotos.</span>
       <ul className="flex flex-wrap gap-2" aria-label="Fotos do post">
-        {arquivos.map((arquivo, i) => (
+        {arquivos.map(({ endereco }, i) => (
           <li
-            key={`${arquivo.name}-${i}`}
+            key={endereco}
             draggable
+            tabIndex={0}
+            /*
+              O rótulo é a única instrução para quem não vê a faixa: ele diz
+              a posição, se é a capa, e as duas teclas. A frase da tela fala
+              só do arrasto, que é o que quem usa mouse precisa saber.
+            */
+            aria-label={`Foto ${i + 1} de ${arquivos.length}${
+              i === 0 ? ", a capa" : ""
+            }. Use as setas para mudar a ordem, Delete para tirar.`}
             onDragStart={() => setArrastando(i)}
             onDragEnd={() => setArrastando(null)}
             onDragOver={(evento) => evento.preventDefault()}
@@ -501,52 +542,53 @@ function GaleriaDoPost({
               if (arrastando !== null && arrastando !== i) onMover(arrastando, i);
               setArrastando(null);
             }}
-            className="border-line relative flex cursor-grab flex-col gap-1 rounded-sm border p-1"
+            onKeyDown={(evento) => {
+              if (evento.key === "ArrowLeft" && i > 0) {
+                evento.preventDefault();
+                onMover(i, i - 1);
+                return;
+              }
+              if (evento.key === "ArrowRight" && i < arquivos.length - 1) {
+                evento.preventDefault();
+                onMover(i, i + 1);
+                return;
+              }
+              if (evento.key === "Delete" || evento.key === "Backspace") {
+                evento.preventDefault();
+                onTirar(i);
+              }
+            }}
+            className="focus-visible:outline-ink relative cursor-grab focus-visible:outline-3 focus-visible:outline-offset-2"
           >
-            {/*
-              `URL.createObjectURL` e não `FileReader`: a prévia é só para
-              esta tela, e o navegador já tem os bytes na memória.
-            */}
             {/* eslint-disable-next-line @next/next/no-img-element -- prévia local de um File, sem endereço que o otimizador alcance. */}
-            <img
-              src={URL.createObjectURL(arquivo)}
-              alt=""
-              className="size-postThumb rounded-sm object-cover"
-            />
+            <img src={endereco} alt="" className="size-postThumb rounded-sm object-cover" />
             {i === 0 ? (
-              <span className="bg-sun text-onAccent text-caption rounded-pill absolute top-2 left-2 px-2 font-semibold">
+              <span className="bg-sun text-onAccent text-caption rounded-pill absolute top-1 left-1 px-2 font-semibold">
                 capa
               </span>
             ) : null}
-            <span className="flex items-center justify-between gap-1">
-              <Button
-                variant="secondary"
-                size="sm"
-                aria-label={`Mover a foto ${i + 1} para trás`}
-                disabled={i === 0}
-                disabledHint="Já é a primeira"
-                onClick={() => onMover(i, i - 1)}
-              >
-                ←
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                aria-label={`Tirar a foto ${i + 1}`}
+            {/*
+              O × mora **dentro** da miniatura, no canto — o exemplo que o
+              PO mandou em 10 de dezembro de 2026.
+
+              **36 px e não 44**: no exemplo dele o × ocupa cerca de um sexto
+              da foto, mas ali a foto está grande. A miniatura da faixa tem
+              120 px, e o botão padrão cobriria mais de um terço dela. Os 36
+              são o menor controle do Hub, e aqui já são quase um terço.
+
+              **Vidro, e não disco branco**: é o que todo controle sobre foto
+              usa no Hub, porque a imagem atrás pode ser clara ou escura e um
+              disco de cor fixa some numa das duas. O vidro toma o tom do que
+              está atrás e aparece nos dois casos.
+            */}
+            <span className="absolute top-2 right-2">
+              <RoundIconButton
+                label={`Tirar a foto ${i + 1}`}
+                tamanho="sm"
                 onClick={() => onTirar(i)}
               >
-                ×
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                aria-label={`Mover a foto ${i + 1} para frente`}
-                disabled={i === arquivos.length - 1}
-                disabledHint="Já é a última"
-                onClick={() => onMover(i, i + 1)}
-              >
-                →
-              </Button>
+                <CloseIcon decorative className="size-iconSm" />
+              </RoundIconButton>
             </span>
           </li>
         ))}

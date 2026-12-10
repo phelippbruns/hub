@@ -1443,3 +1443,36 @@ fundido.
 
 **Estado:** 📌 Fixado, com o par publicado na tabela de contraste e o porquê na
 nota de uso do token.
+
+---
+
+## 31. O botão certo, na cor certa — e o PO viu duas vezes que estava errado
+
+**Data:** 10 de dezembro de 2026
+**Decisão:** o estado desativado perde a cor da ação, e a hierarquia inverte
+
+Horas depois de a cor nova subir para produção, o PO mandou dois prints — a
+janela de Novo post e a de Seu status — com a mesma frase: "os botões estão
+errados". Nos dois, o botão principal estava **desativado**, porque faltava o
+título num e o texto no outro.
+
+A cor nova estava lá e funcionando. O que o desativado fazia era apagá-la: ele
+era `bg-line` (#D4CEF2) com texto em `inkMuted`, uma lavanda pálida. Ao lado,
+o Cancelar é `fillGray` (#E9E5FA) com texto escuro. **1,23:1 entre os dois
+fundos** — a mesma pílula, duas vezes. E como só o Cancelar tinha texto
+escuro, ele é que parecia o botão principal: a hierarquia invertia no exato
+momento em que a pessoa procura o que fazer a seguir.
+
+*Por que passou:* todo retrato da pasta de referência mostra formulário
+preenchido, e toda jornada preenche o campo antes de clicar. O estado vazio
+é o primeiro que a pessoa vê e o único que ninguém olhava.
+
+*Como ficou:* desativado é a **própria cor, apagada** (`opacity-60`), como
+`botao-do-canto.tsx` já fazia. O `disabledHint` ao lado continua dizendo o que
+falta, então a cor nunca carregou esse sentido sozinha.
+
+**Regra:** quando a cor de um papel muda, o **estado desativado** daquele papel
+muda junto — ele é o estado em que a pessoa mais olha para o botão. E um retrato
+de formulário vazio vale tanto quanto um de formulário preenchido.
+
+**Estado:** 📌 Fixado no `Button`, que é por onde todo botão do Hub passa.

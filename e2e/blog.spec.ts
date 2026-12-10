@@ -627,6 +627,42 @@ test.describe("RN39: escrever um post", () => {
   });
 
   /**
+   * **Aceso é estado, não enfeite.** O botão de Link é um componente à parte
+   * dos outros seis, e nasceu com um fundo próprio no estado desligado: numa
+   * barra em que ninguém tem fundo, ele parecia pressionado o tempo todo, e
+   * dizia que havia um link onde não havia nenhum.
+   *
+   * A medida é o `background-color` computado dos sete, com o cursor numa
+   * caixa vazia — aí nenhum deles está ativo, e qualquer fundo é mentira.
+   * `toBeVisible` passa com o defeito em pé; a cor, não.
+   */
+  test("sem formatação aplicada, nenhum botão da barra parece aceso", async ({ page }) => {
+    const handle = await entrarNoApp(page, "barra");
+    await page.goto("/perfil");
+    await perfilCarregado(page, handle);
+
+    await page.getByRole("button", { name: "Novo post" }).click();
+    await corpoDoPost(page).click();
+
+    const barra = page.getByRole("toolbar", { name: "Formatação do texto" });
+    const botoes = barra.getByRole("button");
+
+    // Positivo antes de medir: uma barra vazia passaria o laço calada.
+    await expect(botoes).toHaveCount(7);
+
+    for (const botao of await botoes.all()) {
+      const rotulo = await botao.getAttribute("aria-label");
+      expect(await botao.getAttribute("aria-pressed"), `${rotulo} nasceu pressionado`).toBe(
+        "false",
+      );
+      const fundo = await botao.evaluate((no) => getComputedStyle(no).backgroundColor);
+      expect(fundo, `${rotulo} tem fundo sem estar aceso`).toMatch(
+        /rgba\(0, 0, 0, 0\)|transparent/,
+      );
+    }
+  });
+
+  /**
    * **As fotos saem do texto e viram uma faixa**, com a primeira de capa
    * (PO, 10 de dezembro de 2026). O campo "Foto de capa" saiu junto.
    *
@@ -657,19 +693,39 @@ test.describe("RN39: escrever um post", () => {
       });
     }
 
-    await expect(faixa.getByRole("listitem")).toHaveCount(2);
+    const itens = faixa.getByRole("listitem");
+    await expect(itens).toHaveCount(2);
     await expect(faixa.getByText("capa")).toHaveCount(1);
+    await expect(itens.first().getByText("capa")).toBeVisible();
 
     /*
-      Mover a segunda para frente troca quem é a capa. O selo é o que diz
-      isso na tela, e é por ele que se mede: ele vive na primeira posição,
-      então basta ver de quem ele é vizinho.
+      **Pelo endereço da prévia, não pelo selo.** O selo vive na primeira
+      posição, então "o selo está na primeira" é verdade antes e depois de
+      qualquer troca — a asserção passaria com a ordem intacta. O `src` é um
+      blob por arquivo (`useMemo`), então ele identifica a foto, e é a única
+      coisa na tela que distingue uma da outra.
     */
-    await faixa.getByRole("button", { name: "Mover a foto 2 para trás" }).click();
-    await expect(faixa.getByRole("listitem").first().getByText("capa")).toBeVisible();
+    const endereco = (n: number) => itens.nth(n).locator("img").getAttribute("src");
+    const antes = (await endereco(1)) ?? "";
+    expect(antes).not.toBe("");
 
-    await faixa.getByRole("button", { name: "Tirar a foto 2" }).click();
-    await expect(faixa.getByRole("listitem")).toHaveCount(1);
+    /*
+      **Pelo teclado**, porque o arrasto não existe nele e as setas na tela
+      saíram a pedido do PO. É o caminho de quem tecla, e é o único dos dois
+      que dá para medir sem simular ponteiro.
+    */
+    await itens.nth(1).focus();
+    await page.keyboard.press("ArrowLeft");
+
+    await expect(async () => {
+      expect(await endereco(0)).toBe(antes);
+    }).toPass();
+    await expect(itens.first().getByText("capa")).toBeVisible();
+
+    // E o × mora dentro da miniatura.
+    await itens.nth(1).getByRole("button", { name: "Tirar a foto 2" }).click();
+    await expect(itens).toHaveCount(1);
+    await expect(itens.first().locator("img")).toHaveAttribute("src", antes);
   });
 
   test("as cinco formatações sobrevivem a publicar e reabrir", async ({ page }) => {
