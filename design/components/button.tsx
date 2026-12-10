@@ -96,29 +96,37 @@ export const sizes: Record<Size, string> = {
 };
 
 /**
- * **Desativado é a própria cor, apagada** — e não uma cor de desativado.
+ * **O roxo é o sinal de que dá para clicar** — decisão do PO em 10 de
+ * dezembro de 2026, depois de duas tentativas minhas no estado errado.
  *
- * Era `bg-line` com texto em `inkMuted`, e isso tinha dois problemas que o
- * PO viu no mesmo dia, em duas telas. O primeiro: contra o `fillGray` do
- * Cancelar ao lado dá **1,23:1** — as duas pílulas eram a mesma pílula, e a
- * hierarquia invertia, porque o Cancelar tem texto escuro e parecia o botão
- * principal. O segundo: a cor da ação — roxo no
- * claro, amarelo no escuro — **sumia** justamente no estado em que a pessoa
- * mais olha para o botão, procurando o que falta.
+ * A primeira foi `bg-line` com texto apagado: contra o `fillGray` do
+ * Cancelar ao lado dá **1,23:1**, a mesma pílula duas vezes, e com a
+ * hierarquia invertida, porque só o Cancelar tinha texto escuro. A segunda
+ * foi a própria cor a 60% — e aí o botão desligado ficava roxo, que é
+ * exatamente o que o PO quer que signifique "clique aqui".
  *
- * Com `opacity-60` ele continua sendo o botão que é, só desligado. É o mesmo
- * padrão que `features/perfil/botao-do-canto.tsx` já usava.
+ * O desativado é **vazado**: contorno em `line`, texto em `inkMuted`, sem
+ * preenchimento nenhum. Ele não se confunde com o Cancelar, que é cheio, e
+ * não empresta a cor da ação a um botão que não age.
  *
- * Contraste de texto não se aplica a controle desativado (WCAG 1.4.3), e o
- * `disabledHint` ao lado continua dizendo o que falta — a cor nunca carrega
- * esse sentido sozinha.
+ * ## E o que falta vai no `title`, não embaixo do botão
+ *
+ * Era um `<span>` abaixo, e ele custava duas coisas. A visível: o botão
+ * virava uma coluna de duas linhas, e o irmão ao lado **esticava** para a
+ * altura dela — o par Cancelar/Publicar saía de tamanhos diferentes sem
+ * ninguém ter pedido. A outra: uma frase de erro permanente embaixo de todo
+ * formulário vazio, antes de a pessoa ter tentado qualquer coisa.
+ *
+ * O `title` é anunciado por leitor de tela e aparece ao parar o mouse, então
+ * o motivo continua alcançável — só deixou de ocupar a tela.
  */
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: Variant;
   size?: Size;
   /**
-   * O que falta para habilitar. O design system exige: botão desativado sempre
-   * vem com texto que explica o que falta.
+   * O que falta para habilitar. O design system exige: botão desativado
+   * sempre diz o que falta — hoje pelo `title`, que o leitor de tela anuncia
+   * e o mouse parado revela, sem ocupar a tela.
    */
   disabledHint?: string;
   children?: ReactNode;
@@ -137,11 +145,13 @@ export function Button({
     <button
       type="button"
       disabled={disabled}
+      title={disabled ? disabledHint : undefined}
       className={cn(
         "rounded-pill box-border inline-flex cursor-pointer items-center justify-center gap-1 font-semibold",
         variant === "icon" ? "" : sizes[size],
-        variants[variant],
-        disabled ? "cursor-not-allowed opacity-60" : "",
+        disabled
+          ? "text-inkMuted border-line cursor-not-allowed border-2 bg-transparent"
+          : variants[variant],
         className,
       )}
       {...props}
@@ -150,12 +160,5 @@ export function Button({
     </button>
   );
 
-  if (!disabled || !disabledHint) return button;
-
-  return (
-    <span className="inline-flex flex-col items-start gap-1">
-      {button}
-      <span className="text-caption text-inkMuted">{disabledHint}</span>
-    </span>
-  );
+  return button;
 }

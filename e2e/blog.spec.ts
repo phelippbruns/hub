@@ -515,19 +515,80 @@ test.describe("RN39: escrever um post", () => {
     await page.getByRole("button", { name: "Novo post" }).click();
     const publicar = page.getByRole("button", { name: "Publicar" });
 
-    /*
-     * O motivo é **texto ao lado do botão**, e não o `title` dele: é assim
-     * que o `disabledHint` do `Button` o entrega — diferente do
-     * `RoundIconButton`, que usa `title` porque não tem onde escrever.
-     */
     await expect(publicar).toBeDisabled();
-    await expect(page.getByText("Dê um título ao post.")).toBeVisible();
+    /*
+      **O motivo vai no `title`, não embaixo do botão** (PO, 10 de dezembro
+      de 2026): a frase visível esticava o irmão ao lado e punha um erro na
+      tela antes de a pessoa tentar qualquer coisa. O `title` continua sendo
+      anunciado por leitor de tela.
+    */
+    await expect(publicar).toHaveAttribute("title", "Dê um título ao post.");
+    await expect(page.getByText("Dê um título ao post.")).toHaveCount(0);
 
     await titulo(page).fill("Tem título");
-    await expect(page.getByText("Escreva ao menos um parágrafo.")).toBeVisible();
+    await expect(publicar).toHaveAttribute("title", "Escreva ao menos um parágrafo.");
 
     await escrever(page, "Agora tem texto.");
     await expect(publicar).toBeEnabled();
+  });
+
+  /**
+   * **O roxo é o sinal de que dá para clicar** (PO, 10 de dezembro de 2026),
+   * e os dois botões do rodapé têm o mesmo tamanho.
+   *
+   * As duas coisas vêm do mesmo defeito. O motivo de o botão estar
+   * desativado era uma frase **abaixo** dele: o botão virava uma coluna de
+   * duas linhas, e o Cancelar ao lado esticava para a altura dela. E o
+   * desativado usava a cor da ação apagada, o que punha roxo num botão que
+   * não age.
+   *
+   * A medida é `background-color` computado e a altura dos dois. Nenhuma das
+   * duas falha com `toBeVisible`.
+   */
+  test("o roxo só aparece quando dá para publicar, e os dois botões têm o mesmo tamanho", async ({
+    page,
+  }) => {
+    const handle = await entrarNoApp(page, "roxo");
+    await page.goto("/perfil");
+    await perfilCarregado(page, handle);
+
+    await page.getByRole("button", { name: "Novo post" }).click();
+    const publicar = page.getByRole("button", { name: "Publicar" });
+    const cancelar = page.getByRole("dialog").getByRole("button", { name: "Cancelar" });
+
+    // Positivo antes de medir: os dois existem antes de qualquer comparação.
+    await expect(publicar).toBeVisible();
+    await expect(cancelar).toBeVisible();
+
+    const fundo = (alvo: typeof publicar) =>
+      alvo.evaluate((no) => getComputedStyle(no).backgroundColor);
+    const altura = async (alvo: typeof publicar) => {
+      const caixa = await alvo.boundingBox();
+      if (!caixa) throw new Error("botão sem caixa");
+      return Math.round(caixa.height);
+    };
+
+    expect(await fundo(publicar), "o Publicar desativado tem preenchimento").toMatch(
+      /rgba\(0, 0, 0, 0\)|transparent/,
+    );
+    expect(
+      Math.abs((await altura(publicar)) - (await altura(cancelar))),
+      "os dois botões do rodapé saíram de alturas diferentes",
+    ).toBeLessThanOrEqual(1);
+
+    await titulo(page).fill("Agora dá");
+    await escrever(page, "Com um parágrafo.");
+    await expect(publicar).toBeEnabled();
+
+    const aceso = await fundo(publicar);
+    expect(aceso, "o Publicar ativo continua sem cor").not.toMatch(
+      /rgba\(0, 0, 0, 0\)|transparent/,
+    );
+    expect(aceso, "o Publicar ativo ficou da cor do Cancelar").not.toBe(await fundo(cancelar));
+    expect(
+      Math.abs((await altura(publicar)) - (await altura(cancelar))),
+      "habilitar mudou a altura de um dos dois",
+    ).toBeLessThanOrEqual(1);
   });
 
   /**

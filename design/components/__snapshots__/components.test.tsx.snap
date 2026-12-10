@@ -8,7 +8,7 @@ exports[`snapshot dos componentes > abertura sem autor, com uma contribuição s
 
 exports[`snapshot dos componentes > botão de destaque 1`] = `"<button type="button" class="rounded-pill box-border inline-flex cursor-pointer items-center justify-center gap-1 font-semibold px-3 py-2 text-bodyStrong bg-sun text-onAccent border-2 border-sun">Responder</button>"`;
 
-exports[`snapshot dos componentes > botão desativado com explicação 1`] = `"<span class="inline-flex flex-col items-start gap-1"><button type="button" disabled="" class="rounded-pill box-border inline-flex cursor-pointer items-center justify-center gap-1 font-semibold px-3 py-2 text-bodyStrong bg-acao text-onAcao border-2 border-acao cursor-not-allowed opacity-60">Continuar</button><span class="text-caption text-inkMuted">Escolha ao menos 3 comunidades.</span></span>"`;
+exports[`snapshot dos componentes > botão desativado com explicação 1`] = `"<button type="button" disabled="" title="Escolha ao menos 3 comunidades." class="rounded-pill box-border inline-flex cursor-pointer items-center justify-center gap-1 font-semibold px-3 py-2 text-bodyStrong text-inkMuted border-line cursor-not-allowed border-2 bg-transparent">Continuar</button>"`;
 
 exports[`snapshot dos componentes > botão destrutivo 1`] = `"<button type="button" class="rounded-pill box-border inline-flex cursor-pointer items-center justify-center gap-1 font-semibold px-3 py-2 text-bodyStrong bg-transparent text-error border-2 border-error">Sair da comunidade</button>"`;
 

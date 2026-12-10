@@ -155,8 +155,10 @@ export function FormularioNovoTopico({
           `RoundIconButton`, como no campo de contribuição — é o controle do
           sistema para ícone sozinho. Eram `Button variant="secondary"`, que
           com um ícone no meio vira uma pílula contornada: forma diferente
-          para a mesma ação, e o `disabledHint` dele empilha o motivo abaixo
-          do botão, desalinhando a fileira inteira.
+          para a mesma ação. (O `Button` também empilhava o motivo abaixo e
+          desalinhava a fileira; desde 10 de dezembro de 2026 ele usa
+          `title`, como este, mas a forma continua sendo a razão de estar
+          aqui.)
         */}
         <RoundIconButton
           label="Adicionar imagem"
