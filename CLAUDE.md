@@ -485,6 +485,25 @@ exatamente as duas que quebraram.
 tudo. Uma CI vermelha com um commit de conserto custa minutos; a suíte
 local antes de cada PR custa 22, e a CI roda de novo mesmo assim.
 
+**E ela são três jobs, não um.** Medido em 10 de dezembro de 2026: as
+jornadas eram **25 dos 29 minutos** de uma rodada, e todo o resto — lint,
+tipos, unidade, auditoria — esperava atrás delas, então um erro de tipo
+levava meia hora para aparecer. Hoje `rapido` devolve o primeiro vermelho em
+cerca de um minuto, `banco` roda ao lado, e `jornadas` é uma matriz de
+**quatro máquinas** com `--shard`.
+
+**`workers: 1` continua valendo, e isso não é contradição.** As jornadas
+compartilham banco, servidor e Supabase, e em paralelo falhavam por limite
+de autenticação — mas o que duas **máquinas** compartilham é nada: cada uma
+sobe o próprio Supabase, aplica as migrations e semeia o próprio banco. A
+divisão do `--shard` é **por arquivo**, nunca no meio de um, então um
+`describe` que passa estado entre os testes dele continua inteiro.
+
+E o comando do Supabase passou a aparecer **duas vezes** no `ci.yml`.
+[lib/ambiente/supabase-local.test.ts](lib/ambiente/supabase-local.test.ts)
+compara **todas** as ocorrências, e não só a primeira: lendo uma só, a outra
+divergiria à vontade e um job testaria um Hub que o outro não testa.
+
 **A exceção é mudança transversal, e tem critério.** Rode tudo quando o
 que mudou é: um **endereço**, um **token**, um **componente do design
 system usado em mais de três features**, ou uma **regra da camada de

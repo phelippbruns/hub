@@ -9,31 +9,41 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# As jornadas eram 87% da CI — 25 dos 29 minutos de uma rodada medida em 10
+# de dezembro de 2026 — e tudo mais esperava atrás delas. Um erro de tipo
+# levava meia hora para aparecer.
+#
+# A divisão em três jobs ataca as duas coisas. `rapido` devolve o primeiro
+# vermelho em cerca de um minuto, e `jornadas` roda em quatro máquinas ao
+# mesmo tempo.
+#
+# **Uma de cada vez continua valendo — dentro de cada máquina.** As jornadas
+# compartilham banco, servidor e Supabase, e em paralelo falhavam por limite
+# de autenticação; `playwright.config.ts` fixa `workers: 1` e isso não muda
+# aqui. O que máquinas diferentes compartilham é nada: cada uma sobe o
+# próprio Supabase, aplica as migrations e semeia o próprio banco.
+env:
+  # Endereços do Supabase local do CLI. As chaves não ficam aqui: são lidas
+  # do próprio CLI depois que ele sobe. Chumbar chave em workflow é hábito
+  # ruim mesmo quando o valor é público, e o verificador de segredos do
+  # GitHub recusa o push.
+  DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+  DIRECT_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+  NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+  # Valores de partida, só para a validação do lib/env.ts passar nos passos
+  # que rodam antes do Supabase subir.
+  SUPABASE_SECRET_KEY: definido-depois
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: definido-depois
+  # RN29: as jornadas precisam concluir um cadastro, e o verificador real
+  # ainda não existe. `lib/env.ts` só aceita isto com Supabase local.
+  AGE_VERIFIER: self_declared
+
 jobs:
-  verificar:
+  # Tudo que não precisa de banco nem de navegador. ~1 minuto.
+  rapido:
     name: Lint, tipos, testes e auditoria
     runs-on: ubuntu-latest
-    # 20 min não davam mais conta: a suíte de jornadas cresce a cada feature,
-    # e numa rodada o `playwright install` sozinho levou 10 dos 20 minutos.
-    # O cache abaixo ataca a causa; a folga aqui é para o dia em que o cache
-    # falhar não derrubar um PR que está certo.
-    timeout-minutes: 35
-
-    env:
-      # Endereços do Supabase local do CLI. As chaves não ficam aqui: são
-      # lidas do próprio CLI depois que ele sobe (passo "Chaves do Supabase
-      # local"). Chumbar chave em workflow é hábito ruim mesmo quando o valor
-      # é público, e o verificador de segredos do GitHub recusa o push.
-      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
-      DIRECT_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
-      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
-      # Valores de partida, só para a validação do lib/env.ts passar nos passos
-      # que rodam antes do Supabase subir (tipos, lint, testes de unidade).
-      SUPABASE_SECRET_KEY: definido-depois
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: definido-depois
-      # RN29: as jornadas precisam concluir um cadastro, e o verificador real
-      # ainda não existe. `lib/env.ts` só aceita isto com Supabase local.
-      AGE_VERIFIER: self_declared
+    timeout-minutes: 10
 
     steps:
       - uses: actions/checkout@v7
@@ -64,20 +74,41 @@ jobs:
       - name: Testes de unidade
         run: npm run test
 
-      # Índice único, gatilho e RLS não existem em dublê: estes testes precisam
-      # de um Postgres de verdade. O CLI do Supabase sobe o banco e o schema
-      # auth, de que as políticas dependem (auth.uid()).
+      # Regra de segurança 9: pull request não passa com vulnerabilidade alta.
+      # O gate bloqueante olha as dependências de produção, que são as que
+      # chegam ao usuário.
+      - name: Auditoria de dependências (produção)
+        run: npm audit --audit-level=high --omit=dev
+
+      # A árvore completa inclui dev-dependencies. Hoje o ESLint do Next puxa
+      # braces/micromatch, com um aviso alto e sem versão corrigida publicada
+      # (GHSA-vfj7-8cjw-p6xm). Este passo deixa o aviso visível no log sem
+      # travar o time; reavaliar quando o upstream publicar correção.
+      - name: Auditoria de dependências (árvore completa, informativa)
+        run: npm audit --audit-level=high
+        continue-on-error: true
+
+  # Índice único, gatilho e RLS não existem em dublê: estes testes precisam de
+  # um Postgres de verdade. ~2 minutos, e não espera as jornadas.
+  banco:
+    name: Testes de banco, regras e RLS
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
       - name: Subir o Supabase local
-        # O mailpit fica de pé: as jornadas de autenticação leem o código de
-        # recuperação na caixa de entrada, como a pessoa faria.
-        # `storage-api` **precisa** subir: desde a F09 a resposta aceita
-        # imagem, e sem o serviço de arquivos o envio falha só aqui — a
-        # máquina de quem desenvolve tem tudo ligado. `imgproxy` fica de
-        # fora porque é transformação de imagem, recurso pago que não usamos.
         run: npx supabase start -x imgproxy,studio,edge-runtime,logflare,vector,supavisor,postgres-meta
 
-      # O CLI imprime as chaves do ambiente local; lê-las daqui evita escrever
-      # qualquer coisa parecida com segredo dentro do repositório.
       - name: Chaves do Supabase local
         run: |
           status=$(npx supabase status -o json)
@@ -87,17 +118,60 @@ jobs:
       - name: Migrations do zero
         run: npm run db:deploy
 
-      - name: Seed
-        run: npm run db:seed
-
       - name: Testes de banco, regras e RLS
         run: npm run test:db
 
-      # O navegador são ~150 MB baixados, e `--with-deps` ainda roda apt.
-      # Sem cache isso variou de 1 a 10 minutos entre rodadas, e os 10
-      # minutos comeram o tempo das jornadas até o job estourar o limite.
-      # A chave é a versão do Playwright, que é o que decide qual navegador
-      # serve: o `package-lock.json` muda por qualquer dependência.
+  jornadas:
+    name: Jornadas ${{ matrix.shard }} de 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    strategy:
+      # **Sem `fail-fast`**: uma parte vermelha não cancela as outras três.
+      # Saber que só a parte 2 quebrou, e não "a suíte quebrou", é a
+      # diferença entre um conserto e uma caçada.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      # O mailpit fica de pé: as jornadas de autenticação leem o código de
+      # recuperação na caixa de entrada, como a pessoa faria. `storage-api`
+      # **precisa** subir: desde a F09 a resposta aceita imagem, e sem o
+      # serviço de arquivos o envio falha só aqui — a máquina de quem
+      # desenvolve tem tudo ligado. `imgproxy` fica de fora porque é
+      # transformação de imagem, recurso pago que não usamos.
+      - name: Subir o Supabase local
+        run: npx supabase start -x imgproxy,studio,edge-runtime,logflare,vector,supavisor,postgres-meta
+
+      - name: Chaves do Supabase local
+        run: |
+          status=$(npx supabase status -o json)
+          echo "SUPABASE_SECRET_KEY=$(echo "$status" | jq -r .SECRET_KEY)" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(echo "$status" | jq -r .PUBLISHABLE_KEY)" >> "$GITHUB_ENV"
+
+      - name: Migrations do zero
+        run: npm run db:deploy
+
+      # O seed também roda no `global-setup` das jornadas; aqui ele garante um
+      # banco povoado mesmo que a suíte nem chegue a começar.
+      - name: Seed
+        run: npm run db:seed
+
+      # O navegador são ~150 MB baixados, e `--with-deps` ainda roda apt. Sem
+      # cache isso variou de 1 a 10 minutos entre rodadas. A chave é a versão
+      # do Playwright, que é o que decide qual navegador serve: o
+      # `package-lock.json` muda por qualquer dependência.
       - name: Cache do navegador do Playwright
         id: cache-playwright
         uses: actions/cache@v6
@@ -116,26 +190,15 @@ jobs:
         if: steps.cache-playwright.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
 
+      # `--shard` divide **por arquivo**, nunca no meio de um: um `describe`
+      # que compartilha estado entre os testes dele continua inteiro na mesma
+      # máquina. Dividir por teste quebraria isso em silêncio.
       - name: Testes de jornada
-        run: npm run test:e2e
-
-      # Regra de segurança 9: pull request não passa com vulnerabilidade alta.
-      # O gate bloqueante olha as dependências de produção, que são as que
-      # chegam ao usuário.
-      - name: Auditoria de dependências (produção)
-        run: npm audit --audit-level=high --omit=dev
-
-      # A árvore completa inclui dev-dependencies. Hoje o ESLint do Next puxa
-      # braces/micromatch, com um aviso alto e sem versão corrigida publicada
-      # (GHSA-vfj7-8cjw-p6xm). Este passo deixa o aviso visível no log sem
-      # travar o time; reavaliar quando o upstream publicar correção.
-      - name: Auditoria de dependências (árvore completa, informativa)
-        run: npm audit --audit-level=high
-        continue-on-error: true
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/4
 
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7

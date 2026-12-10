@@ -51,17 +51,36 @@ const NOMES_VALIDOS = [
   "supavisor",
 ];
 
-/** A lista depois do `-x` num comando `supabase start`, ordenada. */
+/**
+ * A lista depois do `-x` num comando `supabase start`, ordenada.
+ *
+ * **Todas as ocorrências, e não a primeira.** Desde 10 de dezembro de 2026 a
+ * CI tem três jobs e o comando aparece **duas** vezes em `ci.yml` — um no job
+ * de banco, outro no de jornadas. Lendo só a primeira, a segunda poderia
+ * divergir à vontade, que é exatamente o que este teste existe para impedir:
+ * o job de jornadas subiria um conjunto diferente de serviços e ninguém
+ * saberia, porque o CLI não falha com nome que não conhece.
+ */
 function exclusoesDe(texto: string, ondeVim: string): string[] {
-  const achado = /supabase start\s+-x\s+([a-z0-9,-]+)/.exec(texto);
+  const achados = [...texto.matchAll(/supabase start\s+-x\s+([a-z0-9,-]+)/g)];
 
   expect(
-    achado,
+    achados.length,
     `não achei um \`supabase start -x …\` em ${ondeVim}. ` +
       "Se o comando mudou de forma, este teste parou de guardar qualquer coisa — conserte-o antes de seguir.",
-  ).not.toBeNull();
+  ).toBeGreaterThan(0);
 
-  return achado![1]!.split(",").filter(Boolean).sort();
+  const listas = achados.map((achado) => achado[1]!.split(",").filter(Boolean).sort());
+
+  for (const lista of listas) {
+    expect(
+      lista,
+      `duas chamadas de \`supabase start\` em ${ondeVim} excluem serviços diferentes. ` +
+        "Elas precisam subir o mesmo conjunto, senão um job testa um Hub que o outro não testa.",
+    ).toEqual(listas[0]);
+  }
+
+  return listas[0]!;
 }
 
 describe("as duas listas de exclusão do Supabase local", () => {
