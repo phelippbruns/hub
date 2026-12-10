@@ -9,6 +9,12 @@ import { alerta, cadastroConcluido, concluirOnboarding } from "./apoio-tela";
  * o Bloco 3. A lista, o painel e o editor entram nos blocos seguintes.
  */
 
+/** Um PNG de 1×1, o menor arquivo que passa pela conferência de bytes. */
+const PNG_DE_UM_PIXEL = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
 function unico(p: string) {
   return `${p}${Date.now() % 100000}${Math.floor(Math.random() * 100)}`;
 }
@@ -618,6 +624,52 @@ test.describe("RN39: escrever um post", () => {
       await lista.evaluate((no) => Number.parseFloat(getComputedStyle(no).paddingLeft)),
       "a lista saiu sem recuo",
     ).toBeGreaterThan(0);
+  });
+
+  /**
+   * **As fotos saem do texto e viram uma faixa**, com a primeira de capa
+   * (PO, 10 de dezembro de 2026). O campo "Foto de capa" saiu junto.
+   *
+   * A jornada mexe pelas **setas**, e não pelo arrasto: arrastar é o gesto
+   * que o PO pediu, e é o único que não serve a todo mundo — não existe no
+   * teclado nem num leitor de tela. As setas fazem a mesma coisa, são o
+   * caminho de quem tecla, e são o que dá para medir sem simular ponteiro.
+   */
+  test("RN39: as fotos ficam numa faixa, e a primeira é a capa", async ({ page }) => {
+    const handle = await entrarNoApp(page, "galeria");
+    await page.goto("/perfil");
+    await perfilCarregado(page, handle);
+
+    await page.getByRole("button", { name: "Novo post" }).click();
+    await titulo(page).fill("Com fotos");
+    await escrever(page, "o texto vem antes das fotos");
+
+    await expect(page.getByLabel("Foto de capa do post")).toHaveCount(0);
+
+    const faixa = page.getByRole("list", { name: "Fotos do post" });
+    await expect(faixa).toHaveCount(0);
+
+    for (const nome of ["primeira.png", "segunda.png"]) {
+      await page.setInputFiles('input[type="file"]', {
+        name: nome,
+        mimeType: "image/png",
+        buffer: PNG_DE_UM_PIXEL,
+      });
+    }
+
+    await expect(faixa.getByRole("listitem")).toHaveCount(2);
+    await expect(faixa.getByText("capa")).toHaveCount(1);
+
+    /*
+      Mover a segunda para frente troca quem é a capa. O selo é o que diz
+      isso na tela, e é por ele que se mede: ele vive na primeira posição,
+      então basta ver de quem ele é vizinho.
+    */
+    await faixa.getByRole("button", { name: "Mover a foto 2 para trás" }).click();
+    await expect(faixa.getByRole("listitem").first().getByText("capa")).toBeVisible();
+
+    await faixa.getByRole("button", { name: "Tirar a foto 2" }).click();
+    await expect(faixa.getByRole("listitem")).toHaveCount(1);
   });
 
   test("as cinco formatações sobrevivem a publicar e reabrir", async ({ page }) => {

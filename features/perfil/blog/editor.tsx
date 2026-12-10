@@ -174,11 +174,36 @@ export function FormularioDePost({
           ? `O texto passa de ${LIMITE_DO_CORPO.toLocaleString("pt-BR")} caracteres.`
           : null;
 
-  /** Acrescenta uma imagem ao documento, com o índice do arquivo. */
+  /**
+   * Acrescenta uma imagem **à galeria**, não ao texto.
+   *
+   * Decisão do PO em 10 de dezembro de 2026: as fotos saem de dentro do
+   * texto e viram uma faixa ordenada no fim do post, com a primeira valendo
+   * de capa. Dentro do texto a ordem é a das linhas, e "arrastar para
+   * reordenar" não teria o que mover.
+   *
+   * O arquivo só entra na lista; os nós de imagem são montados **na hora de
+   * enviar**, no fim do documento e na ordem da faixa. Assim arrastar uma
+   * miniatura é mexer num array, e não reescrever o documento do Tiptap.
+   */
   function acrescentarImagem(arquivo: File) {
-    const indice = arquivos.length;
     setArquivos((atuais) => [...atuais, arquivo]);
-    editor?.chain().focus().setImage({ arquivo: indice }).run();
+  }
+
+  /** Tira uma foto da galeria. */
+  function tirarImagem(indice: number) {
+    setArquivos((atuais) => atuais.filter((_, i) => i !== indice));
+  }
+
+  /** Move uma foto um lugar para o lado — é o que a seta e o arrasto fazem. */
+  function moverImagem(de: number, para: number) {
+    setArquivos((atuais) => {
+      if (para < 0 || para >= atuais.length) return atuais;
+      const copia = [...atuais];
+      const [movida] = copia.splice(de, 1);
+      copia.splice(para, 0, movida!);
+      return copia;
+    });
   }
 
   /**
@@ -189,8 +214,24 @@ export function FormularioDePost({
    * editor de blocos, mantida com o editor novo.
    */
   function aoEnviar(dados: FormData) {
-    const documento = editor?.getJSON() as DocumentoDoEditor | undefined;
-    if (!documento) return;
+    const escrito = editor?.getJSON() as DocumentoDoEditor | undefined;
+    if (!escrito) return;
+
+    /*
+      **A galeria é montada aqui**, no fim do documento e na ordem da faixa.
+
+      Cada nó leva o **índice** do arquivo, nunca um endereço: é o que torna
+      impossível um `src` forjado chegar ao documento, e quem escreve o
+      endereço é o depósito, no servidor. O teste que tenta forjar, em
+      `lib/data/documento-do-post.test.ts`, continua valendo inteiro.
+    */
+    const documento = {
+      ...escrito,
+      content: [
+        ...escrito.content,
+        ...arquivos.map((_, i) => ({ type: "image", attrs: { arquivo: i } })),
+      ],
+    };
 
     arquivos.forEach((arquivo, i) => dados.set(`imagem${i}`, arquivo));
     dados.set("documento", JSON.stringify(documento));
@@ -232,6 +273,10 @@ export function FormularioDePost({
         {editor ? <BarraDeFormato editor={editor} /> : null}
         <EditorContent editor={editor} />
       </div>
+
+      {arquivos.length > 0 ? (
+        <GaleriaDoPost arquivos={arquivos} onMover={moverImagem} onTirar={tirarImagem} />
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
         {/*
@@ -405,5 +450,107 @@ function BotaoDeLink({ editor }: { editor: Editor }) {
     >
       Link
     </button>
+  );
+}
+
+/**
+ * A faixa de fotos do post, abaixo da caixa de texto.
+ *
+ * **A primeira é a capa**, e o selo diz isso — é como a pessoa descobre a
+ * regra sem ler uma frase sobre ela. Era um campo "Foto de capa" até 10 de
+ * dezembro de 2026.
+ *
+ * ## Arrastar, e também não arrastar
+ *
+ * Arrastar é o gesto que o PO pediu ("alterar a ordem das fotos arrastando
+ * para o lado"), e ele é **o único que não serve a todo mundo**: não há
+ * arrasto no teclado, e num leitor de tela ele não existe. Por isso cada
+ * miniatura leva dois botões de seta, que fazem a mesma coisa e são o
+ * caminho de quem tecla — e são eles que a jornada mede, porque é o
+ * caminho que dá para medir sem simular ponteiro.
+ *
+ * HTML5 puro, sem biblioteca: são `draggable`, `onDragStart` e `onDrop`
+ * sobre um array de cinco itens no máximo. Uma biblioteca de arrasto aqui
+ * seria 40 KB no pacote para reordenar uma lista que cabe na tela.
+ */
+function GaleriaDoPost({
+  arquivos,
+  onMover,
+  onTirar,
+}: {
+  arquivos: File[];
+  onMover: (de: number, para: number) => void;
+  onTirar: (indice: number) => void;
+}) {
+  const [arrastando, setArrastando] = useState<number | null>(null);
+
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-caption text-inkMuted">
+        A primeira foto é a capa. Arraste para mudar a ordem.
+      </span>
+      <ul className="flex flex-wrap gap-2" aria-label="Fotos do post">
+        {arquivos.map((arquivo, i) => (
+          <li
+            key={`${arquivo.name}-${i}`}
+            draggable
+            onDragStart={() => setArrastando(i)}
+            onDragEnd={() => setArrastando(null)}
+            onDragOver={(evento) => evento.preventDefault()}
+            onDrop={() => {
+              if (arrastando !== null && arrastando !== i) onMover(arrastando, i);
+              setArrastando(null);
+            }}
+            className="border-line relative flex cursor-grab flex-col gap-1 rounded-sm border p-1"
+          >
+            {/*
+              `URL.createObjectURL` e não `FileReader`: a prévia é só para
+              esta tela, e o navegador já tem os bytes na memória.
+            */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- prévia local de um File, sem endereço que o otimizador alcance. */}
+            <img
+              src={URL.createObjectURL(arquivo)}
+              alt=""
+              className="size-postThumb rounded-sm object-cover"
+            />
+            {i === 0 ? (
+              <span className="bg-sun text-onAccent text-caption rounded-pill absolute top-2 left-2 px-2 font-semibold">
+                capa
+              </span>
+            ) : null}
+            <span className="flex items-center justify-between gap-1">
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-label={`Mover a foto ${i + 1} para trás`}
+                disabled={i === 0}
+                disabledHint="Já é a primeira"
+                onClick={() => onMover(i, i - 1)}
+              >
+                ←
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-label={`Tirar a foto ${i + 1}`}
+                onClick={() => onTirar(i)}
+              >
+                ×
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-label={`Mover a foto ${i + 1} para frente`}
+                disabled={i === arquivos.length - 1}
+                disabledHint="Já é a última"
+                onClick={() => onMover(i, i + 1)}
+              >
+                →
+              </Button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
