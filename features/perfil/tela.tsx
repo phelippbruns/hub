@@ -18,7 +18,6 @@ import { comunidadesDoPerfil, perfilNaTela, respostasDoPerfil } from "@/lib/data
 import { marcarItemDoFeedComoLido } from "@/lib/data/inicio";
 import { getCollection } from "@/lib/data/follows";
 import { getViewer } from "@/lib/auth/session";
-import { gifEstaLigado } from "@/lib/midia/giphy";
 
 type Aba = "blog" | "contribuicoes" | "comunidades" | "colecao";
 
@@ -139,7 +138,6 @@ export async function TelaDePerfil({
                 souEu={perfil.souEu}
                 base={base}
                 handle={perfil.handle}
-                gifLigado={gifEstaLigado()}
                 aberto={post}
               />
             ) : null}
@@ -177,7 +175,7 @@ export async function TelaDePerfil({
             daqui.
           */
           <Suspense fallback={null}>
-            <PainelAoLado handle={perfil.handle} post={post} />
+            <PainelAoLado handle={perfil.handle} post={post} base={base} />
           </Suspense>
         ) : null}
       </div>
@@ -195,7 +193,16 @@ export async function TelaDePerfil({
  * `?post=` velho de um post apagado não pode transformar a página inteira
  * numa tela de erro.
  */
-async function PainelAoLado({ handle, post }: { handle: string; post: string }) {
+async function PainelAoLado({
+  handle,
+  post,
+  base,
+}: {
+  handle: string;
+  post: string;
+  /** O endereço desta tela, para o editor voltar ao post depois de salvar. */
+  base: string;
+}) {
   const viewer = await getViewer();
 
   let dados;
@@ -227,6 +234,8 @@ async function PainelAoLado({ handle, post }: { handle: string; post: string }) 
       larguraInicial={larguraDoPainelDoPost((await cookies()).get(COOKIE_DO_POST)?.value)}
       souAutor={dados.souAutor}
       fixado={dados.fixado}
+      corpo={dados.corpo}
+      base={base}
     >
       <CorpoDoPost post={dados} />
     </PainelDoPost>

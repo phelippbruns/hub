@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   BookIcon,
   HeadphonesIcon,
+  GamepadIcon,
   ScreenIcon,
   SparkIcon,
   WorkIcon,
@@ -22,6 +23,8 @@ export function IconeDoStatus({ tipo, ...props }: { tipo: TipoDeStatus } & IconP
       return <BookIcon {...props} />;
     case "watching":
       return <ScreenIcon {...props} />;
+    case "playing":
+      return <GamepadIcon {...props} />;
     case "working":
       return <WorkIcon {...props} />;
     case "custom":
@@ -67,9 +70,11 @@ export function PilulaDeStatus({
         <button
           type="button"
           onClick={() => setEditando(true)}
-          className="text-caption text-inkMuted border-line rounded-pill mt-1 flex w-fit cursor-pointer items-center gap-1 border border-dashed py-1 pr-3 pl-1 font-medium"
+          /* O mesmo molde fino da pílula preenchida, para os dois estados
+             do mesmo lugar não terem alturas diferentes. */
+          className="text-caption text-inkMuted border-line rounded-pill mt-2 flex w-fit cursor-pointer items-center gap-1 border border-dashed px-2 py-1 font-medium"
         >
-          <span className="bg-lavenderSoft text-inkMuted rounded-pill size-mark grid place-items-center">
+          <span aria-hidden="true" className="grid shrink-0 place-items-center">
             <CreateIcon decorative className="size-iconSm" />
           </span>
           Definir status
@@ -104,11 +109,22 @@ export function PilulaDeStatus({
               onClick: () => (souEu ? setEditando(true) : aoAbrirHistorico?.()),
             }
           : { "aria-label": rotulo, role: "note" })}
-        className={`text-caption text-ink bg-paper border-line rounded-pill mt-1 flex w-fit max-w-full items-center gap-1 border py-1 pr-3 pl-1 font-medium ${
+        /*
+          **Fina, e sem o disco.** Ela carregava um disco de `size-mark`
+          (32 px) em tinta cheia, e isso a deixava com 40 px de altura — mais
+          alta que a linha de `@` + nome + seguidores inteira, logo acima.
+          Pedido do PO em 10 de dezembro de 2026: "menor, mais fina e
+          alinhada com as escritas de cima".
+
+          Sem o disco ela fecha em 24 px: 16 do ícone mais 4 de respiro de
+          cada lado. E a borda esquerda cai no mesmo x do `@` e do nome,
+          que é o que "alinhada" vira em medida — a jornada confere os três.
+        */
+        className={`text-caption text-ink bg-paper border-line rounded-pill mt-2 flex w-fit max-w-full items-center gap-1 border px-2 py-1 font-medium ${
           clicavel ? "hover:border-ink cursor-pointer" : ""
         }`}
       >
-        <span className="bg-fillPrimary text-onPrimary rounded-pill size-mark grid shrink-0 place-items-center">
+        <span aria-hidden="true" className="text-inkMuted grid shrink-0 place-items-center">
           <IconeDoStatus tipo={status.tipo} decorative className="size-iconSm" />
         </span>
         {/*

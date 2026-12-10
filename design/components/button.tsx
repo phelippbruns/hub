@@ -9,8 +9,23 @@ type Size = "md" | "sm";
  * box-shadow. Com `box-border` a borda não muda o tamanho externo do botão.
  */
 export const variants: Record<Variant, string> = {
-  /** Ação principal. */
-  primary: "bg-fillPrimary text-onPrimary border-2 border-fillPrimary",
+  /**
+   * Ação principal: Salvar, Publicar, Entrar.
+   *
+   * **Roxo no claro, amarelo da logo no escuro** — decisão do PO em 10 de
+   * dezembro de 2026, e a mesma cor que o `+` da barra ganhou no dia 5. É
+   * por isso que ela é um token só (`acao`): duas decisões iguais com nomes
+   * diferentes divergem na primeira vez que uma delas muda.
+   *
+   * `onAcao` troca de lado junto com o tema — branco sobre o roxo, `ink`
+   * sobre o amarelo —, e é o único par do Hub que faz isso. Medido: 4,95:1
+   * e 12,3:1.
+   *
+   * Era `fillPrimary` com `onPrimary`, a tinta do app. Esses dois continuam
+   * na paleta e continuam vestindo o chip selecionado, o item ativo da barra
+   * e a pílula de status: só o botão saiu deles.
+   */
+  primary: "bg-acao text-onAcao border-2 border-acao",
   /**
    * Ação secundária: preenchimento neutro, **sem contorno**.
    *
@@ -24,7 +39,16 @@ export const variants: Record<Variant, string> = {
    * confirmação.
    */
   secondary: "bg-fillGray text-ink border-2 border-transparent",
-  /** Destaque do ciclo: o Responder do cartão de Hot Topic. Texto sempre em onAccent. */
+  /**
+   * Destaque do ciclo: o Responder do cartão de Hot Topic. Texto sempre em
+   * onAccent.
+   *
+   * **No escuro ele coincide com o primário**, desde 10 de dezembro de 2026
+   * — lá `acao` vale `sun` e `onAcao` vale `onAccent`. No claro os dois são
+   * cores diferentes (amarelo contra roxo), então a variante continua
+   * existindo e continua querendo dizer outra coisa: "isto é do ciclo", e
+   * não "isto é a ação principal".
+   */
   highlight: "bg-sun text-onAccent border-2 border-sun",
   /**
    * Ação destrutiva: sair da comunidade, excluir conta. Contorno e não

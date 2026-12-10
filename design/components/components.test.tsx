@@ -542,14 +542,8 @@ describe("texto de gente nunca fura o cartão", () => {
     ],
     ["nota do fim da lista", <EndOfList nota={PALAVRA} />],
     ["nome do tópico na linha", <TopicRow name={PALAVRA} people={1} answers={1} />],
-    [
-      "título do post no blog",
-      <PostRow titulo={PALAVRA} resumo="curto" minutos={2} quando="há 2 dias" />,
-    ],
-    [
-      "resumo do post no blog",
-      <PostRow titulo="Post" resumo={PALAVRA} minutos={2} quando="há 2 dias" />,
-    ],
+    ["título do post no blog", <PostRow titulo={PALAVRA} resumo="curto" quando="há 2 dias" />],
+    ["resumo do post no blog", <PostRow titulo="Post" resumo={PALAVRA} quando="há 2 dias" />],
   ];
 
   it.each(casos)("%s", (_nome, elemento) => {

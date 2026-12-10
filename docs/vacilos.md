@@ -1404,3 +1404,42 @@ dê-lhe nome próprio antes de precisar mudar o valor.
 
 **Estado:** 📌 Fixado, com a regra no `CLAUDE.md` e os dois tokens publicados
 na tabela de contraste.
+
+---
+
+## 30. A cor do botão principal foi pedida três vezes em quatro dias, em três cores
+
+**10 de dezembro de 2026.** O PO mandou um PDF com doze correções no perfil.
+Duas delas davam respostas **diferentes para o mesmo botão**, a três páginas de
+distância uma da outra:
+
+- p.1: "Salvar deveria ser **amarelo, da cor da logo**, aplicar para todo o
+  design system";
+- p.2: "o botão de publicar deveria ser **laranja no modo dark e roxo no modo
+  claro**".
+
+Salvar e Publicar são o mesmo papel. E não era a primeira vez: em 5 de
+dezembro, perguntado até onde o amarelo iria, ele havia respondido "mantenha
+como está" — ou seja, três respostas em quatro dias.
+
+*Por que isso não é desatenção dele:* as três são a **mesma intuição** —
+"o botão principal tem de saltar, e o amarelo da logo é a cor do Hub" —
+atravessando dois temas em que o amarelo se comporta de forma oposta. No
+escuro ele salta; no claro, sobre uma página quase branca, ele dá **1,20:1** e
+some. Quem olha a tela no escuro pede amarelo; quem olha no claro pede roxo. A
+intuição estava certa das duas vezes, e o que faltava era a medida.
+
+*Como ficou:* roxo no claro, amarelo da logo no escuro, num token só — e o
+mesmo token que o `+` da barra já usava desde 5 de dezembro. **As duas eram a
+mesma decisão com nomes diferentes**, e dois nomes para uma decisão divergem na
+primeira vez que um deles muda.
+
+**Regra:** pedido de cor que atravessa os dois temas não se responde com uma
+cor. Meça nos dois **antes** de escolher, e traga o número junto com a
+pergunta — "amarelo dá 1,20:1 no claro" encerra a conversa que três rodadas de
+opinião não encerraram. E quando dois pedidos diferentes chegarem à mesma
+resposta, desconfie de que são um só: provavelmente há um token esperando ser
+fundido.
+
+**Estado:** 📌 Fixado, com o par publicado na tabela de contraste e o porquê na
+nota de uso do token.

@@ -1,0 +1,15 @@
+-- RN40: o status ganha um sexto tipo, "Jogando" (pedido do PO, 10 de
+-- dezembro de 2026). Eram cinco desde a F22.
+--
+-- `ADD VALUE` e não um tipo novo: trocar o enum obrigaria a reescrever a
+-- coluna de toda linha de `profile_statuses` e a recriar o índice único
+-- parcial que garante "um status de agora por pessoa". Acrescentar um valor
+-- não toca em linha nenhuma.
+--
+-- `AFTER 'watching'` fixa a ordem **no banco** igual à da tela: os quatro
+-- primeiros são lazer, o trabalho fecha. Sem isso o valor entraria no fim e
+-- qualquer `ORDER BY kind` futuro discordaria da lista que a pessoa vê.
+--
+-- `IF NOT EXISTS` porque esta migration pode encontrar um banco em que o
+-- valor já entrou à mão; ela é segura de rodar duas vezes.
+ALTER TYPE status_kind ADD VALUE IF NOT EXISTS 'playing' AFTER 'watching';

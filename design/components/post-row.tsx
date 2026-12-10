@@ -27,7 +27,6 @@ import { PinIcon } from "../icons";
 export function PostRow({
   titulo,
   resumo,
-  minutos,
   quando,
   fixado = false,
   comGif = false,
@@ -40,7 +39,6 @@ export function PostRow({
   titulo: string;
   /** Texto puro das primeiras linhas, gerado no servidor. */
   resumo: string;
-  minutos: number;
   /** "há 2 dias", já escrito pelo chamador. */
   quando: string;
   fixado?: boolean;
@@ -92,12 +90,16 @@ export function PostRow({
             </span>
           ) : null}
           {/*
-            Tempo de leitura e data juntos, no fim e sem destaque: são o
-            contexto da linha, não o assunto dela.
+            **Só a data**, desde 10 de dezembro de 2026, a pedido do PO. O
+            tempo de leitura vinha antes dela e era o primeiro número que o
+            olho pegava numa lista em que o que importa é quando a pessoa
+            escreveu.
+
+            Ele **continua** no cabeçalho do post aberto
+            (`features/perfil/blog/corpo.tsx`), onde ajuda a decidir se dá
+            tempo de ler agora — ali a decisão é essa, e na lista não é.
           */}
-          <span>
-            {minutos} min · {quando}
-          </span>
+          <span>{quando}</span>
         </div>
       </div>
 

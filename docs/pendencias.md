@@ -615,7 +615,14 @@ seguir" no fim do feed seria a primeira peça de rede de perfil dentro de um
 produto que escolheu não ser isso. Se um dia virar pedido, entra como proposta
 e não como conserto.
 
-### 4.18 A RN19 contradiz o código desde 5 de dezembro de 2026
+### 4.18 ~~A RN19 contradiz o código~~ — **resolvido em 10 de dezembro de 2026**
+
+Fechado na rodada das correções do perfil: a RN19 passou a dizer que a consulta
+devolve o destaque na posição cronológica e **a tela o fixa no topo**, com o
+ponteiro para o `vacilos.md` 28. O texto abaixo fica como registro do que
+aconteceu.
+
+### 4.18.1 O que estava escrito
 
 A RN19 em [escopo.md](escopo.md) ainda diz que o tópico em destaque "entra na
 posição cronológica dele e **não** fixo no topo". **O código põe no topo**

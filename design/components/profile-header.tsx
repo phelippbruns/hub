@@ -162,7 +162,14 @@ export function PerfilLinks({ links }: { links: LinkDoPerfil[] }) {
           href={link.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-bodyStrong text-ink inline-flex items-center gap-1 underline underline-offset-2"
+          /*
+            `text-body` e não `text-bodyStrong`: o PO pediu "a fonte dos
+            links com o mesmo tamanho da do sobre mim", e medido os dois
+            **já tinham 16 px** — o que fazia o link parecer maior era o
+            peso, 600 contra 400, somado ao sublinhado. O sublinhado fica:
+            é ele que diz que é link, e sem o peso extra ele basta.
+          */
+          className="text-body text-ink inline-flex items-center gap-1 underline underline-offset-2"
         >
           <CopyLinkIcon decorative className="size-iconSm" />
           {link.title}

@@ -17,15 +17,7 @@ import { EditorDePost } from "./editor";
  * volta que ninguém pediu. É a mesma decisão de 31 de outubro para o
  * tópico, registrada no `vacilos.md`.
  */
-export function CriarPost({
-  handle,
-  base,
-  gifLigado,
-}: {
-  handle: string;
-  base: string;
-  gifLigado: boolean;
-}) {
+export function CriarPost({ handle, base }: { handle: string; base: string }) {
   const [aberto, setAberto] = useState(false);
 
   return (
@@ -35,13 +27,7 @@ export function CriarPost({
         Novo post
       </Button>
 
-      <EditorDePost
-        aberto={aberto}
-        onFechar={() => setAberto(false)}
-        handle={handle}
-        base={base}
-        gifLigado={gifLigado}
-      />
+      <EditorDePost aberto={aberto} onFechar={() => setAberto(false)} handle={handle} base={base} />
     </>
   );
 }

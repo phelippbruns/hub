@@ -9,6 +9,12 @@ import { alerta, cadastroConcluido, concluirOnboarding } from "./apoio-tela";
  * o Bloco 3. A lista, o painel e o editor entram nos blocos seguintes.
  */
 
+/** Um PNG de 1×1, o menor arquivo que passa pela conferência de bytes. */
+const PNG_DE_UM_PIXEL = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
 function unico(p: string) {
   return `${p}${Date.now() % 100000}${Math.floor(Math.random() * 100)}`;
 }
@@ -197,7 +203,16 @@ test.describe("RN39: a lista do blog", () => {
 
     await expect(page.getByRole("heading", { name: "O que eu escrevi" })).toBeVisible();
     // Tempo de leitura e data juntos, discretos, no fim da linha de selos.
-    await expect(page.getByText("2 min · há 2 dias")).toBeVisible();
+    /*
+      **Só a data**, desde 10 de dezembro de 2026. A linha dizia
+      "2 min · há 2 dias", e o PO tirou o tempo de leitura do cartão: numa
+      lista, o que importa é quando a pessoa escreveu.
+
+      A asserção negativa vem **depois** da positiva, de propósito: sozinha,
+      ela passaria com a lista inteira ausente.
+    */
+    await expect(page.getByText("há 2 dias")).toBeVisible();
+    await expect(page.getByText(/\d+ min · /)).toHaveCount(0);
   });
 
   test("sem imagem nenhuma, a prévia é a inicial do título", async ({ page }) => {
@@ -539,6 +554,122 @@ test.describe("RN39: escrever um post", () => {
     const paragrafos = painel.locator("p");
     await expect(paragrafos.first()).toContainText("Era o primeiro.");
     await expect(paragrafos.nth(1)).toContainText("Era o segundo.");
+  });
+
+  /**
+   * **A formatação tem de se ver no editor**, e não só depois de publicar.
+   *
+   * Esta é a jornada que faltava. Em 10 de dezembro de 2026 o PO relatou
+   * "negrito e itálico estavam ok, subtítulo e lista não funcionavam, não
+   * aplica a formatação" — e reproduzido, as três **aplicavam**: o HTML do
+   * editor saía `<h2>` e `<ul><li>`.
+   *
+   * O que não acontecia era parecer aplicado. O preflight do Tailwind zera
+   * `font-size` e `font-weight` de todo heading e tira o marcador de toda
+   * lista, então dentro do editor um subtítulo saía do tamanho de um
+   * parágrafo e uma lista saía sem marcador e sem recuo. Negrito e itálico
+   * escapavam porque `<strong>` e `<em>` não são zerados.
+   *
+   * A jornada irmã, que mede o post **publicado**, estava verde o tempo
+   * todo — e é por isso que ela não bastava. Esta mede o que a pessoa vê
+   * enquanto escreve: o tamanho em pixels, não a tag.
+   */
+  test("a formatação se vê dentro do editor, não só depois de publicar", async ({ page }) => {
+    const handle = await entrarNoApp(page, "vejo");
+    await page.goto("/perfil");
+    await perfilCarregado(page, handle);
+
+    await page.getByRole("button", { name: "Novo post" }).click();
+    await titulo(page).fill("Dá para ver");
+    await corpoDoPost(page).click();
+
+    await page.keyboard.type("um parágrafo");
+    await page.keyboard.press("Enter");
+    await aplicar(page, "Subtítulo");
+    await page.keyboard.type("um subtítulo");
+
+    // Positivo antes de medir: sem isto, um editor vazio passaria.
+    const subtitulo = corpoDoPost(page).locator("h2");
+    await expect(subtitulo).toHaveText("um subtítulo");
+
+    /*
+      **Pelo peso, não pelo tamanho.** O subtítulo do Hub é `bodyStrong`:
+      os mesmos 16 px do parágrafo, com peso 600 — quem o distingue é o
+      peso, e é exatamente ele que o preflight zerava dentro do editor
+      (`font-weight: inherit`). Medir tamanho aqui mediria uma diferença
+      que o desenho nunca teve.
+    */
+    const peso = (alvo: ReturnType<typeof corpoDoPost>) =>
+      alvo.evaluate((no) => Number.parseInt(getComputedStyle(no).fontWeight, 10));
+
+    const doParagrafo = await peso(corpoDoPost(page).locator("p").first());
+    const doSubtitulo = await peso(subtitulo);
+    expect(doSubtitulo, "o subtítulo sai com o peso de um parágrafo").toBeGreaterThan(doParagrafo);
+
+    await page.keyboard.press("Enter");
+    await aplicar(page, "Lista com marcadores");
+    await page.keyboard.type("um item");
+
+    const item = corpoDoPost(page).locator("li");
+    await expect(item).toHaveText("um item");
+
+    /*
+      O marcador e o recuo, que é o que distingue uma lista de um parágrafo
+      para quem olha. `list-style-type: none` é o estado que o preflight
+      deixa, e foi exatamente ele que fez a lista parecer que não aplicava.
+    */
+    const lista = corpoDoPost(page).locator("ul");
+    expect(await lista.evaluate((no) => getComputedStyle(no).listStyleType)).toBe("disc");
+    expect(
+      await lista.evaluate((no) => Number.parseFloat(getComputedStyle(no).paddingLeft)),
+      "a lista saiu sem recuo",
+    ).toBeGreaterThan(0);
+  });
+
+  /**
+   * **As fotos saem do texto e viram uma faixa**, com a primeira de capa
+   * (PO, 10 de dezembro de 2026). O campo "Foto de capa" saiu junto.
+   *
+   * A jornada mexe pelas **setas**, e não pelo arrasto: arrastar é o gesto
+   * que o PO pediu, e é o único que não serve a todo mundo — não existe no
+   * teclado nem num leitor de tela. As setas fazem a mesma coisa, são o
+   * caminho de quem tecla, e são o que dá para medir sem simular ponteiro.
+   */
+  test("RN39: as fotos ficam numa faixa, e a primeira é a capa", async ({ page }) => {
+    const handle = await entrarNoApp(page, "galeria");
+    await page.goto("/perfil");
+    await perfilCarregado(page, handle);
+
+    await page.getByRole("button", { name: "Novo post" }).click();
+    await titulo(page).fill("Com fotos");
+    await escrever(page, "o texto vem antes das fotos");
+
+    await expect(page.getByLabel("Foto de capa do post")).toHaveCount(0);
+
+    const faixa = page.getByRole("list", { name: "Fotos do post" });
+    await expect(faixa).toHaveCount(0);
+
+    for (const nome of ["primeira.png", "segunda.png"]) {
+      await page.setInputFiles('input[type="file"]', {
+        name: nome,
+        mimeType: "image/png",
+        buffer: PNG_DE_UM_PIXEL,
+      });
+    }
+
+    await expect(faixa.getByRole("listitem")).toHaveCount(2);
+    await expect(faixa.getByText("capa")).toHaveCount(1);
+
+    /*
+      Mover a segunda para frente troca quem é a capa. O selo é o que diz
+      isso na tela, e é por ele que se mede: ele vive na primeira posição,
+      então basta ver de quem ele é vizinho.
+    */
+    await faixa.getByRole("button", { name: "Mover a foto 2 para trás" }).click();
+    await expect(faixa.getByRole("listitem").first().getByText("capa")).toBeVisible();
+
+    await faixa.getByRole("button", { name: "Tirar a foto 2" }).click();
+    await expect(faixa.getByRole("listitem")).toHaveCount(1);
   });
 
   test("as cinco formatações sobrevivem a publicar e reabrir", async ({ page }) => {

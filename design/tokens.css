@@ -50,7 +50,8 @@
   --c-lavender: #a69cfb;
   --c-lavenderSoft: #e4dfff;
   --c-lavenderStrong: #6c5ce0;
-  --c-acentoCriar: #6c5ce0;
+  --c-acao: #6c5ce0;
+  --c-onAcao: #ffffff;
   --c-sun: #ffd95e;
   --c-onAccent: #1e1a33;
   --c-veu: #1e1a33;
@@ -125,7 +126,8 @@ html.escuro {
   --c-lavender: #a69cfb;
   --c-lavenderSoft: #2a2545;
   --c-lavenderStrong: #a69cfb;
-  --c-acentoCriar: #ffd95e;
+  --c-acao: #ffd95e;
+  --c-onAcao: #1e1a33;
   --c-sun: #ffd95e;
   --c-onAccent: #1e1a33;
   --c-veu: #1e1a33;
@@ -280,6 +282,7 @@ html.escuro {
   --spacing-mediaThumb: 213px;
   --spacing-sliderTrack: 6px;
   --spacing-sliderKnob: 20px;
+  --spacing-postEditor: 240px;
   --spacing-postThumb: 120px;
 
   --radius-sm: 12px;
@@ -379,7 +382,8 @@ html.escuro {
   --color-lavender: var(--c-lavender);
   --color-lavenderSoft: var(--c-lavenderSoft);
   --color-lavenderStrong: var(--c-lavenderStrong);
-  --color-acentoCriar: var(--c-acentoCriar);
+  --color-acao: var(--c-acao);
+  --color-onAcao: var(--c-onAcao);
   --color-sun: var(--c-sun);
   --color-onAccent: var(--c-onAccent);
   --color-veu: var(--c-veu);

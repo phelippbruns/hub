@@ -4,9 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import { Button, Input, Janela, RoundIconButton } from "@/design/components";
-import { GifIcon, ImageIcon } from "@/design/icons";
-import { EscolherGif, type GifEscolhido } from "@/design/components";
-import { problemaNaImagem } from "@/lib/midia/limites";
+import { ImageIcon } from "@/design/icons";
 import { enderecoDoPost } from "@/lib/rotas";
 import { LIMITE_DO_CORPO, LIMITE_DO_TITULO } from "./shared";
 import { extensoesDoPost, type DocumentoDoEditor } from "./tiptap";
@@ -36,26 +34,35 @@ import { salvarPost, type EstadoDoEditor } from "./actions";
 /** Fora do componente: um literal novo a cada render trocaria as opções. */
 const DOCUMENTO_VAZIO = { type: "doc", content: [{ type: "paragraph" }] };
 
+/**
+ * O post que está sendo editado, quando há um (RN39: post se edita).
+ *
+ * Nulo é "post novo". É a mesma janela e o mesmo formulário nos dois casos,
+ * porque editar é escrever de novo — uma segunda janela quase igual
+ * divergiria na primeira correção feita só de um lado.
+ */
+export type PostParaEditar = { id: string; titulo: string; corpo: unknown };
+
 export function EditorDePost({
   aberto,
   onFechar,
   handle,
   base,
-  gifLigado,
+  post = null,
 }: {
   aberto: boolean;
   onFechar: () => void;
   handle: string;
   /** O endereço desta tela, para ir ao post depois de publicar. */
   base: string;
-  gifLigado: boolean;
+  post?: PostParaEditar | null;
 }) {
   return (
-    <Janela titulo="Novo post" aberta={aberto} onFechar={onFechar}>
+    <Janela titulo={post ? "Editar post" : "Novo post"} aberta={aberto} onFechar={onFechar}>
       {/* Montado só quando abre: cada abertura começa limpa, em vez de
           guardar o que foi escrito e desistido na vez anterior. */}
       {aberto ? (
-        <FormularioDePost handle={handle} base={base} gifLigado={gifLigado} onFechar={onFechar} />
+        <FormularioDePost handle={handle} base={base} post={post} onFechar={onFechar} />
       ) : null}
     </Janela>
   );
@@ -72,18 +79,17 @@ export function EditorDePost({
 export function FormularioDePost({
   handle,
   base,
-  gifLigado,
+  post = null,
   onFechar,
 }: {
   handle: string;
   base: string;
-  gifLigado: boolean;
+  /** Preenchido quando a janela abriu para editar um post publicado. */
+  post?: PostParaEditar | null;
   onFechar: () => void;
 }) {
   const router = useRouter();
-  const [titulo, setTitulo] = useState("");
-  const [capa, setCapa] = useState<File | null>(null);
-  const [escolhendoGif, setEscolhendoGif] = useState(false);
+  const [titulo, setTitulo] = useState(post?.titulo ?? "");
   const [estado, enviar, enviando] = useActionState<EstadoDoEditor, FormData>(salvarPost, {});
   const arquivoRef = useRef<HTMLInputElement>(null);
 
@@ -98,14 +104,26 @@ export function FormularioDePost({
 
   const editor = useEditor({
     extensions: extensoesDoPost,
-    content: DOCUMENTO_VAZIO,
+    /*
+      O corpo do post que está sendo editado, ou o documento vazio.
+
+      `post.corpo` vem do servidor como `unknown` — quem desenha valida de
+      novo antes de usar, e o Tiptap descarta sozinho o nó que o schema dele
+      não conhece. Confiar aqui não abre porta nenhuma: o que vale na hora de
+      salvar é o que `documentoEnviadoSchema` aceitar, no servidor.
+    */
+    content: (post?.corpo as typeof DOCUMENTO_VAZIO | undefined) ?? DOCUMENTO_VAZIO,
     // O Next avisa sobre diferença entre servidor e navegador se o editor
     // tentar desenhar na renderização do servidor.
     immediatelyRender: false,
     editorProps: {
       attributes: {
         class:
-          "text-body text-ink bg-surfacePage min-h-postEditor rounded-sm p-3 focus:outline-none",
+          // Sem borda e sem fundo próprios: a moldura é do embrulho, que
+          // envolve a barra junto. A altura mínima é o token `postEditor`,
+          // que **não existia** até esta rodada — a classe estava escrita e
+          // não resolvia para nada, e a caixa ficava na altura do conteúdo.
+          "text-body text-ink min-h-postEditor rounded-sm p-3 focus:outline-none",
         "aria-label": "Corpo do post",
       },
     },
@@ -140,32 +158,52 @@ export function FormularioDePost({
 
   const caracteres = estadoDoEditor?.caracteres ?? 0;
   const temTexto = caracteres > 0;
-  const problemaDaCapa = capa ? problemaNaImagem(capa) : null;
+  /*
+    A capa deixou de ser campo em 10 de dezembro de 2026: a primeira imagem
+    do texto vira a capa, que já era o que a frase embaixo do campo dizia.
+    O servidor continua aceitando `capa` no formulário — a action não mudou
+    —, só não há mais tela que a envie.
+  */
 
   const oQueFalta =
-    problemaDaCapa ??
-    (titulo.trim().length === 0
+    titulo.trim().length === 0
       ? "Dê um título ao post."
       : !temTexto
         ? "Escreva ao menos um parágrafo."
         : caracteres > LIMITE_DO_CORPO
           ? `O texto passa de ${LIMITE_DO_CORPO.toLocaleString("pt-BR")} caracteres.`
-          : null);
+          : null;
 
-  /** Acrescenta uma imagem ao documento, com o índice do arquivo. */
+  /**
+   * Acrescenta uma imagem **à galeria**, não ao texto.
+   *
+   * Decisão do PO em 10 de dezembro de 2026: as fotos saem de dentro do
+   * texto e viram uma faixa ordenada no fim do post, com a primeira valendo
+   * de capa. Dentro do texto a ordem é a das linhas, e "arrastar para
+   * reordenar" não teria o que mover.
+   *
+   * O arquivo só entra na lista; os nós de imagem são montados **na hora de
+   * enviar**, no fim do documento e na ordem da faixa. Assim arrastar uma
+   * miniatura é mexer num array, e não reescrever o documento do Tiptap.
+   */
   function acrescentarImagem(arquivo: File) {
-    const indice = arquivos.length;
     setArquivos((atuais) => [...atuais, arquivo]);
-    editor?.chain().focus().setImage({ arquivo: indice }).run();
   }
 
-  /** Acrescenta um GIF: ele já vem com endereço e medidas do GIPHY. */
-  function acrescentarGif(gif: GifEscolhido) {
-    editor
-      ?.chain()
-      .focus()
-      .setImage({ gif: gif.url, largura: gif.largura, altura: gif.altura })
-      .run();
+  /** Tira uma foto da galeria. */
+  function tirarImagem(indice: number) {
+    setArquivos((atuais) => atuais.filter((_, i) => i !== indice));
+  }
+
+  /** Move uma foto um lugar para o lado — é o que a seta e o arrasto fazem. */
+  function moverImagem(de: number, para: number) {
+    setArquivos((atuais) => {
+      if (para < 0 || para >= atuais.length) return atuais;
+      const copia = [...atuais];
+      const [movida] = copia.splice(de, 1);
+      copia.splice(para, 0, movida!);
+      return copia;
+    });
   }
 
   /**
@@ -176,13 +214,31 @@ export function FormularioDePost({
    * editor de blocos, mantida com o editor novo.
    */
   function aoEnviar(dados: FormData) {
-    const documento = editor?.getJSON() as DocumentoDoEditor | undefined;
-    if (!documento) return;
+    const escrito = editor?.getJSON() as DocumentoDoEditor | undefined;
+    if (!escrito) return;
+
+    /*
+      **A galeria é montada aqui**, no fim do documento e na ordem da faixa.
+
+      Cada nó leva o **índice** do arquivo, nunca um endereço: é o que torna
+      impossível um `src` forjado chegar ao documento, e quem escreve o
+      endereço é o depósito, no servidor. O teste que tenta forjar, em
+      `lib/data/documento-do-post.test.ts`, continua valendo inteiro.
+    */
+    const documento = {
+      ...escrito,
+      content: [
+        ...escrito.content,
+        ...arquivos.map((_, i) => ({ type: "image", attrs: { arquivo: i } })),
+      ],
+    };
 
     arquivos.forEach((arquivo, i) => dados.set(`imagem${i}`, arquivo));
     dados.set("documento", JSON.stringify(documento));
     dados.set("handle", handle);
-    if (capa) dados.set("capa", capa);
+    // Com `postId`, a action chama `editarPost` em vez de `criarPost`
+    // (RN39). Sem ele, é post novo.
+    if (post) dados.set("postId", post.id);
     enviar(dados);
   }
 
@@ -199,23 +255,28 @@ export function FormularioDePost({
         autoFocus
       />
 
-      <div className="flex flex-col gap-1">
-        <span className="text-caption text-ink font-bold">Foto de capa</span>
-        <input
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          onChange={(evento) => setCapa(evento.target.files?.[0] ?? null)}
-          aria-label="Foto de capa do post"
-          className="text-caption text-inkMuted"
-        />
-        <p className="text-caption text-inkMuted">
-          Aparece como prévia na lista. Sem capa, a prévia usa a primeira imagem do texto.
-        </p>
+      {/*
+        **A barra mora dentro da caixa**, desde 10 de dezembro de 2026. Ela
+        ficava acima, solta, e o PO pediu "um design minimalista, fácil de
+        usar e funcional, já embutido na caixa de texto".
+
+        A moldura é deste `div`, e não do `EditorContent`: assim a barra e o
+        texto dividem a mesma borda, e o campo lê como um objeto só. O
+        `focus-within` acende a borda, que é o que um campo de texto faz
+        quando recebe o cursor.
+
+        **O campo de capa saiu.** A primeira imagem do texto vira a capa, que
+        já era o que a frase embaixo dele dizia — o campo existia para
+        escolher outra, e ninguém escolhia.
+      */}
+      <div className="hub-editor border-line focus-within:border-ink flex flex-col rounded-sm border transition-colors">
+        {editor ? <BarraDeFormato editor={editor} /> : null}
+        <EditorContent editor={editor} />
       </div>
 
-      {editor ? <BarraDeFormato editor={editor} /> : null}
-
-      <EditorContent editor={editor} />
+      {arquivos.length > 0 ? (
+        <GaleriaDoPost arquivos={arquivos} onMover={moverImagem} onTirar={tirarImagem} />
+      ) : null}
 
       <div className="flex flex-wrap items-center gap-2">
         {/*
@@ -242,39 +303,12 @@ export function FormularioDePost({
           <ImageIcon decorative className="size-icon" />
         </RoundIconButton>
 
-        {gifLigado ? (
-          <RoundIconButton label="Inserir GIF" onClick={() => setEscolhendoGif(true)}>
-            <GifIcon decorative className="size-icon" />
-          </RoundIconButton>
-        ) : null}
-
         <span
           className={`text-caption ml-auto ${caracteres > LIMITE_DO_CORPO ? "text-error" : "text-inkMuted"}`}
         >
           {caracteres.toLocaleString("pt-BR")} de {LIMITE_DO_CORPO.toLocaleString("pt-BR")}
         </span>
       </div>
-
-      {/*
-        **Logo abaixo dos botões, não no fim do formulário.** `EscolherGif` é
-        uma folha desenhada no fluxo, sem véu nem portal; aberta no fim de um
-        formulário dentro de uma janela que rola, ela nasce abaixo da dobra —
-        e para quem clica, o botão de GIF não faz nada.
-      */}
-      <EscolherGif
-        aberto={escolhendoGif}
-        onFechar={() => setEscolhendoGif(false)}
-        onEscolher={(gif) => {
-          acrescentarGif(gif);
-          setEscolhendoGif(false);
-        }}
-      />
-
-      {problemaDaCapa ? (
-        <p role="alert" className="text-caption text-error">
-          {problemaDaCapa}
-        </p>
-      ) : null}
 
       {estado.erro ? (
         <p role="alert" className="text-caption text-error">
@@ -324,8 +358,13 @@ function BarraDeFormato({ editor }: { editor: Editor }) {
     }),
   });
 
+  /*
+    Minimalista: o botão desligado não tem fundo nenhum, e só acende ao
+    passar o mouse. Sete pílulas cinza empilhadas dentro do campo eram mais
+    desenho do que o texto que elas formatam.
+  */
   const ligado = "bg-fillPrimary text-onPrimary";
-  const desligado = "bg-surfacePage text-ink";
+  const desligado = "text-inkMuted hover:bg-realce hover:text-ink";
 
   const botao = (rotulo: string, ativo: boolean, aoClicar: () => void, conteudo: string) => (
     <button
@@ -340,7 +379,11 @@ function BarraDeFormato({ editor }: { editor: Editor }) {
   );
 
   return (
-    <div role="toolbar" aria-label="Formatação do texto" className="flex flex-wrap gap-1">
+    <div
+      role="toolbar"
+      aria-label="Formatação do texto"
+      className="border-line flex flex-wrap items-center gap-1 border-b px-2 py-1"
+    >
       {botao("Negrito", ativo.bold, () => editor.chain().focus().toggleBold().run(), "B")}
       {botao("Itálico", ativo.italic, () => editor.chain().focus().toggleItalic().run(), "I")}
       {botao(
@@ -407,5 +450,107 @@ function BotaoDeLink({ editor }: { editor: Editor }) {
     >
       Link
     </button>
+  );
+}
+
+/**
+ * A faixa de fotos do post, abaixo da caixa de texto.
+ *
+ * **A primeira é a capa**, e o selo diz isso — é como a pessoa descobre a
+ * regra sem ler uma frase sobre ela. Era um campo "Foto de capa" até 10 de
+ * dezembro de 2026.
+ *
+ * ## Arrastar, e também não arrastar
+ *
+ * Arrastar é o gesto que o PO pediu ("alterar a ordem das fotos arrastando
+ * para o lado"), e ele é **o único que não serve a todo mundo**: não há
+ * arrasto no teclado, e num leitor de tela ele não existe. Por isso cada
+ * miniatura leva dois botões de seta, que fazem a mesma coisa e são o
+ * caminho de quem tecla — e são eles que a jornada mede, porque é o
+ * caminho que dá para medir sem simular ponteiro.
+ *
+ * HTML5 puro, sem biblioteca: são `draggable`, `onDragStart` e `onDrop`
+ * sobre um array de cinco itens no máximo. Uma biblioteca de arrasto aqui
+ * seria 40 KB no pacote para reordenar uma lista que cabe na tela.
+ */
+function GaleriaDoPost({
+  arquivos,
+  onMover,
+  onTirar,
+}: {
+  arquivos: File[];
+  onMover: (de: number, para: number) => void;
+  onTirar: (indice: number) => void;
+}) {
+  const [arrastando, setArrastando] = useState<number | null>(null);
+
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-caption text-inkMuted">
+        A primeira foto é a capa. Arraste para mudar a ordem.
+      </span>
+      <ul className="flex flex-wrap gap-2" aria-label="Fotos do post">
+        {arquivos.map((arquivo, i) => (
+          <li
+            key={`${arquivo.name}-${i}`}
+            draggable
+            onDragStart={() => setArrastando(i)}
+            onDragEnd={() => setArrastando(null)}
+            onDragOver={(evento) => evento.preventDefault()}
+            onDrop={() => {
+              if (arrastando !== null && arrastando !== i) onMover(arrastando, i);
+              setArrastando(null);
+            }}
+            className="border-line relative flex cursor-grab flex-col gap-1 rounded-sm border p-1"
+          >
+            {/*
+              `URL.createObjectURL` e não `FileReader`: a prévia é só para
+              esta tela, e o navegador já tem os bytes na memória.
+            */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- prévia local de um File, sem endereço que o otimizador alcance. */}
+            <img
+              src={URL.createObjectURL(arquivo)}
+              alt=""
+              className="size-postThumb rounded-sm object-cover"
+            />
+            {i === 0 ? (
+              <span className="bg-sun text-onAccent text-caption rounded-pill absolute top-2 left-2 px-2 font-semibold">
+                capa
+              </span>
+            ) : null}
+            <span className="flex items-center justify-between gap-1">
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-label={`Mover a foto ${i + 1} para trás`}
+                disabled={i === 0}
+                disabledHint="Já é a primeira"
+                onClick={() => onMover(i, i - 1)}
+              >
+                ←
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-label={`Tirar a foto ${i + 1}`}
+                onClick={() => onTirar(i)}
+              >
+                ×
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                aria-label={`Mover a foto ${i + 1} para frente`}
+                disabled={i === arquivos.length - 1}
+                disabledHint="Já é a última"
+                onClick={() => onMover(i, i + 1)}
+              >
+                →
+              </Button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

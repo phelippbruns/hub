@@ -327,6 +327,29 @@ export function SettingsIcon(props: IconProps) {
   );
 }
 
+/**
+ * Controle de videogame: o status "Jogando" (RN40, 10 de dezembro de 2026).
+ *
+ * O corpo vai de 3,5 a 20,5 da grade de 24, que é o quadro da família — o
+ * mesmo de casa, sino e perfil. Ele é largo e baixo por natureza, então a
+ * altura é menor; o que tem de bater com os irmãos é a **largura**, que é o
+ * que o olho compara numa coluna de ícones.
+ *
+ * A cruz à esquerda e os dois botões à direita são o que faz um retângulo
+ * arredondado ler como controle. Os botões são círculos preenchidos, e não
+ * contornados: em 24 px, um aro de 2 px com raio 1 vira um borrão.
+ */
+export function GamepadIcon(props: IconProps) {
+  return (
+    <IconBase {...props}>
+      <rect x="3.5" y="7" width="17" height="10" rx="5" />
+      <path d="M7.5 10.5v3M6 12h3" />
+      <circle cx="16" cy="11" r="1" fill="currentColor" stroke="none" />
+      <circle cx="17.5" cy="13.5" r="1" fill="currentColor" stroke="none" />
+    </IconBase>
+  );
+}
+
 /*
  * Relógio, globo e alfinete: a linha de dados do evento (RN38).
  *

@@ -1580,6 +1580,92 @@ usando, e dos 47 testes de `comunidades.spec.ts` só 15 chegaram a rodar — com
 saída `0`, porque os outros nunca começaram. Resultado que parece verde e não
 é. Ou se espera a rodada, ou se deixa para a CI.
 
+### "A formatação não aplica" — ela aplicava, e não aparecia
+
+**10 de dezembro de 2026.** O PO: "as funções de formatação não estão
+funcionando. Lista não funciona, negrito e itálico estavam ok, subtítulo e
+título não funcionavam. Não aplica a formatação."
+
+Eu não reproduzi de primeira e **disse isso a ele** em vez de escrever uma
+causa: a jornada "as cinco formatações sobrevivem a publicar e reabrir"
+estava verde, e as outras 52 do blog e do perfil também. Ele respondeu com a
+divisão exata — **negrito e itálico sim, subtítulo e lista não** —, e foi ela
+que entregou a causa, porque é a divisão entre **marca inline** e **nó de
+bloco**.
+
+Reproduzido com três jornadas descartáveis, nas duas ordens em que uma pessoa
+pode clicar: as três **aplicavam**. O HTML do editor saía
+`<h2>meu subtitulo</h2>` e `<ul><li><p>um item</p></li></ul>`.
+
+*A causa:* o preflight do Tailwind traz
+`h1,h2,h3,h4,h5,h6 { font-size: inherit; font-weight: inherit }` e
+`ol,ul,menu { list-style: none }`. Dentro do editor — que não tem nenhuma
+regra de CSS própria — o subtítulo saía com o peso de um parágrafo e a lista
+saía sem marcador e sem recuo. **Negrito e itálico escapavam** porque
+`<strong>` e `<em>` carregam peso e inclinação, e o preflight não os zera.
+
+Ou seja: a formatação aplicava, era guardada, era publicada certa e voltava
+certa. O que ela não fazia era **parecer** aplicada enquanto a pessoa escreve.
+
+*Por que passou por tudo:* a jornada mede o post **publicado**, onde
+`documento.tsx` desenha com classes explícitas e tudo está certo. Nenhuma
+jornada media a aparência do editor. O teste `formato.test.ts` compara as três
+listas — o que o editor oferece, o que o servidor aceita e o que o desenho
+desenha — e as três concordavam: o defeito não era de lista, era de **CSS da
+quarta superfície**, o editor, que ninguém tinha na lista.
+
+**Barreira automática:** a jornada "a formatação se vê dentro do editor, não
+só depois de publicar", em `e2e/blog.spec.ts`. Ela mede o **peso** do `<h2>` e
+o `list-style-type` e o recuo do `<ul>` **dentro do `contenteditable`** — e
+não a tag. Pelo peso, e não pelo tamanho: o subtítulo do Hub é `bodyStrong`,
+os mesmos 16 px do parágrafo com peso 600, e medir tamanho mediria uma
+diferença que o desenho nunca teve. A primeira versão da jornada media tamanho
+e reprovou por isso.
+
+**Regra:** "não aplica" nem sempre é "não aplica". Quando o relato separa o
+que funciona do que não funciona, essa divisão é a medida mais barata que
+existe — aqui ela apontou marca contra nó antes de qualquer código ser lido.
+E editor de texto rico é uma **superfície de desenho a mais**: o que o
+renderizador veste com classes, o editor não veste com nada.
+
+### Uma classe de Tailwind que não existe não dá erro nenhum
+
+**10 de dezembro de 2026.** O PO pediu "a caixa de texto do post precisa ser
+maior, pelo menos 2,5×". Fui medir antes de mudar e achei outra coisa: a caixa
+usava `min-h-postEditor`, e **o token `postEditor` nunca foi criado**. A classe
+não existia no CSS gerado. Ela não resolvia para nada.
+
+A caixa não estava pequena — ela estava **sem altura mínima**, na altura do
+conteúdo, desde a F22.
+
+*Por que passou:* Tailwind não reclama de utilitário inexistente. Ele varre o
+código em busca de classes que conhece e ignora o resto, em silêncio. Então:
+
+- o `build` passa;
+- o `typecheck` passa, porque `className` é string;
+- o `lint` passa;
+- `design/tokens.test.ts` passa, porque ele procura valor **arbitrário**
+  (`min-h-[240px]`), que é o erro oposto — escrever o número à mão;
+- `npm run tokens:check` passa, porque ele compara o JSON com os gerados, e os
+  dois concordavam: o token não existia em lugar nenhum;
+- nenhuma jornada mede altura de caixa de texto.
+
+Seis conferências, e o defeito é **a ausência de uma linha**. Todas elas
+conferem o que está escrito; nenhuma confere o que foi escrito e não existe.
+
+*Como foi resolvido:* o token entrou com 240 px, e o critério de aceite da
+rodada passou a ser **a regra existir no CSS construído** — `grep
+"min-h-postEditor" design/paginas-de-referencia/ativos/app.css` tem de achar —,
+e não "a caixa parece maior".
+
+**Barreira automática:** nenhuma, ainda. A varredura que pegaria isso é o
+inverso da que existe: ler toda classe `*-<nome>` escrita no código e exigir
+que `<nome>` esteja nos tokens. Fica registrado como o próximo teste a
+escrever; é barato e cobre uma família inteira de defeitos invisíveis.
+
+**Regra:** classe de token escrita à mão é uma aposta de que o token existe. A
+conferência não é olhar a tela — é procurar a regra no CSS gerado.
+
 ---
 
 ## 5. Limites de camada

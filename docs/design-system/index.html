@@ -37,7 +37,8 @@
         --lavender: #a69cfb;
         --lavenderSoft: #e4dfff;
         --lavenderStrong: #6c5ce0;
-        --acentoCriar: #6c5ce0;
+        --acao: #6c5ce0;
+        --onAcao: #ffffff;
         --sun: #ffd95e;
         --onAccent: #1e1a33;
         --veu: #1e1a33;
@@ -315,7 +316,7 @@
       <header>
         <h1>Hub</h1>
         <p class="intro">
-          O design system do Hub: 44 cores, 12 estilos de texto, 6 espaçamentos, 5 raios e 46
+          O design system do Hub: 45 cores, 12 estilos de texto, 6 espaçamentos, 5 raios e 47
           medidas de controle e de layout. Tudo o que está aqui é o que o app usa — não há valor de
           exemplo.
         </p>
@@ -340,7 +341,7 @@
       <section id="cores">
         <h2>Cores</h2>
         <p class="sub">
-          36 cores, e cada nível da hierarquia tem a sua, fixa em toda a rede: comunidade é
+          37 cores, e cada nível da hierarquia tem a sua, fixa em toda a rede: comunidade é
           <code>lavender</code>, tópico é <code>ink</code>, e a marca do Hub é <code>sun</code>.
           Nenhum hex é escrito à mão no código.
         </p>
@@ -642,16 +643,31 @@
               <div class="amostra" style="background: #ffd95e" title="Escuro"></div>
             </div>
             <div class="texto">
-              <p class="nome"><span>acentoCriar</span><span class="hex">#6C5CE0 · #FFD95E</span></p>
+              <p class="nome"><span>acao</span><span class="hex">#6C5CE0 · #FFD95E</span></p>
               <p class="uso">
-                O glifo do + de Criar na barra lateral, e só ele. Roxo no claro, amarelo no escuro —
-                decisão do PO em 5 de dezembro de 2026, e os dois valores são a mesma decisão, não
-                dois acertos. O pedido era amarelo nos dois temas, como a logo, e a medida mudou a
-                resposta: sun sobre a página dá 1,20:1 no claro e o + sumiria. A logo funciona
-                porque é um quadrado amarelo com o glifo escuro dentro, não um traço amarelo. Aqui
-                dá 4,3:1 no claro e 13,6:1 no escuro, acima dos 3:1 da WCAG 1.4.11. Token próprio e
-                não lavenderStrong com sun: aqueles dois têm outro dono (a pastilha do tipo e o
-                ciclo), e mudá-los levaria o + junto sem ninguém pedir.
+                A cor da AÇÃO no Hub: o fundo do botão primário (Salvar, Publicar, Entrar) e o glifo
+                do + na barra lateral. Roxo no claro, amarelo no escuro — decisão do PO em 5 de
+                dezembro de 2026 para o + e repetida em 10 de dezembro para o botão, que é como as
+                duas viraram um token só: dois nomes para a mesma decisão divergem na primeira vez
+                que um deles muda. O pedido original era amarelo nos dois temas, como a logo, e a
+                medida mudou a resposta: sun sobre a página dá 1,20:1 no claro. Aqui dá 4,3:1 contra
+                a página no claro e 13,6:1 no escuro. Não é lavenderStrong com sun: aqueles dois têm
+                outro dono — a pastilha do tipo no feed e o ciclo — e mudá-los levaria a ação junto
+                sem ninguém pedir.
+              </p>
+            </div>
+          </article>
+          <article class="cor">
+            <div class="par-de-tema">
+              <div class="amostra" style="background: #ffffff" title="Claro"></div>
+              <div class="amostra" style="background: #1e1a33" title="Escuro"></div>
+            </div>
+            <div class="texto">
+              <p class="nome"><span>onAcao</span><span class="hex">#FFFFFF · #1E1A33</span></p>
+              <p class="uso">
+                Texto e glifo sobre acao. Branco no claro e ink no escuro, porque a cor de baixo
+                inverte de clara para escura: 4,95:1 e 12,3:1. É o único par do Hub em que o texto
+                troca de lado junto com o tema.
               </p>
             </div>
           </article>
@@ -994,7 +1010,7 @@
       <section id="contraste">
         <h2>Contraste</h2>
         <p class="sub">
-          Os 44 pares permitidos, pela fórmula de luminância relativa do WCAG 2. A amostra ao lado é
+          Os 45 pares permitidos, pela fórmula de luminância relativa do WCAG 2. A amostra ao lado é
           o par de verdade: o texto está na cor da frente, sobre a cor de fundo.
           <code>design/contrast.test.ts</code> mede cada um e reprova se o valor publicado divergir.
         </p>
@@ -1423,14 +1439,22 @@
               <td>Qualquer texto</td>
             </tr>
             <tr>
-              <td><code>acentoCriar</code> sobre <code>surfacePage</code></td>
+              <td><code>acao</code> sobre <code>surfacePage</code></td>
               <td>
-                <span class="par" style="background: var(--surfacePage); color: var(--acentoCriar)"
+                <span class="par" style="background: var(--surfacePage); color: var(--acao)"
                   >Hub</span
                 >
               </td>
               <td class="valor">4,3:1</td>
               <td>sinal-grafico</td>
+            </tr>
+            <tr>
+              <td><code>onAcao</code> sobre <code>acao</code></td>
+              <td>
+                <span class="par" style="background: var(--acao); color: var(--onAcao)">Hub</span>
+              </td>
+              <td class="valor">4,9:1</td>
+              <td>Qualquer texto</td>
             </tr>
           </tbody>
         </table>
@@ -1694,7 +1718,7 @@
       <section id="medidas">
         <h2>Medidas</h2>
         <p class="sub">
-          As 46 medidas de controle e de layout, agrupadas como são usadas e desenhadas em escala.
+          As 47 medidas de controle e de layout, agrupadas como são usadas e desenhadas em escala.
           Elas são metade do sistema e até aqui não apareciam em lugar nenhum. No código viram
           utilitário do Tailwind: <code>size-mark</code>, <code>h-toggleH</code>,
           <code>max-w-contentColumn</code> — não existe pixel escrito à mão.
@@ -1962,6 +1986,19 @@
             </div>
           </div>
           <div class="linha medida">
+            <p class="rotulo">postEditor<span>240px</span></p>
+            <div>
+              <div class="barra" style="width: 240px"></div>
+              <p class="uso">
+                Altura mínima da caixa de escrever o post. O código usava `min-h-postEditor` desde a
+                F22 e o token NUNCA EXISTIU: a classe não resolvia para nada, e a caixa ficava na
+                altura do conteúdo — uma linha. Tailwind não reclama de utilitário inexistente,
+                então nada quebrou e ninguém viu. 240 px é mais de 2,5× o que havia, que é o que o
+                PO pediu em 10 de dezembro de 2026.
+              </p>
+            </div>
+          </div>
+          <div class="linha medida">
             <p class="rotulo">postThumb<span>120px</span></p>
             <div>
               <div class="barra" style="width: 120px"></div>
@@ -2128,8 +2165,8 @@
 
       <footer>
         <p>
-          Hub · design system versão 20 · 44 cores, 12 estilos, 6 espaçamentos, 5 raios, 46 medidas,
-          44 pares de contraste.
+          Hub · design system versão 20 · 45 cores, 12 estilos, 6 espaçamentos, 5 raios, 47 medidas,
+          45 pares de contraste.
         </p>
         <p>
           Os componentes não estão aqui: um HTML estático não roda React, e desenhá-los à mão
