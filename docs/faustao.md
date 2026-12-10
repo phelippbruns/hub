@@ -3938,6 +3938,57 @@ E há um custo que não é técnico: eu disse ao PO que a máquina dele estava
 mal configurada. Isso é diferente de errar um diagnóstico de código, porque
 manda alguém mexer no que estava certo.
 
+### Três estilos de texto sem amostra, e um deles desde sempre
+
+A escala do post — `postTitle`, `postSubtitle`, `postBody` — entrou no JSON,
+virou token, apareceu no editor e no desenho do post. A CI reprovou numa
+jornada: *"postTitle: nenhuma amostra na galeria"*.
+
+A seção Tipografia de `/design` percorre os tokens e veste cada amostra com
+`CLASSE_DO_ESTILO[nome]`. Token que não está nesse mapa recebe `undefined`:
+a amostra **aparece**, no tamanho herdado, mentindo sobre o token — e a
+classe `.text-<nome>` não existe em parte nenhuma da página. Nada quebra,
+nada fica vermelho em `verificar`, e a galeria, que é a fonte que eu mando o
+PO olhar, mostra o valor errado.
+
+**Por que passou pelas conferências:** eu rodei `e2e/blog.spec.ts`, que é
+onde a escala do post vive. A varredura que cobre a galeria mora em
+`e2e/design-system.spec.ts`, outro arquivo, que o `--shard` pôs em outra
+máquina. O `grep` pelos consumidores — a regra do `CLAUDE.md` para escolher
+jornada — acha quem **chama** o token; não acha quem o **percorre**. Mapa
+indexado por nome de token é consumidor invisível ao `grep`.
+
+**E apareceu um segundo, mais velho:** `bodySm` estava fora do mapa desde
+que nasceu, pelo mesmo motivo, e a jornada **passava** — ela procura
+`.text-bodySm` em qualquer lugar da página, e essa classe existe num
+componente da galeria. Ou seja: a barreira só pegava o token que não fosse
+usado em componente nenhum. Ela acertou por acidente de uso, não por
+desenho.
+
+**Barreira:** a conferência saiu da jornada e virou unidade.
+`design/tokens.test.ts` compara as chaves de `typography` com os dois mapas
+de `design/gallery.tsx` e nomeia quem faltou. Custava uma rodada de jornada
+inteira — 13 minutos e uma CI vermelha; custa 3 segundos e roda em todo
+`npm run verificar`. Provada plantando o defeito: sem `postBody` no mapa,
+ela reprova dizendo `[ 'postBody' ]`.
+
+### `git checkout -- <arquivo>` apagou meu trabalho, duas vezes na mesma sessão
+
+Plantar o defeito para provar a barreira é o certo. Desfazer com `git
+checkout -- <arquivo>` não é: ele não volta ao que **eu** tinha, volta ao
+que o **commit** tem — e leva junto tudo que ainda não estava comitado. Foi
+assim que o `ci.yml` novo sumiu inteiro e precisou ser reescrito, e, uma
+hora depois, as duas entradas que eu tinha acabado de pôr na galeria.
+
+Não dá erro, não pede confirmação, e o `git status` depois parece em ordem.
+Pior: na segunda vez eu levei vários comandos só para descobrir **o que**
+havia se perdido, porque o `git status` do começo da sessão listava o
+arquivo como modificado por um motivo antigo.
+
+**Barreira:** nenhuma, e é hábito. Para plantar e desfazer, `cp` para o
+scratchpad e `cp` de volta — como eu já havia feito na primeira plantada da
+mesma sessão, e abandonei na segunda por pressa.
+
 ## 7. Placar
 
 Dos erros registrados, os que **não podem voltar** são os que ganharam
@@ -3950,7 +4001,7 @@ aviso do limite diário conferido **nos dois sentidos**, o nome de quem
 envia no tempo real (com a revalidação presa), o que o navegador alcança
 no banco (o mínimo **e** o suficiente), a trava do gatilho observada em
 `pg_stat_activity`, e as três listas do post — editor, schema e desenho —
-comparadas entre si, a caixa própria de toda âncora de menu — medida na
+comparadas entre si, todo estilo da escala com amostra na galeria, a caixa própria de toda âncora de menu — medida na
 tela e varrida no código —, o endereço do cartão de destaque, medido no
 `href` antes do clique, o espaço reservado da coluna, que não afirma o que
 ainda não sabe, a porta de toda tela nova — uma jornada que começa onde a
