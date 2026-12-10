@@ -228,7 +228,7 @@ export function FormularioDePost({
         já era o que a frase embaixo dele dizia — o campo existia para
         escolher outra, e ninguém escolhia.
       */}
-      <div className="border-line focus-within:border-ink flex flex-col rounded-sm border transition-colors">
+      <div className="hub-editor border-line focus-within:border-ink flex flex-col rounded-sm border transition-colors">
         {editor ? <BarraDeFormato editor={editor} /> : null}
         <EditorContent editor={editor} />
       </div>

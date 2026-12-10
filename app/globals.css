@@ -1422,3 +1422,62 @@ html.escuro .hub-propria {
 html.escuro main img:not(.hub-capa) {
   filter: brightness(0.9);
 }
+
+/* ------------------------------------------- o corpo do post, no editor
+
+   **O editor aplicava a formatação e ela não aparecia.**
+
+   Medido em 10 de dezembro de 2026, depois de o PO relatar "negrito e
+   itálico estavam ok, subtítulo e lista não funcionavam, não aplica a
+   formatação". Reproduzido: as três aplicam. O HTML do editor sai
+   `<h2>meu subtitulo</h2>` e `<ul><li><p>um item</p></li></ul>`.
+
+   O que não acontecia era **parecer** aplicado. O preflight do Tailwind
+   traz `h1,h2,h3,h4,h5,h6 { font-size: inherit; font-weight: inherit }` e
+   `ol,ul,menu { list-style: none }`: dentro do editor, um subtítulo sai do
+   mesmo tamanho de um parágrafo e uma lista sai sem marcador e sem recuo.
+   Negrito e itálico escapavam porque `<strong>` e `<em>` carregam peso e
+   inclinação, que o preflight não zera.
+
+   O post **publicado** sempre esteve certo — `documento.tsx` desenha com
+   classes explícitas —, e é por isso que a jornada "as cinco formatações
+   sobrevivem a publicar e reabrir" estava verde: ela mede o publicado e
+   nunca mediu o editor.
+
+   Por que em CSS e não em Tailwind: as tags aqui são geradas pelo
+   ProseMirror, e não há onde pôr `className`. É a mesma exceção de
+   `.hub-deslizante` e da forma do perfil. Os valores vêm dos tokens. */
+.hub-editor .ProseMirror h2 {
+  font-size: var(--text-bodyStrong);
+  line-height: var(--text-bodyStrong--line-height);
+  font-weight: var(--text-bodyStrong--font-weight);
+  margin-top: var(--spacing-3);
+}
+
+.hub-editor .ProseMirror ul,
+.hub-editor .ProseMirror ol {
+  padding-left: var(--spacing-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-1);
+}
+
+.hub-editor .ProseMirror ul {
+  list-style: disc;
+}
+
+.hub-editor .ProseMirror ol {
+  list-style: decimal;
+}
+
+.hub-editor .ProseMirror blockquote {
+  border-left: 4px solid var(--c-lavender);
+  padding-left: var(--spacing-3);
+  font-style: italic;
+  color: var(--c-inkMuted);
+}
+
+/* O espaço entre blocos, que o preflight também zera. */
+.hub-editor .ProseMirror > * + * {
+  margin-top: var(--spacing-3);
+}

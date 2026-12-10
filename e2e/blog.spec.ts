@@ -550,6 +550,76 @@ test.describe("RN39: escrever um post", () => {
     await expect(paragrafos.nth(1)).toContainText("Era o segundo.");
   });
 
+  /**
+   * **A formatação tem de se ver no editor**, e não só depois de publicar.
+   *
+   * Esta é a jornada que faltava. Em 10 de dezembro de 2026 o PO relatou
+   * "negrito e itálico estavam ok, subtítulo e lista não funcionavam, não
+   * aplica a formatação" — e reproduzido, as três **aplicavam**: o HTML do
+   * editor saía `<h2>` e `<ul><li>`.
+   *
+   * O que não acontecia era parecer aplicado. O preflight do Tailwind zera
+   * `font-size` e `font-weight` de todo heading e tira o marcador de toda
+   * lista, então dentro do editor um subtítulo saía do tamanho de um
+   * parágrafo e uma lista saía sem marcador e sem recuo. Negrito e itálico
+   * escapavam porque `<strong>` e `<em>` não são zerados.
+   *
+   * A jornada irmã, que mede o post **publicado**, estava verde o tempo
+   * todo — e é por isso que ela não bastava. Esta mede o que a pessoa vê
+   * enquanto escreve: o tamanho em pixels, não a tag.
+   */
+  test("a formatação se vê dentro do editor, não só depois de publicar", async ({ page }) => {
+    const handle = await entrarNoApp(page, "vejo");
+    await page.goto("/perfil");
+    await perfilCarregado(page, handle);
+
+    await page.getByRole("button", { name: "Novo post" }).click();
+    await titulo(page).fill("Dá para ver");
+    await corpoDoPost(page).click();
+
+    await page.keyboard.type("um parágrafo");
+    await page.keyboard.press("Enter");
+    await aplicar(page, "Subtítulo");
+    await page.keyboard.type("um subtítulo");
+
+    // Positivo antes de medir: sem isto, um editor vazio passaria.
+    const subtitulo = corpoDoPost(page).locator("h2");
+    await expect(subtitulo).toHaveText("um subtítulo");
+
+    /*
+      **Pelo peso, não pelo tamanho.** O subtítulo do Hub é `bodyStrong`:
+      os mesmos 16 px do parágrafo, com peso 600 — quem o distingue é o
+      peso, e é exatamente ele que o preflight zerava dentro do editor
+      (`font-weight: inherit`). Medir tamanho aqui mediria uma diferença
+      que o desenho nunca teve.
+    */
+    const peso = (alvo: ReturnType<typeof corpoDoPost>) =>
+      alvo.evaluate((no) => Number.parseInt(getComputedStyle(no).fontWeight, 10));
+
+    const doParagrafo = await peso(corpoDoPost(page).locator("p").first());
+    const doSubtitulo = await peso(subtitulo);
+    expect(doSubtitulo, "o subtítulo sai com o peso de um parágrafo").toBeGreaterThan(doParagrafo);
+
+    await page.keyboard.press("Enter");
+    await aplicar(page, "Lista com marcadores");
+    await page.keyboard.type("um item");
+
+    const item = corpoDoPost(page).locator("li");
+    await expect(item).toHaveText("um item");
+
+    /*
+      O marcador e o recuo, que é o que distingue uma lista de um parágrafo
+      para quem olha. `list-style-type: none` é o estado que o preflight
+      deixa, e foi exatamente ele que fez a lista parecer que não aplicava.
+    */
+    const lista = corpoDoPost(page).locator("ul");
+    expect(await lista.evaluate((no) => getComputedStyle(no).listStyleType)).toBe("disc");
+    expect(
+      await lista.evaluate((no) => Number.parseFloat(getComputedStyle(no).paddingLeft)),
+      "a lista saiu sem recuo",
+    ).toBeGreaterThan(0);
+  });
+
   test("as cinco formatações sobrevivem a publicar e reabrir", async ({ page }) => {
     const handle = await entrarNoApp(page, "formato");
     await page.goto("/perfil");
