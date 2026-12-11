@@ -263,12 +263,12 @@ export const PAGINAS: Pagina[] = [
   {
     id: "comunidade-evento-aberto",
     area: "comunidade",
-    titulo: "Encontro aberto no painel",
+    titulo: "Encontro aberto",
     rota: "/c/<slug>?aba=eventos&evento=<id>",
     origem: "app/(app)/c/[comunidade]/page.tsx",
     estado:
-      "O encontro no painel lateral, com o cartão dele no topo e as " +
-      "contribuições embaixo — o mesmo painel do tópico (RN38).",
+      "O encontro no modal sobre a página, com o cartão dele no topo e as " +
+      "contribuições embaixo — o mesmo modal do tópico (RN38).",
     persona: "a",
   },
   {
@@ -293,13 +293,13 @@ export const PAGINAS: Pagina[] = [
 
   // -------------------------------------------------------------- topico
   {
-    id: "topico-no-painel",
+    id: "topico-no-modal",
     area: "topico",
-    titulo: "Tópico aberto no painel",
+    titulo: "Tópico aberto no modal",
     rota: "/c/<slug>?t=<topico>",
     origem: "app/(app)/c/[comunidade]/page.tsx",
     estado:
-      "Painel à direita com a abertura em cartão escuro, contribuições com imagem, GIF e estrelas. É a tela mais usada do Hub.",
+      "Modal centrado sobre a comunidade, com o fundo escurecido: a abertura em cartão escuro, contribuições com imagem, GIF e estrelas, e a caixa de contribuir colada no rodapé. É a tela mais usada do Hub.",
     persona: "a",
   },
   {
@@ -332,12 +332,12 @@ export const PAGINAS: Pagina[] = [
     persona: "a",
   },
   {
-    id: "perfil-post-no-painel",
+    id: "perfil-post-no-modal",
     area: "perfil",
-    titulo: "Post aberto no painel",
+    titulo: "Post aberto no modal",
     rota: "/perfil?post=<post>",
     origem: "app/(app)/perfil/page.tsx",
-    estado: "Painel irmão do painel do tópico, com cookie de largura próprio.",
+    estado: "A mesma `Janela` do tópico, com o perfil visível atrás do véu.",
     persona: "a",
   },
   {

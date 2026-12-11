@@ -4104,6 +4104,104 @@ servidor-primeiro. A pendência **4.20** é varrer os outros 22 envios de
 arquivo do `e2e/` — ali a falha é silenciosa, enquanto `click` e `fill` ao
 menos tornam a tentar enquanto o elemento não responde.
 
+### A `Janela` roubava o foco de quem digitava, e nenhum teste olhava
+
+**11 de dezembro de 2026.** Antes de trocar o painel do tópico pela
+`Janela`, fui ler o componente. O efeito de abertura dependia de `[aberta,
+onFechar]` — e `onFechar` é função nova a cada renderização do pai. O efeito
+limpava e montava de novo em **toda** renderização, e montar de novo faz
+duas coisas: regrava "quem abriu" com um nó de dentro da própria janela, e
+**põe o foco no primeiro campo**.
+
+Nas doze janelas de formulário quase não aparecia, porque elas renderizam
+pouco. No modal do tópico o pai tem três menus e uma transição: abrir o menu
+de três pontos tiraria o cursor do meio da frase que alguém está escrevendo.
+
+*Por que passou por tudo:* não existe teste de unidade de componente neste
+projeto — o ambiente do Vitest é `node`, sem jsdom —, e nenhuma jornada
+olhava **onde o foco está** depois de uma renderização do pai. As jornadas
+que usam janela clicam, preenchem e enviam, e o Playwright preenche pelo
+localizador, não pelo foco.
+
+*Como ficou:* dois efeitos. Um de abertura, com dependência só em
+`[aberta]`; outro que lê `onFechar` por referência. O que não pode re-rodar
+é o `focus()`.
+
+### Um `Esc` fechava duas coisas, e a segunda levava o texto embora
+
+**11 de dezembro de 2026, no mesmo arquivo.** A `Janela` não tinha pilha:
+com a confirmação de apagar por cima de "Novo post", um `Esc` chegava aos
+dois ouvintes e fechava as duas — e o post escrito se perdia calado. O
+painel lateral tinha essa trava escrita à mão (`if (aberto !== "nenhum")
+return`); a `Janela`, que o substituiu em doze telas, herdou o defeito sem
+a trava.
+
+Pus uma pilha dentro dela. **E ela não bastou**, o que é a parte que vale
+guardar: horas depois, uma jornada de `correcoes-v6` reprovou porque um
+`Esc` com o menu de três pontos de uma contribuição aberto fechava o menu
+**e o tópico**. O `MenuSuspenso` não é `Janela`, e estava fora da pilha.
+
+*Por que esse segundo passava escondido antes:* o painel lateral saía por
+**navegação**, que leva alguns quadros — a asserção seguinte da jornada
+chegava antes de a tela mudar, e o teste passava. O modal sai na hora, por
+estado local, e o defeito apareceu. Ele existia no painel desde sempre.
+
+*Como ficou:* a pilha subiu para
+[design/pilha-de-esc.ts](../design/pilha-de-esc.ts), e `Janela` e
+`MenuSuspenso` a usam. A `Dica` fica fora de propósito: ela aparece só por
+o cursor estar parado sobre um botão, e na pilha um cursor esquecido
+engoliria o `Esc` que fecharia o modal.
+
+**A regra:** *pilha de `Esc` é do aplicativo, não do componente.* Quem
+decide quem responde à tecla é a ordem de abertura, e nenhum componente
+sozinho a conhece.
+
+### O véu era o que rolava, e o cabeçalho ia embora com ele
+
+**11 de dezembro de 2026.** A `Janela` tinha `overflow-y-auto` no **véu** e
+`max-h-screen overflow-y-auto` na caixa. Como `max-h-screen` ignora o `p-3`
+do véu, a caixa nunca batia no próprio limite: quem rolava era o véu, e o
+cabeçalho com o X **saía da tela**. Isso impediria qualquer rodapé colado de
+colar em coisa alguma, que é o que o compositor do tópico precisa.
+
+*A parte que importa é o conserto errado.* Escrevi `grid place-items-center`
+com `max-h-full` na caixa e medi: véu 420 px de altura, caixa **640**. A
+porcentagem resolve contra o bloco que contém, e uma **linha de grade de
+tamanho automático cresce com o conteúdo** — os 100% eram 100% de 640. O
+`grid` não passou a estar errado nesta rodada: ele sempre esteve, e nada
+mostrava porque nenhuma janela do Hub jamais foi mais alta que a tela.
+
+*Como ficou:* véu `flex items-end justify-center overflow-hidden`, caixa
+`flex max-h-full min-h-0 flex-col`, cabeçalho e rodapé `shrink-0`, miolo
+`min-h-0 flex-1 overflow-y-auto`. Medido depois: véu 420, caixa 388, miolo
+254 de 506 roláveis. E a jornada que mede isso
+([e2e/janela.spec.ts](../e2e/janela.spec.ts)) **na primeira versão não media
+nada** — o conteúdo cabia na janela padrão e o `scrollTop` era 0. Ela hoje
+roda em 420 px de altura e exige `scrollTop > 0` antes de qualquer coisa.
+
+### Dois testes passavam por corrida, e os dois afirmavam a coisa certa
+
+**11 de dezembro de 2026.** Migrando as jornadas para o modal, duas
+reprovaram — e nenhuma das duas por causa da mudança.
+
+A primeira, "pular de um tópico para outro não enche o histórico", clicava
+no segundo tópico depois de `expect.poll` no endereço **e nada mais**. O
+`?t=` entra na barra de endereço antes de o servidor responder, então o
+clique seguinte chegava na janela em que o véu ainda não existia. Ela media
+um salto que, com o modal, nenhuma pessoa consegue dar — e passava.
+
+A segunda, a ordem das respostas em `acabamento`, lia a lista com
+`allInnerTexts()` logo depois do `goto`. **`allInnerTexts` não espera
+nada**: ele fotografa o que existe no instante da chamada e devolve lista
+vazia sem reclamar. A lista chega num `<Suspense>`, e o modal chega depois
+da hidratação — a foto saía antes do conteúdo, e a asserção morria em
+`undefined` **acusando a ordem** por um problema de espera.
+
+**A regra, que é a mesma do `toHaveCount(0)`:** *toda leitura que não
+espera precisa de uma espera positiva antes.* `allInnerTexts`,
+`boundingBox` e `evaluate` entram na mesma família — satisfeitos pelo nada,
+e o nada é o estado inicial de qualquer página.
+
 ## 7. Placar
 
 Dos erros registrados, os que **não podem voltar** são os que ganharam

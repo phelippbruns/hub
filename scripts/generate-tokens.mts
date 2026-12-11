@@ -620,7 +620,6 @@ const GRUPOS_DE_MEDIDA: { nome: string; escala: number; nota?: string; medidas: 
       "demoPanel",
       "authColumn",
       "demoCard",
-      "topicPanel",
       "contentColumn",
       "stageColumn",
     ],

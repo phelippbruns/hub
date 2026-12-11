@@ -36,7 +36,7 @@ export function AbaBlog({
   base: string;
   handle: string;
   /** Sem a chave do GIPHY, o botão de GIF simplesmente não aparece. */
-  /** O endereço do post aberto no painel, para destacar a linha. */
+  /** O endereço do post aberto no modal, para destacar a linha. */
   aberto?: string;
 }) {
   /*
@@ -111,8 +111,8 @@ function Linha({
 }) {
   return (
     /*
-      `data-post` é o que o painel procura para devolver o foco ao fechar.
-      Pelo id não serviria: quem fecha é o painel, e ele sabe o endereço.
+      `data-post` é o que o modal procura para devolver o foco ao fechar.
+      Pelo id não serviria: quem fecha é o modal, e ele sabe o endereço.
     */
     <Link
       href={enderecoDoPost(base, post.slug)}

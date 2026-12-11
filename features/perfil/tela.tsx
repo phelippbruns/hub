@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { cookies } from "next/headers";
 import Link from "next/link";
 import { ContentColumn, ProfileHeader } from "@/design/components";
 import { AbasDoPerfil } from "./abas";
@@ -11,9 +10,8 @@ import { Colecao, type AgrupamentoDaColecao } from "./colecao";
 import { AbaBlog } from "./blog/lista";
 import { postsDoPerfil, postPorEndereco } from "@/lib/data/blog";
 import { NotFoundError } from "@/lib/data/errors";
-import { PainelDoPost } from "./blog/painel";
+import { ModalDoPost } from "./blog/modal";
 import { CorpoDoPost } from "./blog/corpo";
-import { COOKIE_DO_POST, larguraDoPainelDoPost } from "./blog/shared";
 import { comunidadesDoPerfil, perfilNaTela, respostasDoPerfil } from "@/lib/data/perfil";
 import { marcarItemDoFeedComoLido } from "@/lib/data/inicio";
 import { getCollection } from "@/lib/data/follows";
@@ -227,19 +225,18 @@ async function PainelAoLado({
   void marcarItemDoFeedComoLido(viewer, "post", dados.id);
 
   return (
-    <PainelDoPost
+    <ModalDoPost
       postId={dados.id}
       slug={dados.slug}
       titulo={dados.titulo}
       handle={handle}
-      larguraInicial={larguraDoPainelDoPost((await cookies()).get(COOKIE_DO_POST)?.value)}
       souAutor={dados.souAutor}
       fixado={dados.fixado}
       corpo={dados.corpo}
       base={base}
     >
       <CorpoDoPost post={dados} />
-    </PainelDoPost>
+    </ModalDoPost>
   );
 }
 

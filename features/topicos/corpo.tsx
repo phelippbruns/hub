@@ -20,7 +20,7 @@ import { serverEnv } from "@/lib/env";
 /**
  * O miolo do tópico: abertura, compositor, ordem e as contribuições.
  *
- * Mora aqui, e não na página, porque **a página inteira e o painel lateral
+ * Mora aqui, e não na página, porque **o modal do tópico e o do encontro
  * mostram a mesma coisa**. Duas cópias divergiriam na primeira correção
  * feita só de um lado — e a pessoa veria uma coisa ao clicar e outra ao
  * recarregar o mesmo endereço.
@@ -79,10 +79,10 @@ export async function CorpoDoTopico({
    * contribuição de verdade, então RN14, RN15, RN16 e a moderação valem ali
    * sem nenhuma linha escrita de novo.
    *
-   * Uma prop e não um componente irmão: o irmão é o caminho do painel do
-   * post, e ali ele se justifica porque o painel do tópico é a tela mais
-   * usada do Hub e não podia mudar. Aqui não há duas telas — há um cartão
-   * diferente no topo da mesma.
+   * Uma prop e não um componente irmão: aqui não há duas telas — há um
+   * cartão diferente no topo da mesma. (O post foi irmão por um mês, por
+   * decisão do PO de 12 de novembro de 2026; desde 11 de dezembro os três
+   * usam a mesma `Janela`.)
    */
   cabecalho?: React.ReactNode;
   /**

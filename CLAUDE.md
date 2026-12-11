@@ -331,7 +331,7 @@ pega é a asserção de que **a âncora é vazia**, em
 **A marca de visita controla o divisor, nunca o conteúdo.**
 `profiles.inicio_visto_em` posiciona a linha "Mais cedo nesta semana" e **não**
 decide o que a tela busca: a rota é dinâmica e consulta o banco a cada
-carregamento. Ela é lida **antes** de ser escrita, pela mesma razão do painel
+carregamento. Ela é lida **antes** de ser escrita, pela mesma razão do modal
 do tópico — gravar primeiro devolve "agora" na leitura seguinte, e o divisor
 nunca aparece.
 
@@ -466,6 +466,21 @@ Não remova essa linha, e não marque rota como estática. O teste `todo script 
 **A exceção é obrigatória:** `loading.tsx` abre um limite de Suspense, e o Next começa a transmitir a resposta **antes** de a página rodar. Numa rota que chama `notFound()` o cabeçalho já foi enviado como 200, e o 404 vira 200 com a tela de não encontrado no meio do fluxo — endereço que não existe passa a dizer que existe. Por isso `/c/<comunidade>`, `/c/<comunidade>/<topico>` e `/<handle>` **não têm** `loading.tsx`. Elas dão o sinal de outro jeito, e é o padrão a seguir em qualquer rota que possa dar 404: a conferência de existência roda na página, antes de tudo, e só os pedaços lentos ficam em `<Suspense>` com `<PaginaCarregando>`. Veja `app/(app)/c/[comunidade]/page.tsx`.
 
 **Só layout de computador até a F21.** Da F00 à F20, implemente apenas o layout acima de 768 px, seguindo a versão web de cada tela em [docs/telas.html](docs/telas.html). Não crie estilos de celular nem breakpoints.
+
+**A exceção é uma, e é cercada por varredura.**
+[design/components/janela.tsx](design/components/janela.tsx) tem `sm:`, por
+autorização do PO em 11 de dezembro de 2026: abaixo de 640 px a janela vira
+folha, encostada no rodapé e nas duas bordas. O degrau é `sm:` porque entre
+640 e 768 px o Hub ainda não é suportado — a faixa é de ninguém, então a
+exceção não inventa breakpoint novo. (A escala de breakpoints do Tailwind
+**não** é zerada por `design/tokens.css`, que zera `--color-*`, `--text-*`,
+`--spacing-*`, `--radius-*` e `--font-*`.)
+
+[design/breakpoints.test.ts](design/breakpoints.test.ts) reprova variante
+responsiva em qualquer outro arquivo de `app/`, `features/` ou `design/` — e
+ele casa a variante **pelos caracteres ao redor**, porque `sm:` e `md:` já
+existem como chaves de objeto em `avatar.tsx`, `button.tsx` e
+`level-mark.tsx`, que são tamanhos de componente e não breakpoints.
 
 ## Comandos
 
@@ -733,7 +748,7 @@ mede) —, a **moderação** (denúncia tem de chegar na fila) e as **leituras p
 id**, que são as que fazem a área de comentários existir.
 
 A exibição filtrou por um PR, e o motivo vale guardar: o cartão levava a
-`?t=<slug>`, e o slug da conversa é `evento:<id>` — um painel que não abre. O
+`?t=<slug>`, e o slug da conversa é `evento:<id>` — um modal que não abre. O
 invariante era **em nenhum commit o Hub mostra um link que não abre**, e a
 saída foi soltar a vitrine junto com o endereço, nunca antes dele.
 
@@ -742,21 +757,18 @@ E **o slug da conversa não é porta**: ele existe porque a coluna exige, usa
 gente colide — e `/c/<comunidade>/evento:<id>` dá 404. Há **um** caminho para
 a conversa, e é `conversaDoEvento()`, pelo id do encontro.
 
-**O encontro abre no painel, e é o mesmo painel do tópico.** Decisão do PO em
+**O encontro abre no modal, e é o mesmo modal do tópico.** Decisão do PO em
 29 de novembro de 2026: "deve abrir e se comportar exatamente igual aos
-tópicos". `PainelDoTopico` recebe três props que dizem qual dos dois é —
+tópicos". `ModalDoTopico` recebe três props que dizem qual dos dois é —
 `rotulo` (o que o leitor de tela anuncia), `parametro` (`t` ou `evento`, que é
 o que fechar remove) e `apagavel` —, e `CorpoDoTopico` recebe o cartão do
-encontro em `cabecalho`, no lugar do cartão de abertura. **Não é um irmão como
-o painel do post**: ali o irmão se justifica porque o conteúdo é outro, aqui é
-a mesma conversa com outro cartão no topo.
+encontro em `cabecalho`, no lugar do cartão de abertura.
 
 Com isso o compositor, a ordem, as estrelas, a mídia, as 20 por vez, a linha
-de "novas desde a sua última visita", arrastar a largura, Esc e compartilhar
-são os **mesmos objetos** — RN14, RN15, RN16, as marcações e a fila de
-moderação valem no encontro sem nenhuma regra escrita de novo. Quem compõe as
-duas features é a página da comunidade, porque uma feature não importa de
-outra.
+de "novas desde a sua última visita", Esc e compartilhar são os **mesmos
+objetos** — RN14, RN15, RN16, as marcações e a fila de moderação valem no
+encontro sem nenhuma regra escrita de novo. Quem compõe as duas features é a
+página da comunidade, porque uma feature não importa de outra.
 
 Antes disso o encontro ocupava o centro, com um título "Evento", um link
 "Todos os eventos" e uma seção "Comentários" — uma **terceira** forma de abrir
@@ -768,21 +780,21 @@ dentro moram o `@` de quem organiza e o endereço da sala, e âncora dentro de
 âncora é HTML inválido. Ele vem primeiro no HTML e cada controle leva
 `relative` — entre dois elementos posicionados quem vem depois pinta por cima,
 e é isso que mantém confirmar presença, copiar e os dois links clicáveis. Sem
-o `relative` num deles, o clique passa a abrir o painel **em silêncio**: nada
+o `relative` num deles, o clique passa a abrir o modal **em silêncio**: nada
 quebra, a pessoa só deixa de conseguir confirmar presença. Há uma jornada por
 controle.
 
 **E a conversa do encontro não se apaga.** Quem organiza é o autor dela, e
 autor apaga tópico (RN08) — sem trava, quem marcou o encontro apagaria a área
-de comentários dele num clique. A recusa está na tela (o painel não desenha o
+de comentários dele num clique. A recusa está na tela (o modal não desenha o
 menu de três pontos) **e** em `deleteTopic`, porque trava só na tela é trava
 que a próxima ação ignora. A moderação continua alcançando (RN33, denúncia tem
-de poder agir), e aí o painel mostra o cartão do encontro sem o compositor.
+de poder agir), e aí o modal mostra o cartão do encontro sem o compositor.
 
 **E quem escolhe entre os dois endereços é `enderecoDeConversa()`**
 ([lib/rotas.ts](lib/rotas.ts)), num lugar só. É a parte que erraria calada: um
 cartão apontando para `?t=evento:<id>` não quebra nada — abre a comunidade sem
-painel nenhum, sem erro no servidor e sem jornada vermelha —, o link só deixa
+modal nenhum, sem erro no servidor e sem jornada vermelha —, o link só deixa
 de levar a lugar algum. **E errou:** o cartão de encontro compartilhado numa
 Cabine montou o endereço pelo slug por um PR inteiro
 ([lib/data/cabins.ts](lib/data/cabins.ts)), e a varredura de `lib/rotas.test.ts`
@@ -824,8 +836,9 @@ nada é o estado inicial de qualquer página — a lista do tópico chega num
 `<Suspense>`. Uma barreira escrita assim passa verde com o defeito em
 pé; aconteceu três vezes numa sessão só, e está no `faustao.md`.
 
-**O tópico só abre no painel, e `lib/rotas.ts` é quem monta o endereço.**
-A tela cheia saiu em 6 de novembro de 2026, por decisão do PO. Duas
+**O tópico só abre no modal, e `lib/rotas.ts` é quem monta o endereço.**
+A tela cheia saiu em 6 de novembro de 2026 e o painel lateral em 11 de
+dezembro, as duas por decisão do PO. Duas
 funções, e a diferença importa: `enderecoDoTopico()` devolve
 `/c/<com>?t=<topico>`, que é **navegar**; `enderecoParaCompartilharTopico()`
 devolve `/c/<com>/<topico>`, que é o **canônico** — e esse não muda,
@@ -852,19 +865,32 @@ os dois fundos de cartão de contribuição — `surfacePage` na sua,
 `paper` dão 1,07:1 e 1,11:1, separação sutil de propósito; sobre o
 `surfacePage` do resto do app a sua fica **exatamente da cor da página** e
 a dos outros dá 1,0:1, e a lista inteira vira texto corrido. O painel
-lateral já era `bg-paper`; a página inteira ganhou o mesmo embrulho na
-rodada do protótipo v6. Os pares estão medidos em `design/contrast.ts`.
+lateral já era `bg-paper`, e o modal que o substituiu continua sendo; a
+página inteira ganhou o mesmo embrulho na rodada do protótipo v6. Os pares
+estão medidos em `design/contrast.ts`.
 
-**A largura do painel do tópico vai num cookie, nunca em `localStorage`.**
-Ela precisa estar pronta no HTML que o servidor manda. Com `localStorage`
-só o navegador sabe dela, e a tela pintaria 520 px antes de pular para a
-largura escolhida — em toda navegação. Quem grava é o arrasto
-([features/topicos/alca.tsx](features/topicos/alca.tsx), ao **soltar**, não a cada pixel: o
-cookie viaja em toda requisição); quem lê é a página, com `cookies()`.
-Gravar cookie durante a renderização não é permitido no App Router, que é
-a mesma razão do cookie do convite. O teto é `max-width: 50vw` **no CSS**,
-e não só uma conta no arrasto: assim ele vale na primeira pintura, antes
-de qualquer JavaScript, e reaperta sozinho quando a janela encolhe.
+**O modal tem largura fixa, e a alça de arrastar não existe mais.** Ela
+morreu em 11 de dezembro de 2026 com o painel lateral, por decisão do PO:
+largura fixa é o que mantém "consistente com o fluxo de criação"
+verdadeiro. Foram embora `AlcaDoPainel`, `lib/painel.ts`, os dois cookies
+(`hub_largura_do_topico` e `hub_largura_do_post`), as duas leituras de
+`cookies()` e o token `topicPanel`. A largura é a `contentColumn`, a mesma
+de toda `Janela` do Hub.
+
+**E `body[data-painel]` também morreu.** A coluna de resumo da comunidade
+era escondida por efeito quando o painel abria, porque o painel _dividia a
+largura_ e três faixas estreitas não cabiam. Modal não divide nada:
+esconder a coluna agora faria a página atrás do véu reflowar ao abrir e ao
+fechar, que é o contrário de devolver a pessoa ao lugar de onde saiu.
+
+**Com o modal aberto, nada atrás dele recebe clique.** Véu que escurece é
+véu que intercepta — e isso inclui a barra de abas, a busca, os filtros e a
+barra lateral, não só a lista. É consequência do "fundo escurecido" que o
+PO pediu, está no `vacilos.md`, e **não aparece em teste nenhum sozinha**:
+nada quebra, a pessoa só deixa de conseguir algo que conseguia. Quem a mede
+é `quemRecebeOClique()` ([e2e/apoio-tela.ts](e2e/apoio-tela.ts)), com
+`elementFromPoint` — `toBeVisible` passa com a página inteira clicável,
+porque ela **continua visível**.
 
 **Enter não envia contribuição — Ctrl ou Cmd com Enter, sim.** Mudou no
 protótipo v6, junto com a caixa que cresce até 6 linhas: com as duas
@@ -945,19 +971,23 @@ redireciona para lá.
 mecânica do tópico: `enderecoDoPost()` navega, `enderecoParaCompartilharPost()`
 é o canônico, e `lib/rotas.test.ts` varre o código. A diferença que custou
 uma hora: **o dono tem dois endereços de perfil**. `/<handle>` redireciona
-para `/perfil`, e o `redirect` cru comia o `?post=` — o painel sumia em
+para `/perfil`, e o `redirect` cru comia o `?post=` — o modal sumia em
 silêncio. Quem resolve é `enderecoDoPerfil(handle, souEu)`, e o redirect
 agora copia a busca. Está no `faustao.md`.
 
-**O painel do post é irmão do painel do tópico, não o mesmo componente.**
-Decisão do PO em 12 de novembro de 2026: o painel do tópico não muda, é a
-tela mais usada do Hub. O que os dois dividem são as peças —
-[design/components/alca-do-painel.tsx](design/components/alca-do-painel.tsx) e
-[lib/painel.ts](lib/painel.ts), que recebem o mínimo e o nome do cookie por
-parâmetro. **Cada painel tem o cookie dele**: largura escolhida lendo um
-tópico não é escolha sobre ler um post. O do post nasceu sem os dois
-defeitos do outro — fechar preserva os parâmetros da URL, e Esc devolve o
-foco para a linha. Unificá-los é dívida registrada no backlog.
+**O post abre na mesma `Janela` do tópico, desde 11 de dezembro de 2026.**
+Eram dois painéis irmãos, por decisão do PO de 12 de novembro — o do tópico
+não podia mudar, é a tela mais usada do Hub — e a dívida de unificá-los
+estava registrada. Ela **fechou por consequência**: o PO trocou os dois
+pelo modal, e o que distingue um do outro passou a ser as props.
+
+Os dois defeitos que só o do post corrigia agora valem para os três
+(tópico, encontro e post): **fechar preserva os outros parâmetros da URL**,
+e **o foco volta para a linha de onde se abriu** — pela prop
+`devolverFocoPara`, que recebe uma função. Ela existe porque os dois modais
+**não desmontam** ao trocar de item: a captura automática de "quem abriu"
+guardaria a linha do anterior. É `data-topico`, `data-evento` e `data-post`
+nas linhas, e isso **erra calado** — o foco só cai no lugar errado.
 
 **O endereço canônico do post não vira convite sem conta**, ao contrário do
 tópico. `/c/...` é público porque a comunidade é; o perfil não é. E a

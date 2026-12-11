@@ -65,8 +65,13 @@ describe("o andador de imports", () => {
      * Início antigo, e o feed as substituiu por um cartão. Componente que
      * perdeu a tela sai do barril — senão ele vira peça que o produto não
      * usa, que é o que o teste logo abaixo mede.
+     *
+     * 66 → 65 em 11 de dezembro de 2026: saiu `AlcaDoPainel`. O PO trocou
+     * o painel lateral do tópico, do encontro e do post pelo modal, que tem
+     * largura fixa — e sem painel para arrastar, a alça perdeu as três
+     * telas de uma vez. Mesma regra das três linhas acima.
      */
-    expect(componentesDoBarril()).toHaveLength(66);
+    expect(componentesDoBarril()).toHaveLength(65);
   });
 
   it("todo arquivo do barril existe", () => {

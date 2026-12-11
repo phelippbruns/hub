@@ -8,15 +8,14 @@ import { enderecoDeConversa } from "@/lib/rotas";
 /**
  * O link de um tópico na lista da comunidade.
  *
- * Ele abre o tópico **no painel ao lado**, por `?t=<endereço>`, em vez de
- * trocar de página. O endereço continua compartilhável: quem o recebe abre
- * a comunidade com o tópico aberto. E `/c/<comunidade>/<topico>` continua
- * existindo inteiro, para quem quer só o tópico.
+ * Ele abre o tópico **no modal sobre a página**, por `?t=<endereço>`, em
+ * vez de trocar de tela. O endereço continua compartilhável: quem o recebe
+ * abre a comunidade com o tópico aberto. E `/c/<comunidade>/<topico>`
+ * continua existindo inteiro, para quem quer só o tópico.
  *
- * **Com o painel já aberto, substitui a entrada no histórico.** Sem isso,
- * pular de tópico em tópico — que é o que a lista visível ao lado convida
- * a fazer — deixaria o histórico com um degrau por tópico, e voltar seria
- * uma escada em vez de um passo.
+ * E a linha leva `data-topico`: é por ele que o modal acha de volta a linha
+ * de onde foi aberto, para devolver o foco ao fechar. Erra calado — nada
+ * quebra, quem navega por teclado só recomeça do topo da página.
  */
 export function LinkDoTopico({
   slugDaComunidade,
@@ -29,8 +28,8 @@ export function LinkDoTopico({
   /**
    * **Preenchido só quando a conversa é a de um encontro** (RN38).
    *
-   * Aí o destino não é o painel ao lado: é o encontro no centro, com a
-   * coluna da direita. O endereço é montado por `enderecoDeConversa`, num
+   * Aí o destino é a conversa do encontro, com o cartão dele no topo do
+   * mesmo modal. O endereço é montado por `enderecoDeConversa`, num
    * lugar só — e o `?t=` sai da URL, porque `?evento=` ganha dele
    * (`features/comunidades/shared.ts`) e deixá-lo lá seria estado de antes
    * filtrando a tela de agora.
@@ -52,7 +51,7 @@ export function LinkDoTopico({
    * apagá-la esconderia o que ela conta: se um dia o véu sair, o pulo volta
    * a existir e isto volta a importar. Está no `vacilos.md`.
    */
-  const painelAberto = params.get("t") !== null;
+  const jaAbertoEmCima = params.get("t") !== null;
 
   const novos = new URLSearchParams(params.toString());
   novos.set("t", slug);
@@ -81,7 +80,7 @@ export function LinkDoTopico({
     <Link
       href={`/c/${slugDaComunidade}?${novos}`}
       data-topico={slug}
-      replace={painelAberto}
+      replace={jaAbertoEmCima}
       scroll={false}
       className="block"
     >

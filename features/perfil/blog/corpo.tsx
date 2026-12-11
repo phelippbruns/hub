@@ -4,7 +4,7 @@ import { DocumentoDoPost } from "./documento";
 import { ConversarSobreOPost } from "./cabine";
 
 /**
- * O miolo do post dentro do painel: capa, título, contexto e o texto.
+ * O miolo do post dentro do modal: capa, título, contexto e o texto.
  *
  * É Server Component de propósito — o corpo é desenhado no servidor, a
  * partir do JSON validado, e nenhuma string de HTML atravessa a fronteira
