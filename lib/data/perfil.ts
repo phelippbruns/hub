@@ -11,6 +11,7 @@ import { ForbiddenError, NotFoundError } from "./errors";
 import { requireProfileId, viewerProfileId, type Viewer } from "./viewer";
 import { enderecoDeMidia } from "@/lib/midia/deposito";
 import { statusDoPerfil, type StatusNaTela } from "./status";
+import { contarPostsDoPerfil } from "./blog";
 import type { Enquadramento } from "@/lib/midia/enquadramento";
 
 export type LinkDoPerfil = { title: string; url: string };
@@ -42,6 +43,13 @@ export type PerfilNaTela = {
   seguindo: number | null;
   /** O dono precisa saber que escondeu, para a tela poder dizer. */
   escondeSeguidores: boolean;
+  /**
+   * RN28: quantos posts do blog quem está olhando pode ver.
+   *
+   * Vem antes de contribuições na tela, a pedido do PO em 10 de dezembro
+   * de 2026, e sai de `contarPostsDoPerfil` — o mesmo filtro da lista.
+   */
+  posts: number;
   /** RN28: respostas **mais** tópicos criados. */
   contribuicoes: number;
   comunidades: number;
@@ -129,19 +137,21 @@ export async function perfilNaTela(viewer: Viewer, handle: string): Promise<Perf
    */
   const mostraNumeros = souEu || !perfil.hideFollowers;
 
-  const [seguidores, contribuicoes, comunidades, seguindo, relacao, status] = await Promise.all([
-    mostraNumeros
-      ? prisma.follow.count({ where: { followedProfileId: perfil.id } })
-      : Promise.resolve(null),
-    contarContribuicoes(perfil.id),
-    prisma.membership.count({ where: { profileId: perfil.id, bannedAt: null } }),
-    souEu
-      ? prisma.follow.count({ where: { followerId: perfil.id, target: "profile" } })
-      : Promise.resolve(null),
-    me && !souEu ? relacaoCom(me, perfil.id) : Promise.resolve(null),
-    // RN40: o status é público, então não depende de quem está olhando.
-    statusDoPerfil(perfil.id),
-  ]);
+  const [seguidores, posts, contribuicoes, comunidades, seguindo, relacao, status] =
+    await Promise.all([
+      mostraNumeros
+        ? prisma.follow.count({ where: { followedProfileId: perfil.id } })
+        : Promise.resolve(null),
+      contarPostsDoPerfil(viewer, perfil.id),
+      contarContribuicoes(perfil.id),
+      prisma.membership.count({ where: { profileId: perfil.id, bannedAt: null } }),
+      souEu
+        ? prisma.follow.count({ where: { followerId: perfil.id, target: "profile" } })
+        : Promise.resolve(null),
+      me && !souEu ? relacaoCom(me, perfil.id) : Promise.resolve(null),
+      // RN40: o status é público, então não depende de quem está olhando.
+      statusDoPerfil(perfil.id),
+    ]);
 
   return {
     id: perfil.id,
@@ -164,6 +174,7 @@ export async function perfilNaTela(viewer: Viewer, handle: string): Promise<Perf
     seguidores,
     seguindo,
     escondeSeguidores: perfil.hideFollowers,
+    posts,
     contribuicoes,
     comunidades,
     euSigo: relacao?.sigo ?? false,

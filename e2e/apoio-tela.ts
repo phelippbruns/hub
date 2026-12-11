@@ -577,3 +577,32 @@ export async function textosQueReprovamContraste(page: Page) {
     return ruins;
   });
 }
+
+/**
+ * Espera o React assumir um elemento antes de agir sobre ele.
+ *
+ * **O HTML chega antes dos manipuladores.** Toda rota do Hub é renderizada
+ * no servidor (`force-dynamic`), então o campo já está na página — com
+ * rótulo, com `name`, alcançável por `getByLabel` — segundos antes de o
+ * pacote do cliente hidratar. Entre as duas coisas, o elemento **existe e
+ * não responde**.
+ *
+ * Isso derrubou a jornada da foto de perfil: `setInputFiles` punha o
+ * arquivo no `<input>` e disparava o `change`, e o `onChange` do React
+ * ainda não estava lá para ouvir. O arquivo ficava no campo (medido:
+ * `files.length` é 1), a prévia nunca aparecia, e **nada reclamava** — nem
+ * erro de página, nem aviso no console. Na CI passava, porque a máquina é
+ * mais lenta a ponto de o pacote chegar primeiro.
+ *
+ * A espera é **positiva e medida**: o React 19 pendura `__reactFiber$` e
+ * `__reactProps$` no nó que hidrata, e é exatamente a coisa de que
+ * precisamos — o manipulador existir. Um `waitForTimeout` responderia a
+ * mesma pergunta por sorte.
+ */
+export async function hidratado(alvo: Locator): Promise<void> {
+  await expect
+    .poll(() => alvo.evaluate((el) => Object.keys(el).some((k) => k.startsWith("__react"))), {
+      message: "o React não assumiu o elemento: a tela ainda não responde a clique nem a digitação",
+    })
+    .toBe(true);
+}

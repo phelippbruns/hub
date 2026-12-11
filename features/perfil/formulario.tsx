@@ -11,7 +11,7 @@ import {
   TextField,
 } from "@/design/components";
 import { acharLink } from "@/lib/texto/links";
-import { TAMANHO_MAXIMO_EM_MB, problemaNaImagem } from "@/lib/midia/limites";
+import { problemaNaImagem } from "@/lib/midia/limites";
 import { ENQUADRAMENTO_PADRAO, type Enquadramento } from "@/lib/midia/enquadramento";
 import { MAXIMO_DE_LINKS } from "@/lib/data/validation";
 import { FUNDOS_DO_PERFIL, fundoDaPagina } from "./fundos";
@@ -150,12 +150,21 @@ export function FormularioDePerfil({
           </>
         )}
 
-        <p
-          className={problemaDaFoto ? "text-caption text-error" : "text-caption text-inkMuted"}
-          role={problemaDaFoto ? "alert" : undefined}
-        >
-          {problemaDaFoto ?? `JPEG, PNG ou WebP, até ${TAMANHO_MAXIMO_EM_MB} MB.`}
-        </p>
+        {/*
+          **Só o erro mora aqui.** A dica "JPEG, PNG ou WebP, até 4 MB" saiu
+          em 10 de dezembro de 2026, a pedido do PO — o seletor de arquivo
+          já recusa o que não serve (`accept`), e a frase ocupava a tela com
+          uma regra que quase ninguém esbarra.
+
+          O parágrafo **não** some junto: ele era um só fazendo dois papéis,
+          e apagá-lo levaria embora o aviso de arquivo recusado, que é a
+          única coisa que explica por que a foto não entrou.
+        */}
+        {problemaDaFoto ? (
+          <p className="text-caption text-error" role="alert">
+            {problemaDaFoto}
+          </p>
+        ) : null}
 
         <input
           ref={arquivoRef}

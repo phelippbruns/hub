@@ -290,6 +290,7 @@ const cases: Array<[string, React.ReactElement]> = [
       bio="Vinil, serras e pista desde 2010."
       avatarUrl={null}
       seguidores={214}
+      posts={4}
       contribuicoes={86}
       comunidades={5}
       links={[{ title: "Instagram", url: "https://instagram.com/lia" }]}
@@ -305,6 +306,7 @@ const cases: Array<[string, React.ReactElement]> = [
       seguidores={128}
       seguidoresHref="/perfil/seguidores"
       seguindo={<span>45 seguindo</span>}
+      posts={1}
       contribuicoes={1}
       comunidades={1}
     />,
@@ -318,6 +320,7 @@ const cases: Array<[string, React.ReactElement]> = [
       bio={null}
       avatarUrl={null}
       seguidores={null}
+      posts={0}
       contribuicoes={12}
       comunidades={18}
     />,

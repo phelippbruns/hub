@@ -17,6 +17,7 @@ import {
   silenciar,
 } from "./perfil";
 import { createCommunity, joinCommunity } from "./communities";
+import { postsDoPerfil } from "./blog";
 import { createAnswer, createTopic } from "./topics";
 import { followProfile, followTopic, getCollection, getFollowers, getFollowing } from "./follows";
 import { interacoesDeQuemSigo } from "./inicio";
@@ -95,13 +96,38 @@ describe("RN27: o que o perfil esconde", () => {
   });
 });
 
-describe("RN28: os dois contadores", () => {
+describe("RN28: os três contadores", () => {
   /*
    * Contribuição é resposta **ou** tópico criado, e o número tem de bater
-   * com a lista que a aba mostra. Eram três contadores até a F18; "dias
-   * ativos" saiu porque media assiduidade, que é o oposto do que o Hub
-   * promete — participar no seu tempo.
+   * com a lista que a aba mostra. "Dias ativos" saiu na F18 porque media
+   * assiduidade, que é o oposto do que o Hub promete — participar no seu
+   * tempo; posts entrou em 10 de dezembro de 2026, a pedido do PO, e é o
+   * primeiro dos três na tela.
    */
+  it("RN28: posts conta o que a aba Blog lista, e o apagado não entra", async () => {
+    const lia = await makeProfile({ handle: "lia" });
+    const corpo = { type: "doc", content: [] };
+
+    for (const title of ["Um", "Dois", "Três"]) {
+      await db.post.create({ data: { authorId: lia.id, title, body: corpo } });
+    }
+    const terceiro = await db.post.findFirstOrThrow({ where: { title: "Três" } });
+    await db.post.update({ where: { id: terceiro.id }, data: { deletedAt: new Date() } });
+
+    const perfil = await perfilNaTela(viewerFor(lia.id), "lia");
+    const lista = await postsDoPerfil(viewerFor(lia.id), lia.id);
+
+    // O número e a lista saem do mesmo filtro, e o teste afirma os dois:
+    // só o número passaria com a lista mostrando outra coisa.
+    expect(perfil.posts).toBe(2);
+    expect(perfil.posts).toBe(lista.length);
+  });
+
+  it("RN28: quem nunca escreveu tem zero posts", async () => {
+    const lia = await makeProfile({ handle: "lia" });
+    expect((await perfilNaTela(viewerFor(lia.id), "lia")).posts).toBe(0);
+  });
+
   it("contribuição conta resposta e tópico criado", async () => {
     const lia = await makeProfile({ handle: "lia" });
     const c = await comunidade("Música", lia);

@@ -20,11 +20,15 @@ import { limparMeuStatus, salvarMeuStatus, type EstadoDoStatus } from "./actions
  * ainda assim é um diálogo, e quem chega por teclado precisa sair de onde
  * entrou.
  *
- * **O limite muda com o tipo, e o contador muda junto.** Trocar de
- * Personalizado para Ouvindo com 55 caracteres escritos não apaga o texto:
- * o contador fica vermelho e o servidor recusa. Apagar o que alguém
- * escreveu por causa de um clique num chip seria pior do que deixar
- * corrigir.
+ * **O contador diz o limite do tipo escolhido** — 20 caracteres nos cinco,
+ * desde 10 de dezembro de 2026. O limite nasceu dependendo do tipo porque
+ * o Personalizado ia a 60; ele saiu da escolha, e hoje os cinco são
+ * iguais. A função continua sendo por tipo porque o banco guarda status
+ * antigo de Personalizado, e ele continua sendo desenhado.
+ *
+ * Texto escrito **não é apagado** por causa de um clique num chip: quando
+ * passa do limite, o contador fica vermelho, o Salvar desliga e o servidor
+ * recusa. Deixar corrigir é melhor do que cortar.
  */
 export function EditorDeStatus({
   aberto,
@@ -116,17 +120,19 @@ function Formulario({ atual, onFechar }: { atual: StatusDaTela; onFechar: () => 
           value={texto}
           onChange={(evento) => setTexto(evento.target.value)}
           /*
-            `maxLength` é o do maior tipo, não o do tipo escolhido: cortar o
-            texto ao trocar de chip apagaria o que a pessoa escreveu. Quem
-            avisa é o contador, e quem recusa é o servidor.
+            `maxLength` é o limite do tipo escolhido, e o contador o mostra
+            — "0 de 20". Ele era 60, o do maior tipo, para que trocar de
+            chip não cortasse o texto escrito; com o Personalizado fora da
+            escolha os cinco tipos têm o mesmo limite, e não há mais troca
+            que encurte nada.
+
+            Status antigo mais longo não é truncado ao abrir: `maxLength`
+            limita o que se digita, nunca o valor que já chega. Quem avisa
+            é o contador, e quem recusa é o servidor.
           */
-          maxLength={60}
+          maxLength={limite}
           contador
-          hint={
-            passou
-              ? `Este tipo aceita ${limite} caracteres. Encurte ou escolha Personalizado.`
-              : undefined
-          }
+          hint={passou ? `Este tipo aceita ${limite} caracteres. Encurte.` : undefined}
           error={estado.erro}
           placeholder={prefixo ? "Uma coisa só" : "Ex.: De férias até segunda"}
           autoFocus

@@ -899,6 +899,7 @@ export function DesignGallery() {
               bio="Vinil, serras e pista desde 2010."
               avatarUrl={null}
               seguidores={214}
+              posts={7}
               contribuicoes={141}
               comunidades={9}
               links={[

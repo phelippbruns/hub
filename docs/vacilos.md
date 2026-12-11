@@ -1488,3 +1488,33 @@ fundos se distinguem, nunca qual dos dois é o certo.
 **Estado:** 📌 Fixado no `Button` — que é por onde todo botão do Hub passa —
 com três testes: o motivo no `title`, o botão como raiz sem embrulho, e
 nenhum preenchimento no desativado.
+
+## 32. A Coleção perdeu a porta pela segunda vez, e desta vez de propósito
+
+**10 de dezembro de 2026.** No PDF do perfil, o PO pediu: "ocultar o atalho
+de Coleção do perfil, vamos colocar em outro lugar posteriormente".
+
+É a **segunda** vez que a Coleção perde um lugar. Em 12 de novembro ela
+deixou de ser aba — o Blog tomou o lugar dela na fila, porque três abas são
+o que cabe — e ganhou um menu de três pontos feito **só para ela**. Está
+escrito na época, no `acoes-do-perfil.tsx`: "a Coleção continua precisando
+de uma porta".
+
+Agora ela fica sem nenhuma, e isso não é descuido: o pedido diz "vamos
+colocar em outro lugar posteriormente". O que some é o atalho, não a
+funcionalidade — `/perfil?aba=colecao` continua abrindo, o componente
+continua de pé, e o endereço continua no `lib/rotas.ts`.
+
+*O que custou, e por que vale registrar:* o menu de três pontos do dono
+**existia só para a Coleção**. Tirar o item e deixar o menu teria produzido
+um `...` que abre uma caixa vazia — pior do que não ter menu. Quem lê o
+pedido como "esconda o item" chega nisso; quem pergunta "o que mais mora
+aqui?" tira os dois.
+
+**Regra:** esconder um item é uma pergunta sobre o que sobra. Se o item era
+o único morador do contêiner, o contêiner vai junto — e o endereço fica,
+sempre, porque endereço que já existiu nunca vira 404.
+
+**Estado:** ⏳ Em aberto até o PO decidir o lugar novo. Registrado em
+`docs/pendencias.md`, e as jornadas afirmam hoje o **contrário** do que
+afirmavam ontem: o menu não existe, e o endereço continua abrindo.

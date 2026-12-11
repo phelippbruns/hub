@@ -35,6 +35,7 @@ export function ProfileHeader({
   seguindo,
   status,
   links = [],
+  posts,
   contribuicoes,
   comunidades,
   acoes,
@@ -67,6 +68,8 @@ export function ProfileHeader({
    */
   status?: ReactNode;
   links?: LinkDoPerfil[];
+  /** RN28: quantos posts do blog, o primeiro dos três números. */
+  posts: number;
   contribuicoes: number;
   comunidades: number;
   /** As ações do canto superior direito. */
@@ -125,11 +128,16 @@ export function ProfileHeader({
       <PerfilLinks links={links} />
 
       {/*
-        Uma linha de texto, não três caixas (RN28). As caixas davam a
-        aparência de placar a dois números que medem participação, e o
-        princípio da rede é participação e não popularidade.
+        Uma linha de texto, não caixas (RN28). As caixas davam aparência de
+        placar a números que medem participação, e o princípio da rede é
+        participação e não popularidade. Posts entrou na frente em 10 de
+        dezembro de 2026, a pedido do PO.
       */}
       <div className="text-caption text-inkMuted flex flex-wrap gap-3">
+        <span>
+          <b className="text-bodyStrong text-ink">{numero(posts)}</b>{" "}
+          {posts === 1 ? "post" : "posts"}
+        </span>
         <span>
           <b className="text-bodyStrong text-ink">{numero(contribuicoes)}</b>{" "}
           {contribuicoes === 1 ? "contribuição" : "contribuições"}
