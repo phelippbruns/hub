@@ -7,6 +7,7 @@ import {
   TopicOpening,
 } from "@/design/components";
 import { CampoDeResposta } from "@/features/respostas/campo";
+import type { ParaEntrar } from "@/features/comunidades/janela-de-entrada";
 import { LinhaDeResposta } from "@/features/respostas/linha";
 import { OrdemDasRespostas as ControleDaOrdem } from "@/features/respostas/ordem";
 import { CarregarMais } from "@/features/respostas/carregar-mais";
@@ -39,6 +40,8 @@ export async function CorpoDoTopico({
   ate,
   vistoEm,
   cabecalho,
+  souMembro,
+  paraEntrar,
 }: {
   topicId: string;
   /** O nome do tópico: desde o protótipo v6 ele mora dentro do cartão. */
@@ -82,6 +85,16 @@ export async function CorpoDoTopico({
    * diferente no topo da mesma.
    */
   cabecalho?: React.ReactNode;
+  /**
+   * Se quem está vendo participa da comunidade.
+   *
+   * Vem da página, que já o tem para o cabeçalho e para as abas — e não de
+   * uma consulta própria aqui: duas leituras do mesmo fato divergem na
+   * primeira vez que uma delas esquecer o banimento.
+   */
+  souMembro: boolean;
+  /** O que a janela de entrar mostra, para quem tenta contribuir de fora. */
+  paraEntrar: ParaEntrar;
 }) {
   /*
    * Montada **uma vez**, e usada nos dois ramos: o de quem tem conta e o
@@ -140,6 +153,8 @@ export async function CorpoDoTopico({
         endereco={endereco}
         gifLigado={Boolean(serverEnv().GIPHY_API_KEY)}
         eu={await quemEstaEscrevendo(await getViewer())}
+        souMembro={souMembro}
+        paraEntrar={paraEntrar}
       />
 
       {/*
@@ -168,6 +183,8 @@ export async function CorpoDoTopico({
           ordem={ordem}
           ate={ate}
           vistoEm={vistoEm}
+          souMembro={souMembro}
+          paraEntrar={paraEntrar}
         />
       </Suspense>
     </>
@@ -181,6 +198,8 @@ async function Contribuicoes({
   ordem,
   ate,
   vistoEm,
+  souMembro,
+  paraEntrar,
 }: {
   topicId: string;
   endereco: string;
@@ -188,6 +207,8 @@ async function Contribuicoes({
   /** Quantas mostrar: cresce de 20 em 20 pelo `?ate=` da URL. */
   ate: number;
   vistoEm: Date | null;
+  souMembro: boolean;
+  paraEntrar: ParaEntrar;
 }) {
   const viewer = await getViewer();
   const pagina = await respostasDoTopico(viewer, topicId, ordem, ate);
@@ -221,6 +242,8 @@ async function Contribuicoes({
           {i === novo ? <SeparadorDeNovas /> : null}
           <LinhaDeResposta
             endereco={endereco}
+            souMembro={souMembro}
+            paraEntrar={paraEntrar}
             resposta={{
               id: resposta.id,
               texto: resposta.text,

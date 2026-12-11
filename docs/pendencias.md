@@ -382,6 +382,33 @@ duas máquinas compartilham é nada.
 
 ---
 
+### 4.5.3 Os outros controles que exigem participar da comunidade
+
+Aberto em 10 de dezembro de 2026, junto com o conserto do compositor e da
+estrela.
+
+`requireActiveMembership` é exigida em cinco lugares: criar tópico,
+contribuir, dar estrela, **enquetes** (criar e votar) e **eventos** (marcar e
+confirmar presença). Os dois primeiros da lista foram consertados nesta
+rodada; enquete e encontro **já abriam** a janela de entrar antes de chamar o
+servidor, que é de onde a decisão veio.
+
+O que **não** foi conferido: se os botões de **criar enquete** e **marcar
+encontro** aparecem para quem não participa. Se aparecerem, é o mesmo defeito
+do compositor — a tela convida e o servidor devolve 500.
+
+A conferência é barata (abrir as duas abas numa comunidade de outra pessoa) e
+ficou fora de propósito: a rodada era do defeito que o PO encontrou, e
+arrastar duas features para dentro dela atrasaria o conserto que está em
+produção quebrado.
+
+**A saída definitiva não é conferir um por um.** É uma varredura como a de
+`conversa-de-evento`: toda chamada de `requireActiveMembership` tem de ter, no
+ponto da chamada, ou a janela de entrar no caminho da tela, ou o motivo
+escrito. Lista central envelhece; o motivo ao lado viaja com o código.
+
+---
+
 ### 4.5.1 ~~A CI não roda o tempo real da Cabine~~ — **era falso, e cobrou**
 
 Este item dizia que a CI sobe o Supabase com `-x realtime` e que a jornada

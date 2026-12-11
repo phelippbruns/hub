@@ -17,7 +17,7 @@ import {
   topicosParaMarcar,
 } from "@/lib/data/topics";
 import { getViewer } from "@/lib/auth/session";
-import { UnauthenticatedError } from "@/lib/data/errors";
+import { ForbiddenError, UnauthenticatedError } from "@/lib/data/errors";
 import { acharLink } from "@/lib/texto/links";
 import type { TipoDeMarcacao } from "@/lib/texto/marcacoes";
 import { ImagemRecusada, TAMANHO_MAXIMO, TAMANHO_MAXIMO_EM_MB } from "@/lib/midia/imagem";
@@ -99,19 +99,25 @@ export async function responder(
     const parado = String(formulario.get("gifParado") ?? "").trim();
     const paradoValido = /^https:\/\/[a-z0-9.-]*giphy\.com\//i.test(parado) ? parado : null;
 
-    await createAnswer(viewer, {
-      topicId,
-      text: texto,
-      media: {
-        caminho: gif,
-        kind: "gif" as const,
-        // Medidas do GIPHY. Um número estranho no formulário cai em
-        // `null` pelo Zod, e a tela desenha sem reservar espaço.
-        largura: medidaDoFormulario(formulario, "gifLargura"),
-        altura: medidaDoFormulario(formulario, "gifAltura"),
-        parado: paradoValido,
-      },
-    });
+    try {
+      await createAnswer(viewer, {
+        topicId,
+        text: texto,
+        media: {
+          caminho: gif,
+          kind: "gif" as const,
+          // Medidas do GIPHY. Um número estranho no formulário cai em
+          // `null` pelo Zod, e a tela desenha sem reservar espaço.
+          largura: medidaDoFormulario(formulario, "gifLargura"),
+          altura: medidaDoFormulario(formulario, "gifAltura"),
+          parado: paradoValido,
+        },
+      });
+    } catch (erro) {
+      const recusa = comoRecusa(erro);
+      if (recusa) return recusa;
+      throw erro;
+    }
 
     revalidatePath(endereco);
     return { enviadas: (_anterior.enviadas ?? 0) + 1 };
@@ -146,21 +152,44 @@ export async function responder(
     }
   }
 
-  await createAnswer(viewer, {
-    topicId,
-    text: texto,
-    media: caminho
-      ? {
-          caminho,
-          kind: "image" as const,
-          largura: medidas?.largura ?? null,
-          altura: medidas?.altura ?? null,
-        }
-      : null,
-  });
+  try {
+    await createAnswer(viewer, {
+      topicId,
+      text: texto,
+      media: caminho
+        ? {
+            caminho,
+            kind: "image" as const,
+            largura: medidas?.largura ?? null,
+            altura: medidas?.altura ?? null,
+          }
+        : null,
+    });
+  } catch (erro) {
+    const recusa = comoRecusa(erro);
+    if (recusa) return recusa;
+    throw erro;
+  }
 
   revalidatePath(endereco);
   return { enviadas: (_anterior.enviadas ?? 0) + 1 };
+}
+
+/**
+ * **Recusa de permissão volta como frase, nunca como 500.**
+ *
+ * A tela já impede: quem não participa da comunidade recebe a janela de
+ * entrar em vez de enviar. Isto é a segunda barreira, e as duas são
+ * necessárias por motivos diferentes — tela é cortina, e um caminho novo
+ * até o mesmo botão (um atalho de teclado, uma automação, a próxima
+ * feature) chegaria aqui sem passar por ela.
+ *
+ * Em 10 de dezembro de 2026 só existia a camada de dados: ela recusava
+ * certíssimo, com a frase certa, e ninguém segurava o erro — o Next
+ * devolvia **500** para quem tinha acabado de escrever 240 caracteres.
+ */
+function comoRecusa(erro: unknown): EstadoDaResposta | null {
+  return erro instanceof ForbiddenError ? { erro: erro.message } : null;
 }
 
 /** RN14: não há edição. Apagar e responder de novo é o caminho. */
@@ -223,11 +252,26 @@ export async function sugerirParaMarcar(
  * seu palpite estiver errado, o que acontece quando outra pessoa estrelou
  * a mesma contribuição no meio do caminho.
  */
-export async function alternarEstrelaDaContribuicao(
-  answerId: string,
-): Promise<{ estrelada: boolean; total: number }> {
-  return alternarEstrela(await quemPede(), answerId);
+export async function alternarEstrelaDaContribuicao(answerId: string): Promise<EstadoDaEstrela> {
+  const viewer = await quemPede();
+  try {
+    return await alternarEstrela(viewer, answerId);
+  } catch (erro) {
+    // Mesmo motivo do compositor: a estrela também exige participar da
+    // comunidade (RN15), e recusar com 500 é recusar errado.
+    if (erro instanceof ForbiddenError) return { erro: erro.message };
+    throw erro;
+  }
 }
+
+/**
+ * O que a estrela devolve: o número de verdade, ou a recusa.
+ *
+ * União e não um campo opcional: com `erro?` a tela poderia ler
+ * `estrelada` de uma resposta que não tem nenhuma, e desenharia a estrela
+ * acesa de um clique que o servidor negou.
+ */
+export type EstadoDaEstrela = { estrelada: boolean; total: number } | { erro: string };
 
 /**
  * Um número do formulário, ou nada.

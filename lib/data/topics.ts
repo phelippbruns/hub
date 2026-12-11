@@ -11,7 +11,12 @@ import {
   RuleViolationError,
   translateDatabaseError,
 } from "./errors";
-import { createAnswerSchema, createTopicSchema, idDeContribuicaoSchema } from "./validation";
+import {
+  createAnswerSchema,
+  createTopicSchema,
+  idDeContribuicaoSchema,
+  linhasDasRegras,
+} from "./validation";
 import { requireProfileId, viewerProfileId, type Viewer } from "./viewer";
 import { assertNotBlocked, requireActiveMembership } from "./access";
 import { comAvatar, comAvatares, enderecosDeMidia } from "@/lib/midia/deposito";
@@ -319,6 +324,12 @@ export async function getTopicForViewer(
           intro: true,
           membersCount: true,
           coverUrl: true,
+          /*
+           * As regras entram para a **janela de entrar**: quem tenta
+           * contribuir sem participar recebe o convite, e concordar com uma
+           * regra que ninguém mostrou não é concordar com nada.
+           */
+          rules: true,
         },
       },
     },
@@ -343,6 +354,25 @@ export async function getTopicForViewer(
 
   const deOutros = await respostasDeOutros(topicId, topic.authorId);
   const souAutor = me !== null && topic.authorId === me;
+
+  /*
+   * **Se quem está vendo participa da comunidade** (regras de segurança 1 e 5).
+   *
+   * Quem decide isto é a camada de dados, e não a tela, porque é a mesma
+   * conferência que `createAnswer` e `alternarEstrela` fazem antes de
+   * gravar — devolver aqui é dizer à tela, de antemão, o que o servidor vai
+   * responder. Sem isto a tela desenhava o compositor para quem está fora e
+   * o envio voltava **500**, em 10 de dezembro de 2026.
+   *
+   * Banida conta como fora: a linha existe e `bannedAt` é o que vale.
+   */
+  const minha =
+    me === null
+      ? null
+      : await prisma.membership.findUnique({
+          where: { communityId_profileId: { communityId: topic.communityId, profileId: me } },
+          select: { bannedAt: true },
+        });
 
   return {
     ...topic,
@@ -373,6 +403,10 @@ export async function getTopicForViewer(
     answers: me === null || !comRespostas ? null : await listAnswers(me, topicId),
     /** RN16 de novo: distingue "não pode ver" de "não pedi agora". */
     podeVerRespostas: me !== null,
+    /** Se dá para contribuir, dar estrela e votar aqui. */
+    souMembro: Boolean(minha && !minha.bannedAt),
+    /** As regras da comunidade, como a janela de entrar as mostra. */
+    regrasDaComunidade: linhasDasRegras(topic.community.rules),
   };
 }
 

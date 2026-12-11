@@ -3989,6 +3989,60 @@ arquivo como modificado por um motivo antigo.
 scratchpad e `cp` de volta — como eu já havia feito na primeira plantada da
 mesma sessão, e abandonei na segunda por pressa.
 
+### A tela convidou, o servidor recusou, e ninguém segurou o erro
+
+O PO abriu um tópico em `mundo-aberto`, escreveu uma contribuição, clicou
+em enviar e recebeu **500**. Em produção, com todas as travas de pé.
+
+A causa é uma soma de três coisas certas:
+
+1. O compositor aparecia para **qualquer pessoa com conta** — a única
+   condição em `features/topicos/corpo.tsx` era `podeVerRespostas`, que
+   significa "tem sessão".
+2. `createAnswer` exige membro ativo da comunidade (regras de segurança 1 e
+   5) e recusava com `ForbiddenError`, **corretamente**, com a frase certa
+   dentro.
+3. A Server Action não tratava essa recusa. Erro que sobe de uma action é
+   500, e é o que a pessoa vê.
+
+Nenhuma das três está errada sozinha. Juntas, viram uma tela que pede para
+escrever 240 caracteres e responde com erro de servidor.
+
+**Por que passou pelas conferências.** O estado "tem conta e não participa"
+não era exercitado por jornada nenhuma: as 23 jornadas de contribuição
+criam a comunidade, entram nela e respondem — todas como membro. A camada
+de dados **tinha** teste de recusa desde a F09 ("quem não é membro não
+responde"), e ele passava: a recusa estava certa. O que não existia era o
+teste da **tela** nesse estado, e é o único lugar onde o defeito morava.
+
+**E a decisão já estava tomada.** `JanelaDeEntrada` documenta, no próprio
+arquivo, que quem não participa e clica em votar, confirmar presença ou
+seguir recebe a janela de entrar, "porque botão desabilitado não diz o que
+fazer para habilitá-lo". A enquete e o encontro seguem isso desde que
+existem. O compositor era o **único controle da comunidade que ficou fora
+da decisão** — e ficou calado, porque a diferença só aparece para quem está
+de fora.
+
+**Barreira**, em três camadas, porque o defeito tinha três:
+
+- a leitura do tópico devolve `souMembro`, e quatro testes de banco o
+  medem — inclusive o de quem foi **banida**, que é membro com data;
+- a tela abre a janela no `onSubmit` do formulário, e não no clique do
+  avião, porque há dois caminhos até o envio (o botão e o Ctrl+Enter) — no
+  clique, o segundo passaria direto. A estrela tem a trava dentro de
+  `alternarEstrela()` pela mesma razão: botão e clique duplo no cartão;
+- as duas actions traduzem `ForbiddenError` em frase. Tela é cortina, e um
+  caminho novo até o mesmo botão chegaria ao servidor sem passar por ela.
+
+`e2e/contribuir-sem-ser-membro.spec.ts` cobre os quatro casos, com controle
+positivo (quem participa não vê janela nenhuma). Provada plantando o
+defeito: sem a trava do `onSubmit`, a primeira jornada reprova.
+
+**E a estrela estava no mesmo buraco**, descoberta só porque eu fui ler
+quem mais chamava `requireActiveMembership` — não por print nenhum. Criar
+enquete e marcar encontro têm a mesma exigência e **não** foram conferidos
+nesta rodada; estão na pendência 4.5.3.
+
 ## 7. Placar
 
 Dos erros registrados, os que **não podem voltar** são os que ganharam
@@ -4001,7 +4055,9 @@ aviso do limite diário conferido **nos dois sentidos**, o nome de quem
 envia no tempo real (com a revalidação presa), o que o navegador alcança
 no banco (o mínimo **e** o suficiente), a trava do gatilho observada em
 `pg_stat_activity`, e as três listas do post — editor, schema e desenho —
-comparadas entre si, todo estilo da escala com amostra na galeria, a caixa própria de toda âncora de menu — medida na
+comparadas entre si, todo estilo da escala com amostra na galeria, o
+convite no lugar do 500 para quem não participa da comunidade — na leitura,
+na tela e na action, a caixa própria de toda âncora de menu — medida na
 tela e varrida no código —, o endereço do cartão de destaque, medido no
 `href` antes do clique, o espaço reservado da coluna, que não afirma o que
 ainda não sabe, a porta de toda tela nova — uma jornada que começa onde a
