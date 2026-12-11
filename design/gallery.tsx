@@ -307,6 +307,7 @@ export function DesignGallery() {
     texto: "Uma estrela por contribuição, inclusive na sua. Toque de novo para retirar.",
   });
   const [janela, setJanela] = useState(false);
+  const [janelaDeConteudo, setJanelaDeConteudo] = useState(false);
   const [selectedChip, setSelectedChip] = useState(true);
   const [member, setMember] = useState(false);
   const [larguraDemo, setLarguraDemo] = useState(640);
@@ -1237,6 +1238,37 @@ export function DesignGallery() {
               <Button variant="secondary" onClick={() => setJanela(false)}>
                 Fechar
               </Button>
+            </Janela>
+          </div>
+        </Card>
+
+        <Card title="Janela de conteúdo" wide>
+          <div className="flex w-full flex-col gap-2">
+            <p className="text-caption text-inkMuted">
+              A mesma Janela na variante <code>conteudo</code>: é assim que tópico, encontro e post
+              abrem desde 11 de dezembro de 2026. O título é só para o leitor de tela — o nome já
+              aparece dentro —, o cabeçalho é faixa de controles e o rodapé fica colado embaixo,
+              fora do que rola.
+            </p>
+            <Button onClick={() => setJanelaDeConteudo(true)}>Abrir a janela de conteúdo</Button>
+            <Janela
+              titulo="Tópico primeira festa"
+              aparencia="conteudo"
+              aberta={janelaDeConteudo}
+              onFechar={() => setJanelaDeConteudo(false)}
+              acoes={<CommunityChip nome="Cinema de Quintal" href="/design" />}
+              rodape={
+                <Button variant="secondary" onClick={() => setJanelaDeConteudo(false)}>
+                  O rodapé não rola com o miolo
+                </Button>
+              }
+            >
+              {Array.from({ length: 12 }, (_, i) => (
+                <p key={i} className="text-body text-ink">
+                  Contribuição {i + 1}. Role: o cabeçalho e o rodapé ficam onde estão, e a barra de
+                  rolagem é uma só.
+                </p>
+              ))}
             </Janela>
           </div>
         </Card>
