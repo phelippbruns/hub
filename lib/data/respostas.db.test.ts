@@ -45,6 +45,61 @@ async function cenario() {
   return { lia, jo, comunidade, topico };
 }
 
+/**
+ * **O que a tela precisa saber antes de deixar alguém escrever.**
+ *
+ * A camada de dados recusa contribuição de quem não participa desde a F09,
+ * e isso continua certo. O que faltava era a tela saber disso **antes**: ela
+ * desenhava o compositor para qualquer pessoa com conta, o envio chegava
+ * aqui, a recusa subia sem ninguém segurar e o Next devolvia 500 — foi o que
+ * o PO encontrou em produção em 10 de dezembro de 2026, em `mundo-aberto`.
+ *
+ * Por isso a leitura do tópico devolve `souMembro`: é a **mesma** conferência
+ * que `createAnswer` e `alternarEstrela` farão, dita de antemão. Se este
+ * campo voltar a mentir, o compositor reaparece para quem está fora e o 500
+ * volta junto — sem nada quebrar em lugar nenhum.
+ */
+describe("a leitura do tópico diz se dá para contribuir", () => {
+  it("quem participa recebe souMembro verdadeiro", async () => {
+    const { jo, comunidade, topico } = await cenario();
+
+    const visto = await topicoPorEndereco(viewerFor(jo.id), comunidade.slug, topico.slug);
+    expect(visto.souMembro).toBe(true);
+  });
+
+  it("quem tem conta e não participa recebe souMembro falso", async () => {
+    const { comunidade, topico } = await cenario();
+    const defora = await makeProfile({ name: "De Fora", handle: "defora" });
+
+    const visto = await topicoPorEndereco(viewerFor(defora.id), comunidade.slug, topico.slug);
+    // Positivo primeiro: a leitura funcionou, e o tópico é o esperado.
+    expect(visto.name).toBe("primeira festa");
+    expect(visto.souMembro).toBe(false);
+  });
+
+  it("quem foi banida da comunidade recebe souMembro falso", async () => {
+    const { jo, comunidade, topico } = await cenario();
+    await db.membership.update({
+      where: { communityId_profileId: { communityId: comunidade.id, profileId: jo.id } },
+      data: { bannedAt: new Date() },
+    });
+
+    const visto = await topicoPorEndereco(viewerFor(jo.id), comunidade.slug, topico.slug);
+    expect(visto.souMembro).toBe(false);
+  });
+
+  it("as regras da comunidade vêm junto, para a janela de entrar", async () => {
+    const { lia, comunidade, topico } = await cenario();
+    await db.community.update({
+      where: { id: comunidade.id },
+      data: { rules: "Sem spam\n\nSem briga\n" },
+    });
+
+    const visto = await topicoPorEndereco(viewerFor(lia.id), comunidade.slug, topico.slug);
+    expect(visto.regrasDaComunidade).toEqual(["Sem spam", "Sem briga"]);
+  });
+});
+
 describe("RN13: responder", () => {
   it("quem não é membro não responde", async () => {
     const { topico } = await cenario();

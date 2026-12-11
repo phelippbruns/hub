@@ -15,6 +15,7 @@ import {
 } from "@/design/components";
 import { MoreOptionsIcon } from "@/design/icons";
 import { alternarEstrelaDaContribuicao, apagarResposta } from "./actions";
+import { JanelaDeEntrada, type ParaEntrar } from "@/features/comunidades/janela-de-entrada";
 import { TextoMarcado, type MarcacoesDoTexto } from "@/features/notificacoes/texto-marcado";
 
 export type RespostaNaTela = {
@@ -54,9 +55,15 @@ export type RespostaNaTela = {
 export function LinhaDeResposta({
   resposta,
   endereco,
+  souMembro,
+  paraEntrar,
 }: {
   resposta: RespostaNaTela;
   endereco: string;
+  /** Se dá para dar estrela aqui (RN15 exige participar da comunidade). */
+  souMembro: boolean;
+  /** O que a janela de entrar mostra, quando a estrela a abre. */
+  paraEntrar: ParaEntrar;
 }) {
   const [aberto, setAberto] = useState<"nenhum" | "menu" | "apagar">("nenhum");
   /*
@@ -67,6 +74,7 @@ export function LinhaDeResposta({
    */
   const grupo = useRef<HTMLSpanElement>(null);
   const [pendente, iniciar] = useTransition();
+  const [entrando, setEntrando] = useState(false);
   const [estrelada, setEstrelada] = useState(resposta.estrelada);
   const [estrelas, setEstrelas] = useState(resposta.estrelas);
   const [estrelando, estrelar] = useTransition();
@@ -100,6 +108,17 @@ export function LinhaDeResposta({
    */
   function alternarEstrela() {
     if (estrelando) return;
+    /*
+      **Quem não participa entra, não leva 500.**
+      `alternarEstrela` na camada de dados exige membro ativo, igual a
+      contribuir — e a estrela tem **dois** gestos (o botão e o clique
+      duplo no cartão), que é por que a trava mora aqui dentro e não em
+      cada um deles.
+    */
+    if (!souMembro) {
+      setEntrando(true);
+      return;
+    }
     const estava = estrelada;
     setEstrelada(!estava);
     setEstrelas((n) => n + (estava ? -1 : 1));
@@ -107,6 +126,17 @@ export function LinhaDeResposta({
     estrelar(async () => {
       try {
         const certo = await alternarEstrelaDaContribuicao(resposta.id);
+        if ("erro" in certo) {
+          /*
+            A segunda barreira falando. A tela já impede o caso conhecido —
+            quem não participa —, e se o servidor recusar mesmo assim, o
+            palpite volta e a janela de entrar abre: é o caminho que resolve.
+          */
+          setEstrelada(estava);
+          setEstrelas((n) => n + (estava ? 1 : -1));
+          setEntrando(true);
+          return;
+        }
         setEstrelada(certo.estrelada);
         setEstrelas(certo.total);
       } catch {
@@ -285,6 +315,12 @@ export function LinhaDeResposta({
         pendente={pendente}
         onConfirm={() => iniciar(() => apagarResposta(resposta.id, endereco))}
         onCancel={() => setAberto("nenhum")}
+      />
+
+      <JanelaDeEntrada
+        comunidade={paraEntrar}
+        aberta={entrando}
+        onFechar={() => setEntrando(false)}
       />
     </div>
   );

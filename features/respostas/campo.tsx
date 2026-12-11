@@ -8,6 +8,7 @@ import { acharLink } from "@/lib/texto/links";
 import { TAMANHO_MAXIMO_EM_MB, problemaNaImagem } from "@/lib/midia/limites";
 import { responder, type EstadoDaResposta } from "./actions";
 import { SugerirMarcacao } from "./sugerir-marcacao";
+import { JanelaDeEntrada, type ParaEntrar } from "@/features/comunidades/janela-de-entrada";
 
 const LIMITE = 240;
 
@@ -29,10 +30,23 @@ export function CampoDeResposta({
   endereco,
   gifLigado,
   eu,
+  souMembro,
+  paraEntrar,
 }: {
   topicId: string;
   endereco: string;
   gifLigado: boolean;
+  /**
+   * Se quem está vendo participa da comunidade (regra de segurança 1).
+   *
+   * **A caixa continua aqui para quem não participa, e isso é de propósito:**
+   * o compositor é o que explica o que a tela espera, e esconder a única
+   * pista de "aqui se escreve" deixaria a conversa parecendo fechada. O que
+   * muda é o envio — ele abre a janela de entrar.
+   */
+  souMembro: boolean;
+  /** O que a janela de entrar mostra, quando o envio a abre. */
+  paraEntrar: ParaEntrar;
   /** Quem está escrevendo: o exemplo do campo e a foto ao lado. */
   eu: { primeiroNome: string; nome: string; avatarUrl: string | null } | null;
 }) {
@@ -42,6 +56,7 @@ export function CampoDeResposta({
   const [problemaDaImagem, setProblemaDaImagem] = useState<string | null>(null);
   const [gif, setGif] = useState<GifEscolhido | null>(null);
   const [escolhendoGif, setEscolhendoGif] = useState(false);
+  const [entrando, setEntrando] = useState(false);
   const arquivoRef = useRef<HTMLInputElement>(null);
   const formulario = useRef<HTMLFormElement>(null);
   const idDoLimite = useId();
@@ -129,7 +144,28 @@ export function CampoDeResposta({
   }
 
   return (
-    <form ref={formulario} action={acao} className="flex flex-col gap-2">
+    <form
+      ref={formulario}
+      action={acao}
+      /*
+        **Quem não participa não envia: entra.**
+        Decisão do protótipo v6, que `JanelaDeEntrada` já documenta — clique
+        de quem está fora vira convite, não recusa. O compositor era o único
+        controle da comunidade que tinha ficado fora dela: enquete e encontro
+        abrem a janela desde que existem, e aqui o clique chegava ao servidor,
+        que recusava com `ForbiddenError` — **500 na cara de quem escreveu**.
+
+        A trava mora no `onSubmit`, e não no clique do avião, porque há dois
+        caminhos até o envio: o botão e o Ctrl+Enter. No clique, o segundo
+        passaria direto.
+      */
+      onSubmit={(evento) => {
+        if (souMembro) return;
+        evento.preventDefault();
+        setEntrando(true);
+      }}
+      className="flex flex-col gap-2"
+    >
       <input type="hidden" name="topicId" value={topicId} />
       <input type="hidden" name="endereco" value={endereco} />
 
@@ -373,6 +409,12 @@ export function CampoDeResposta({
           setEscolhendoGif(false);
         }}
         onFechar={() => setEscolhendoGif(false)}
+      />
+
+      <JanelaDeEntrada
+        comunidade={paraEntrar}
+        aberta={entrando}
+        onFechar={() => setEntrando(false)}
       />
 
       {estado.erro ? (

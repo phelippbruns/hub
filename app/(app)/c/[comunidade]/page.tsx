@@ -534,6 +534,19 @@ async function PainelAoLado({
         ordem={ordemDasRespostas}
         ate={ate}
         vistoEm={vistoEm}
+        /*
+          **Quem não participa recebe a janela de entrar, não um 500.**
+          Os dois vêm da leitura do tópico, que é quem faz a mesma
+          conferência que o servidor fará ao gravar.
+        */
+        souMembro={dados.souMembro}
+        paraEntrar={{
+          id: dados.community.id,
+          slug: dados.community.slug,
+          name: dados.community.name,
+          intro: dados.community.intro,
+          regras: dados.regrasDaComunidade,
+        }}
       />
     </PainelDoTopico>
   );
@@ -943,6 +956,19 @@ async function PainelDoEncontro({
           ordem={ordemDasContribuicoes(ordem)}
           ate={ateQuantasContribuicoes(ateQuantas)}
           vistoEm={vistoEm}
+          /*
+            O mesmo tratamento da conversa de tópico, porque é o **mesmo
+            componente**: comentar num encontro é contribuir, e exige
+            participar da comunidade igual.
+          */
+          souMembro={dados.souMembro}
+          paraEntrar={{
+            id: dados.id,
+            slug: dados.slug,
+            name: dados.name,
+            intro: dados.intro,
+            regras: dados.regras,
+          }}
           /*
             O cartão do encontro **é** a abertura: data, lugar, vagas, quem
             vai e confirmar presença, no lugar do nome e da pergunta de um
