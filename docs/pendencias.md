@@ -351,6 +351,37 @@ suíte crescer muito, vai precisar de bancos isolados por trabalhador.
 
 ---
 
+### 4.5.2 As quatro máquinas da CI estão desequilibradas — **priorizar depois do merge**
+
+Decidido com o PO em 10 de dezembro de 2026, logo depois de a CI virar três
+jobs: fica para a rodada seguinte.
+
+O `--shard` divide as jornadas **pela quantidade de arquivos**, não pela
+duração deles — e os arquivos do Hub são muito desiguais. Medido na rodada
+48663180985:
+
+| Máquina | Tempo |
+| --- | --- |
+| Jornadas 1 de 4 | 11 min 39 s |
+| Jornadas 3 de 4 | 9 min 22 s |
+| Jornadas 4 de 4 | 7 min 6 s |
+| Jornadas 2 de 4 | 6 min 31 s |
+
+A rodada dura o que a máquina mais lenta durar, então **a 1 define sozinha**
+os 13 minutos de parede enquanto a 2 fica metade do tempo ociosa. O corte em
+três jobs já tirou a rodada de 26 para 13 minutos; equilibrar por duração
+levaria a cerca de **9**, pelo mesmo custo de máquina.
+
+O caminho é o relatório de duração do Playwright (`--reporter=json` guarda
+quanto cada arquivo levou) alimentando uma divisão por peso, em vez de
+`--shard` puro. Mexe só no `.github/workflows/ci.yml` e num arquivo de pesos.
+
+**O que não muda:** `workers: 1` dentro de cada máquina, porque as jornadas
+compartilham banco, servidor e o limite de autenticação do Supabase — o que
+duas máquinas compartilham é nada.
+
+---
+
 ### 4.5.1 ~~A CI não roda o tempo real da Cabine~~ — **era falso, e cobrou**
 
 Este item dizia que a CI sobe o Supabase com `-x realtime` e que a jornada

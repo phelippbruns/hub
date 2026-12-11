@@ -199,3 +199,39 @@ describe("a isenção da pasta de referência não abre a porta", () => {
     expect(files).not.toContain(join("design", "referencia", "indice.ts"));
   });
 });
+
+/**
+ * **Estilo de texto novo nasce sem amostra na galeria.**
+ *
+ * A seção Tipografia de `/design` percorre os tokens e veste cada amostra com
+ * `CLASSE_DO_ESTILO[nome]`. Token que não está no mapa recebe `undefined`: a
+ * amostra aparece, no tamanho herdado, mentindo sobre o token — e a classe
+ * `.text-<nome>` não existe em lugar nenhum da página. Quem pegava isso era a
+ * varredura de famílias em `e2e/design-system.spec.ts`, que custa uma rodada
+ * de jornada inteira; aqui custa três segundos. Foi assim que `postTitle`,
+ * `postSubtitle` e `postBody` reprovaram a CI em 10 de dezembro de 2026 — e
+ * foi assim que se descobriu que `bodySm` estava fora do mapa desde sempre.
+ */
+describe("todo estilo da escala tem amostra na galeria", () => {
+  const galeria = readFileSync(join("design", "gallery.tsx"), "utf8");
+
+  const mapa = (nome: string) => {
+    const abre = galeria.indexOf(`const ${nome} = {`);
+    const fecha = galeria.indexOf("\n} as const;", abre);
+    if (abre === -1 || fecha === -1) {
+      throw new Error(`${nome} não foi encontrado em design/gallery.tsx`);
+    }
+    return galeria
+      .slice(abre, fecha)
+      .split("\n")
+      .map((linha) => linha.trim().match(/^(\w+):/)?.[1])
+      .filter((chave): chave is string => Boolean(chave));
+  };
+
+  it("nenhum estilo ficou fora de CLASSE_DO_ESTILO nem de FAMILIA_DO_ESTILO", () => {
+    const estilos = Object.keys(typography);
+    expect(estilos.length).toBeGreaterThan(10); // positivo primeiro
+    expect(estilos.filter((e) => !mapa("CLASSE_DO_ESTILO").includes(e))).toEqual([]);
+    expect(estilos.filter((e) => !mapa("FAMILIA_DO_ESTILO").includes(e))).toEqual([]);
+  });
+});

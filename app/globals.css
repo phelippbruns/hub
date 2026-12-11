@@ -1447,24 +1447,62 @@ html.escuro main img:not(.hub-capa) {
    Por que em CSS e não em Tailwind: as tags aqui são geradas pelo
    ProseMirror, e não há onde pôr `className`. É a mesma exceção de
    `.hub-deslizante` e da forma do perfil. Os valores vêm dos tokens. */
+/*
+  **A escala do post é 24 / 18 / 14**, fixada pelo PO em 10 de dezembro de
+  2026 olhando o editor no ar. Antes o Título era `bodyStrong` — os mesmos
+  16 px do texto, só com peso 600 — e o Subtítulo era `caption`, que saía
+  **menor que o texto normal**: o segundo degrau descia em vez de subir.
+
+  Os três valem aqui e no post publicado, dos mesmos tokens. A caixa do
+  editor é o único lugar do Hub que precisa repetir o estilo em CSS, porque
+  o `preflight` do Tailwind zera `font-size` e `font-weight` de todo
+  cabeçalho e o Tiptap desenha HTML cru.
+*/
+.hub-editor .ProseMirror {
+  font-size: var(--text-postBody);
+  line-height: var(--text-postBody--line-height);
+}
+
 .hub-editor .ProseMirror h2 {
-  font-size: var(--text-bodyStrong);
-  line-height: var(--text-bodyStrong--line-height);
-  font-weight: var(--text-bodyStrong--font-weight);
+  font-size: var(--text-postTitle);
+  line-height: var(--text-postTitle--line-height);
+  font-weight: var(--text-postTitle--font-weight);
+  letter-spacing: var(--text-postTitle--letter-spacing);
+  margin-top: var(--spacing-3);
+}
+
+.hub-editor .ProseMirror h3 {
+  font-size: var(--text-postSubtitle);
+  line-height: var(--text-postSubtitle--line-height);
+  font-weight: var(--text-postSubtitle--font-weight);
+  letter-spacing: var(--text-postSubtitle--letter-spacing);
   margin-top: var(--spacing-3);
 }
 
 /*
-  O Subtítulo é o segundo degrau, e ele tem de se distinguir do Título
-  **dentro** do editor, não só depois de publicar — é a mesma regra que
-  trouxe este bloco à vida. Ele é menor, e compensa em peso: `caption` com
-  negrito, que é o que o desenho faz com `<h3>`.
+  A frase da caixa vazia. O Tiptap põe `data-placeholder` e a classe
+  `is-empty` no nó vazio; quem a desenha é o CSS, porque o texto não é
+  conteúdo do documento — ele não pode entrar no que será publicado.
 */
-.hub-editor .ProseMirror h3 {
-  font-size: var(--text-caption);
-  line-height: var(--text-caption--line-height);
-  font-weight: 700;
-  margin-top: var(--spacing-3);
+.hub-editor .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--c-inkMuted);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+/*
+  O link dentro do editor sai igual ao do post publicado: sublinhado e na
+  cor da ação. Sem isto, o `preflight` o deixa com a cor do texto, e quem
+  escreve não vê que o link pegou.
+*/
+.hub-editor .ProseMirror a {
+  color: var(--c-acao);
+  text-decoration: underline;
+  text-decoration-color: var(--c-acao);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
 }
 
 .hub-editor .ProseMirror ul,

@@ -316,7 +316,7 @@
       <header>
         <h1>Hub</h1>
         <p class="intro">
-          O design system do Hub: 45 cores, 12 estilos de texto, 6 espaçamentos, 5 raios e 47
+          O design system do Hub: 45 cores, 15 estilos de texto, 6 espaçamentos, 5 raios e 47
           medidas de controle e de layout. Tudo o que está aqui é o que o app usa — não há valor de
           exemplo.
         </p>
@@ -1010,7 +1010,7 @@
       <section id="contraste">
         <h2>Contraste</h2>
         <p class="sub">
-          Os 45 pares permitidos, pela fórmula de luminância relativa do WCAG 2. A amostra ao lado é
+          Os 46 pares permitidos, pela fórmula de luminância relativa do WCAG 2. A amostra ao lado é
           o par de verdade: o texto está na cor da frente, sobre a cor de fundo.
           <code>design/contrast.test.ts</code> mede cada um e reprova se o valor publicado divergir.
         </p>
@@ -1456,6 +1456,14 @@
               <td class="valor">4,9:1</td>
               <td>Qualquer texto</td>
             </tr>
+            <tr>
+              <td><code>acao</code> sobre <code>paper</code></td>
+              <td>
+                <span class="par" style="background: var(--paper); color: var(--acao)">Hub</span>
+              </td>
+              <td class="valor">4,9:1</td>
+              <td>Qualquer texto</td>
+            </tr>
           </tbody>
         </table>
       </section>
@@ -1463,7 +1471,7 @@
       <section id="tipografia">
         <h2>Tipografia</h2>
         <p class="sub">
-          Uma família só, Bricolage Grotesque, pelo Google Fonts. 12 estilos, cada um desenhado
+          Uma família só, Bricolage Grotesque, pelo Google Fonts. 15 estilos, cada um desenhado
           abaixo no tamanho real. Sem rede, a página cai na fonte do sistema e os tamanhos continuam
           certos.
         </p>
@@ -1614,6 +1622,56 @@
           <p class="ficha">label · 13px/18px · peso 600</p>
           <p style="margin: 0; font-size: 13px; line-height: 18px; font-weight: 600">Interesses</p>
           <p class="uso">Chips, abas, rótulos de seção.</p>
+        </article>
+        <article class="estilo">
+          <p class="ficha">postTitle · 24px/32px · peso 700 · entreletra -0.01em</p>
+          <p
+            style="
+              margin: 0;
+              font-size: 24px;
+              line-height: 32px;
+              font-weight: 700;
+              letter-spacing: -0.01em;
+            "
+          >
+            O que funcionou
+          </p>
+          <p class="uso">
+            Título de seção DENTRO do corpo de um post (h2). O h1 é o título do post, que é campo. A
+            escala 24/18/14 foi fixada pelo PO em 10 de dezembro de 2026, olhando o editor no ar: o
+            degrau de cima era bodyStrong, os mesmos 16 px do texto com peso 600, e não lia como
+            título.
+          </p>
+        </article>
+        <article class="estilo">
+          <p class="ficha">postSubtitle · 18px/26px · peso 700 · entreletra -0.01em</p>
+          <p
+            style="
+              margin: 0;
+              font-size: 18px;
+              line-height: 26px;
+              font-weight: 700;
+              letter-spacing: -0.01em;
+            "
+          >
+            Começar mais lento
+          </p>
+          <p class="uso">
+            Subtítulo dentro do corpo de um post (h3), o segundo degrau. Entre o título e o texto:
+            era caption com negrito e saía MENOR que o texto normal, que é o oposto de um degrau.
+          </p>
+        </article>
+        <article class="estilo">
+          <p class="ficha">postBody · 14px/22px · peso 400</p>
+          <p style="margin: 0; font-size: 14px; line-height: 22px; font-weight: 400">
+            Toquei das 2h às 5h num galpão sem janela.
+          </p>
+          <p class="uso">
+            Texto corrido de um post. Menor que o body de 16 px do resto do Hub, porque o post é a
+            única tela de leitura longa e os três degraus precisam caber. O PO pediu 12 e escolheu
+            14 depois da medida: 12 é o tamanho do metadado do Hub, e seria o menor corpo de blog de
+            qualquer plataforma. Entrelinha 22, folgada de propósito para texto longo.
+          </p>
         </article>
         <article class="estilo">
           <p class="ficha">caption · 12px/16px · peso 500</p>
@@ -2165,8 +2223,8 @@
 
       <footer>
         <p>
-          Hub · design system versão 20 · 45 cores, 12 estilos, 6 espaçamentos, 5 raios, 47 medidas,
-          45 pares de contraste.
+          Hub · design system versão 20 · 45 cores, 15 estilos, 6 espaçamentos, 5 raios, 47 medidas,
+          46 pares de contraste.
         </p>
         <p>
           Os componentes não estão aqui: um HTML estático não roda React, e desenhá-los à mão

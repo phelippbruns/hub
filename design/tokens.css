@@ -226,6 +226,17 @@ html.escuro {
   --text-label: 13px;
   --text-label--line-height: 18px;
   --text-label--font-weight: 600;
+  --text-postTitle: 24px;
+  --text-postTitle--line-height: 32px;
+  --text-postTitle--font-weight: 700;
+  --text-postTitle--letter-spacing: -0.01em;
+  --text-postSubtitle: 18px;
+  --text-postSubtitle--line-height: 26px;
+  --text-postSubtitle--font-weight: 700;
+  --text-postSubtitle--letter-spacing: -0.01em;
+  --text-postBody: 14px;
+  --text-postBody--line-height: 22px;
+  --text-postBody--font-weight: 400;
   --text-caption: 12px;
   --text-caption--line-height: 16px;
   --text-caption--font-weight: 500;

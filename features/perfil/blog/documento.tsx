@@ -57,7 +57,7 @@ function conteudoDe(no: unknown): No[] {
 function desenhar(no: No, imagens: string[], contador: Contador): ReactNode {
   switch (no.type) {
     case "paragraph":
-      return <p className="text-body text-ink wrap-anywhere">{linha(no, imagens, contador)}</p>;
+      return <p className="text-postBody text-ink wrap-anywhere">{linha(no, imagens, contador)}</p>;
 
     /*
      * **Dois níveis, e o desenho respeita o nível** (PO, 10 de dezembro de
@@ -75,13 +75,13 @@ function desenhar(no: No, imagens: string[], contador: Contador): ReactNode {
       const nivel = (no as { attrs?: { level?: number } }).attrs?.level;
       if (nivel === 3) {
         return (
-          <h3 className="text-caption text-ink mt-3 font-bold wrap-anywhere">
+          <h3 className="text-postSubtitle text-ink mt-3 wrap-anywhere">
             {linha(no, imagens, contador)}
           </h3>
         );
       }
       return (
-        <h2 className="text-bodyStrong text-ink mt-3 wrap-anywhere">
+        <h2 className="text-postTitle text-ink mt-3 wrap-anywhere">
           {linha(no, imagens, contador)}
         </h2>
       );
@@ -89,21 +89,21 @@ function desenhar(no: No, imagens: string[], contador: Contador): ReactNode {
 
     case "blockquote":
       return (
-        <blockquote className="border-lavender text-inkMuted border-l-4 pl-3 italic">
+        <blockquote className="text-postBody border-lavender text-inkMuted border-l-4 pl-3 italic">
           {filhos(no, imagens, contador)}
         </blockquote>
       );
 
     case "bulletList":
       return (
-        <ul className="text-body text-ink flex list-disc flex-col gap-1 pl-5">
+        <ul className="text-postBody text-ink flex list-disc flex-col gap-1 pl-5">
           {filhos(no, imagens, contador)}
         </ul>
       );
 
     case "orderedList":
       return (
-        <ol className="text-body text-ink flex list-decimal flex-col gap-1 pl-5">
+        <ol className="text-postBody text-ink flex list-decimal flex-col gap-1 pl-5">
           {filhos(no, imagens, contador)}
         </ol>
       );
@@ -171,7 +171,18 @@ function texto(no: No): ReactNode {
         */
         target="_blank"
         rel="noopener noreferrer nofollow"
-        className="decoration-lavender underline decoration-2 underline-offset-2"
+        /*
+          **Sublinhado e na cor da ação** — roxo no claro, amarelo da logo no
+          escuro (PO, 10 de dezembro de 2026). É o mesmo `acao` do botão
+          principal e do + da barra, e isso é de propósito: a cor que diz
+          "isto leva a algum lugar" é uma só no Hub.
+
+          Medido sobre o `paper` do painel do post: 4,95:1 no claro e 12,8:1
+          no escuro, acima do piso de 4,5 dos dois lados. O sublinhado fica
+          **além** da cor, nunca no lugar dela — cor sozinha não distingue
+          link para quem não a enxerga.
+        */
+        className="text-acao decoration-acao underline decoration-2 underline-offset-2"
       >
         {elemento}
       </a>

@@ -2,6 +2,7 @@
 
 import { Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
+import { Placeholder } from "@tiptap/extensions";
 
 /**
  * O Tiptap do Hub, podado ao que o desenho sabe desenhar.
@@ -120,6 +121,18 @@ export const extensoesDoPost = [
     },
   }),
   ImagemDoPost,
+  /*
+    **A caixa vazia explica o que fazer, e não dá um exemplo** (PO, 10 de
+    dezembro de 2026). Um exemplo de post no lugar do texto parece conteúdo
+    já escrito; a frase explicativa diz onde a pessoa está.
+
+    `@tiptap/extensions` é **declarado** no `package.json`, e não usado de
+    carona pela `starter-kit`: dependência transitiva some num bump sem
+    ninguém pedir, e aqui ela desenha tela.
+  */
+  Placeholder.configure({
+    placeholder: "Escreva o post. A barra acima dá título, subtítulo, lista, citação e link.",
+  }),
 ];
 
 /** O documento como o editor o entrega, antes de o servidor validar. */

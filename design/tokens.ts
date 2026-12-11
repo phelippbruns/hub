@@ -337,6 +337,26 @@ export const typography = {
     lineHeight: "18px",
     fontWeight: 600,
   },
+  /** Título de seção DENTRO do corpo de um post (h2). O h1 é o título do post, que é campo. A escala 24/18/14 foi fixada pelo PO em 10 de dezembro de 2026, olhando o editor no ar: o degrau de cima era bodyStrong, os mesmos 16 px do texto com peso 600, e não lia como título. */
+  postTitle: {
+    fontSize: "24px",
+    lineHeight: "32px",
+    fontWeight: 700,
+    letterSpacing: "-0.01em",
+  },
+  /** Subtítulo dentro do corpo de um post (h3), o segundo degrau. Entre o título e o texto: era caption com negrito e saía MENOR que o texto normal, que é o oposto de um degrau. */
+  postSubtitle: {
+    fontSize: "18px",
+    lineHeight: "26px",
+    fontWeight: 700,
+    letterSpacing: "-0.01em",
+  },
+  /** Texto corrido de um post. Menor que o body de 16 px do resto do Hub, porque o post é a única tela de leitura longa e os três degraus precisam caber. O PO pediu 12 e escolheu 14 depois da medida: 12 é o tamanho do metadado do Hub, e seria o menor corpo de blog de qualquer plataforma. Entrelinha 22, folgada de propósito para texto longo. */
+  postBody: {
+    fontSize: "14px",
+    lineHeight: "22px",
+    fontWeight: 400,
+  },
   /** Metadados, legenda da barra de navegação. */
   caption: {
     fontSize: "12px",
@@ -570,4 +590,5 @@ export const contrastPairs = [
   { foreground: "onDestaque", background: "destaqueRealce", expected: 12, usage: "qualquer-texto" },
   { foreground: "acao", background: "surfacePage", expected: 4.3, usage: "sinal-grafico" },
   { foreground: "onAcao", background: "acao", expected: 4.9, usage: "qualquer-texto" },
+  { foreground: "acao", background: "paper", expected: 4.9, usage: "qualquer-texto" },
 ] as const;

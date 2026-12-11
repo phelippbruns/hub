@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import { Button, Input, Janela, RoundIconButton } from "@/design/components";
@@ -125,7 +125,7 @@ export function FormularioDePost({
           // envolve a barra junto. A altura mínima é o token `postEditor`,
           // que **não existia** até esta rodada — a classe estava escrita e
           // não resolvia para nada, e a caixa ficava na altura do conteúdo.
-          "text-body text-ink min-h-postEditor rounded-sm p-3 focus:outline-none",
+          "text-postBody text-ink min-h-postEditor rounded-sm p-3 focus:outline-none",
         "aria-label": "Corpo do post",
       },
     },
@@ -303,7 +303,12 @@ export function FormularioDePost({
         onChange={(evento) => setTitulo(evento.target.value)}
         maxLength={LIMITE_DO_TITULO}
         contador
-        placeholder="Uma noite no galpão"
+        /*
+          **Explica, não exemplifica** (PO, 10 de dezembro de 2026). Era
+          "Uma noite no galpão", um título de post pronto: num campo vazio
+          isso lê como conteúdo já escrito, e não como instrução.
+        */
+        placeholder="Dê um nome ao post — é ele que aparece na lista do seu blog"
         autoFocus
       />
 
@@ -443,7 +448,7 @@ function BarraDeFormato({ editor }: { editor: Editor }) {
     }),
   });
 
-  const botao = (rotulo: string, ativo: boolean, aoClicar: () => void, conteudo: string) => (
+  const botao = (rotulo: string, ativo: boolean, aoClicar: () => void, conteudo: ReactNode) => (
     <button
       type="button"
       aria-label={rotulo}
@@ -462,7 +467,18 @@ function BarraDeFormato({ editor }: { editor: Editor }) {
       className="border-line flex flex-wrap items-center gap-1 border-b px-2 py-1"
     >
       {botao("Negrito", ativo.bold, () => editor.chain().focus().toggleBold().run(), "B")}
-      {botao("Itálico", ativo.italic, () => editor.chain().focus().toggleItalic().run(), "I")}
+      {/*
+        O glifo do itálico é um "I" **em itálico** (PO, 10 de dezembro de
+        2026): o botão mostra o que faz, como o "B" do negrito já mostrava.
+        `italic` e não outra fonte — é a mesma inclinação que o texto vai
+        receber.
+      */}
+      {botao(
+        "Itálico",
+        ativo.italic,
+        () => editor.chain().focus().toggleItalic().run(),
+        <span className="italic">I</span>,
+      )}
       {/*
         **Dois degraus, e o nível é o que os separa** (PO, 10 de dezembro de
         2026). Título é `h2` e Subtítulo é `h3`; o `h1` é o título do post,

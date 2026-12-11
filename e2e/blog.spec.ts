@@ -676,19 +676,26 @@ test.describe("RN39: escrever um post", () => {
       doParagrafo,
     );
 
-    /*
-      **E os dois degraus se distinguem entre si.** Dois níveis que saem
-      idênticos não são dois níveis: o texto volta achatado, sem erro e sem
-      teste vermelho. O Subtítulo é menor, e é pelo tamanho que se separa do
-      Título — o peso dos dois é alto de propósito.
-    */
     const tamanho = (alvo: ReturnType<typeof corpoDoPost>) =>
       alvo.evaluate((no) => Number.parseFloat(getComputedStyle(no).fontSize));
 
-    expect(
-      await tamanho(umSubtitulo),
-      "o Título e o Subtítulo saem do mesmo tamanho dentro do editor",
-    ).toBeLessThan(await tamanho(umTitulo));
+    /*
+      **A escala é 24 / 18 / 14, e a ordem é o que se mede** (PO, 10 de
+      dezembro de 2026). O defeito que trouxe esta asserção: o Subtítulo
+      saía MENOR que o texto normal — o segundo degrau descia em vez de
+      subir —, e o Título era `bodyStrong`, os mesmos 16 px do texto com
+      peso 600.
+
+      Medir cada tamanho contra um número escrito aqui seria uma segunda
+      fonte da mesma verdade, e foi assim que seis jornadas caíram quando o
+      tema escuro subiu um degrau. A ordem é o invariante.
+    */
+    const doTitulo = await tamanho(umTitulo);
+    const doSubtitulo = await tamanho(umSubtitulo);
+    const doTexto = await tamanho(corpoDoPost(page).locator("p").first());
+
+    expect(doTitulo, "o Título não é maior que o Subtítulo").toBeGreaterThan(doSubtitulo);
+    expect(doSubtitulo, "o Subtítulo não é maior que o texto normal").toBeGreaterThan(doTexto);
 
     await page.keyboard.press("Enter");
     await aplicar(page, "Lista com marcadores");
@@ -720,6 +727,50 @@ test.describe("RN39: escrever um post", () => {
    * caixa vazia — aí nenhum deles está ativo, e qualquer fundo é mentira.
    * `toBeVisible` passa com o defeito em pé; a cor, não.
    */
+  /**
+   * **O link é sublinhado e na cor da ação** (PO, 10 de dezembro de 2026) —
+   * roxo no claro, amarelo da logo no escuro, o mesmo `acao` do botão
+   * principal.
+   *
+   * A medida é a cor computada contra a do parágrafo ao lado. Afirmar o
+   * valor "rgb(108, 92, 224)" seria uma segunda fonte da mesma verdade, e
+   * foi assim que seis jornadas caíram quando o tema escuro mudou — o
+   * invariante é **ser diferente do texto comum**, nos dois temas.
+   *
+   * E o sublinhado fica **além** da cor: cor sozinha não distingue link
+   * para quem não a enxerga.
+   */
+  test("o link sai sublinhado e na cor da ação, e não na cor do texto", async ({ page }) => {
+    const handle = await entrarNoApp(page, "linkcor");
+    await page.goto("/perfil");
+    await perfilCarregado(page, handle);
+
+    await page.getByRole("button", { name: "Novo post" }).click();
+    await titulo(page).fill("Com um link");
+    await escrever(page, "o endereço está aqui");
+
+    // Seleciona o texto todo e aplica o link.
+    await page.keyboard.press("ControlOrMeta+a");
+    page.once("dialog", (dialogo) => dialogo.accept("https://exemplo.test/a"));
+    await page.getByRole("button", { name: "Inserir link" }).click();
+
+    // Positivo antes de medir: sem a âncora, não há cor a comparar.
+    const ancora = corpoDoPost(page).locator("a");
+    await expect(ancora).toHaveText("o endereço está aqui");
+
+    const estilo = async (alvo: ReturnType<typeof corpoDoPost>) =>
+      alvo.evaluate((no) => {
+        const c = getComputedStyle(no);
+        return { cor: c.color, linha: c.textDecorationLine };
+      });
+
+    const doLink = await estilo(ancora);
+    const doTexto = await estilo(corpoDoPost(page).locator("p").first());
+
+    expect(doLink.cor, "o link saiu da cor do texto comum").not.toBe(doTexto.cor);
+    expect(doLink.linha, "o link saiu sem sublinhado").toContain("underline");
+  });
+
   test("sem formatação aplicada, nenhum botão da barra parece aceso", async ({ page }) => {
     const handle = await entrarNoApp(page, "barra");
     await page.goto("/perfil");
