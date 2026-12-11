@@ -74,7 +74,7 @@ test.describe("responder", () => {
     // contribuição e mora no cartão de cada uma, nunca aqui. O separador
     // virou "·" no protótipo v6.
     await expect(
-      page.getByRole("complementary", { name: /Tópico/ }).getByText(/1 pessoa · 1 contribuição/),
+      page.getByRole("dialog", { name: /Tópico/ }).getByText(/1 pessoa · 1 contribuição/),
     ).toBeVisible();
   });
 

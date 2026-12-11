@@ -26,12 +26,11 @@ import { MembrosDaComunidade } from "@/features/comunidades/membros";
 import { ResumoDaComunidade } from "@/features/comunidades/resumo";
 import type { ParaEntrar } from "@/features/comunidades/janela-de-entrada";
 import { LinkDoTopico } from "@/features/comunidades/link-do-topico";
-import { PainelDoTopico } from "@/features/topicos/painel";
+import { ModalDoTopico } from "@/features/topicos/painel";
 import { ateQuantasContribuicoes, ordemDasContribuicoes } from "@/features/respostas/shared";
 import { OlhoDoTopico } from "@/features/topicos/olho";
-import { cookies } from "next/headers";
-import { COOKIE_DA_LARGURA, larguraDoPainel } from "@/features/topicos/shared";
-import { CorpoDoTopico } from "@/features/topicos/corpo";
+
+import { CompositorDoTopico, CorpoDoTopico } from "@/features/topicos/corpo";
 import { getViewer } from "@/lib/auth/session";
 import { gifEstaLigado } from "@/lib/midia/giphy";
 import {
@@ -488,19 +487,44 @@ async function PainelAoLado({
    */
   void marcarItemDoFeedComoLido(viewer, "topico", dados.id);
 
+  // Montado uma vez: o corpo e o compositor pedem o mesmo, e duas cópias
+  // divergiriam na primeira vez que a comunidade ganhasse um campo.
+  const paraEntrar = {
+    id: dados.community.id,
+    slug: dados.community.slug,
+    name: dados.community.name,
+    intro: dados.community.intro,
+    regras: dados.regrasDaComunidade,
+  };
+
   return (
-    <PainelDoTopico
+    <ModalDoTopico
       nome={dados.name}
       topicId={dados.id}
       enderecoCanonico={enderecoCanonico}
       comunidadeSlug={comunidade}
       nomeDaComunidade={dados.community.name}
-      larguraInicial={larguraDoPainel((await cookies()).get(COOKIE_DA_LARGURA)?.value)}
-      souAutor={dados.souAutor}
       podeApagar={dados.podeApagar}
       respostasDeOutros={dados.respostasDeOutros}
       limite={LIMITE_RESPOSTAS_PARA_APAGAR}
       paraCompartilhar={await meusSeguidoresParaCompartilhar(viewer)}
+      /*
+        A caixa de contribuir vai no rodapé do modal, fora do que rola —
+        decisão do PO em 11 de dezembro de 2026: "primeiro ela lê as
+        contribuições; o espaço para contribuir fica sempre acessível no
+        final". Quem decide se ela existe é o próprio componente, pela RN16,
+        e não esta página: as duas páginas que montam este modal copiariam a
+        condição, e uma delas a esqueceria.
+      */
+      rodape={
+        <CompositorDoTopico
+          topicId={dados.id}
+          endereco={endereco}
+          podeVerRespostas={dados.podeVerRespostas}
+          souMembro={dados.souMembro}
+          paraEntrar={paraEntrar}
+        />
+      }
     >
       <CorpoDoTopico
         topicId={dados.id}
@@ -540,15 +564,9 @@ async function PainelAoLado({
           conferência que o servidor fará ao gravar.
         */
         souMembro={dados.souMembro}
-        paraEntrar={{
-          id: dados.community.id,
-          slug: dados.community.slug,
-          name: dados.community.name,
-          intro: dados.community.intro,
-          regras: dados.regrasDaComunidade,
-        }}
+        paraEntrar={paraEntrar}
       />
-    </PainelDoTopico>
+    </ModalDoTopico>
   );
 }
 
@@ -831,7 +849,7 @@ async function AbaDeEventos({
 /**
  * **O encontro aberto no painel, ao lado da lista.**
  *
- * É o `PainelDoTopico` — o mesmo componente, não um irmão — com o cartão do
+ * É o `ModalDoTopico` — o mesmo componente, não um irmão — com o cartão do
  * encontro no lugar do cartão de abertura. Correção do PO em 29 de novembro
  * de 2026: "deve abrir e se comportar exatamente igual aos tópicos". Antes o
  * encontro ocupava o centro, com um título "Evento" e uma seção
@@ -920,8 +938,18 @@ async function PainelDoEncontro({
    */
   void marcarItemDoFeedComoLido(viewer, "evento", aberto.id);
 
+  // Um só, pelo mesmo motivo do tópico: o corpo e o compositor pedem o
+  // mesmo, e duas cópias divergiriam na primeira mudança.
+  const paraEntrar = {
+    id: dados.id,
+    slug: dados.slug,
+    name: dados.name,
+    intro: dados.intro,
+    regras: dados.regras,
+  };
+
   return (
-    <PainelDoTopico
+    <ModalDoTopico
       nome={aberto.titulo}
       rotulo="Encontro"
       parametro="evento"
@@ -937,12 +965,27 @@ async function PainelDoEncontro({
       enderecoCanonico={enderecoDoEvento(comunidade, aberto.id)}
       comunidadeSlug={comunidade}
       nomeDaComunidade={dados.name}
-      larguraInicial={larguraDoPainel((await cookies()).get(COOKIE_DA_LARGURA)?.value)}
-      souAutor={false}
       podeApagar={false}
       respostasDeOutros={0}
       limite={LIMITE_RESPOSTAS_PARA_APAGAR}
       paraCompartilhar={await meusSeguidoresParaCompartilhar(viewer)}
+      /*
+        A caixa de contribuir, no rodapé — igual ao tópico, porque comentar
+        num encontro é contribuir. Sem conversa (a moderação a removeu,
+        RN33) não há nada em que contribuir, e `podeVerRespostas` falso é o
+        que faz o compositor não existir.
+      */
+      rodape={
+        conversa ? (
+          <CompositorDoTopico
+            topicId={conversa.id}
+            endereco={endereco}
+            podeVerRespostas={conversa.podeVerRespostas}
+            souMembro={dados.souMembro}
+            paraEntrar={paraEntrar}
+          />
+        ) : null
+      }
     >
       {conversa ? (
         <CorpoDoTopico
@@ -962,13 +1005,7 @@ async function PainelDoEncontro({
             participar da comunidade igual.
           */
           souMembro={dados.souMembro}
-          paraEntrar={{
-            id: dados.id,
-            slug: dados.slug,
-            name: dados.name,
-            intro: dados.intro,
-            regras: dados.regras,
-          }}
+          paraEntrar={paraEntrar}
           /*
             O cartão do encontro **é** a abertura: data, lugar, vagas, quem
             vai e confirmar presença, no lugar do nome e da pergunta de um
@@ -979,7 +1016,7 @@ async function PainelDoEncontro({
       ) : (
         cartao
       )}
-    </PainelDoTopico>
+    </ModalDoTopico>
   );
 }
 

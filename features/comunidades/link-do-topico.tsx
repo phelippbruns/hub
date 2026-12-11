@@ -39,6 +39,19 @@ export function LinkDoTopico({
   children: ReactNode;
 }) {
   const params = useSearchParams();
+  /*
+   * **Isto virou código morto em 11 de dezembro de 2026, e fica.**
+   *
+   * `replace` existia para pular de tópico em tópico sem encher o histórico:
+   * com o painel lateral a lista continuava clicável ao lado da conversa, e
+   * cada pulo seria um passo a desfazer no voltar. Com o modal há um véu por
+   * cima da lista, e para abrir outro tópico é preciso fechar este — então o
+   * caso nunca acontece.
+   *
+   * Continua escrito porque a condição é verdadeira e barata, e porque
+   * apagá-la esconderia o que ela conta: se um dia o véu sair, o pulo volta
+   * a existir e isto volta a importar. Está no `vacilos.md`.
+   */
   const painelAberto = params.get("t") !== null;
 
   const novos = new URLSearchParams(params.toString());
@@ -55,6 +68,7 @@ export function LinkDoTopico({
     return (
       <Link
         href={enderecoDeConversa(slugDaComunidade, { slug, eventoId })}
+        data-evento={eventoId}
         scroll={false}
         className="block"
       >
@@ -66,6 +80,7 @@ export function LinkDoTopico({
   return (
     <Link
       href={`/c/${slugDaComunidade}?${novos}`}
+      data-topico={slug}
       replace={painelAberto}
       scroll={false}
       className="block"

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 import { cn } from "../cn";
+import { useEscDaPilha } from "../pilha-de-esc";
 
 /**
  * Menu que abre **sobre** a tela, ancorado em quem o abriu.
@@ -42,12 +43,17 @@ export function MenuSuspenso({
   const tituloId = useId();
   const caixa = useRef<HTMLDivElement>(null);
 
+  /*
+   * `Esc` fecha o menu — e **só** o menu, pela pilha compartilhada de
+   * `design/pilha-de-esc.ts`. O menu mora dentro de outras coisas que
+   * também fecham com `Esc`: aberto no cabeçalho do modal do tópico, a
+   * tecla chegava aos dois ouvintes e fechava o menu **e o tópico**. O
+   * motivo inteiro está lá.
+   */
+  useEscDaPilha(aberto, onFechar);
+
   useEffect(() => {
     if (!aberto) return;
-
-    const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape") onFechar();
-    };
 
     /*
      * `mousedown` e não `click`: com `click`, o botão que abriu receberia o
@@ -59,12 +65,8 @@ export function MenuSuspenso({
       if (caixa.current && !caixa.current.contains(alvo)) onFechar();
     };
 
-    document.addEventListener("keydown", aoTeclar);
     document.addEventListener("mousedown", aoClicarFora);
-    return () => {
-      document.removeEventListener("keydown", aoTeclar);
-      document.removeEventListener("mousedown", aoClicarFora);
-    };
+    return () => document.removeEventListener("mousedown", aoClicarFora);
   }, [aberto, onFechar, ancora]);
 
   if (!aberto) return null;

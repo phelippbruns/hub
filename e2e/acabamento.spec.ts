@@ -207,6 +207,24 @@ test.describe("ordem das respostas", () => {
        * ninguém estrelado, as duas empatam em zero — e o empate cai na
        * mais recente, que é por que a leitura continua a mesma de antes.
        */
+      /*
+       * **Esperar as duas aparecerem antes de ler a ordem.**
+       *
+       * `allInnerTexts()` não espera nada: ele fotografa o que existe no
+       * instante da chamada, e devolve lista vazia sem reclamar. A lista
+       * chega num `<Suspense>`, e desde 11 de dezembro de 2026 o tópico
+       * abre numa `Janela`, que é portal e só existe depois da hidratação —
+       * então a foto saía antes do conteúdo e a asserção morria em
+       * `undefined`, acusando a **ordem** por um problema de espera.
+       *
+       * Antes passava por temporização, que é a mesma família do
+       * `toHaveCount(0)` satisfeito pelo nada.
+       */
+      await expect(page.locator("article").filter({ hasText: "resposta mais nova" })).toBeVisible();
+      await expect(
+        page.locator("article").filter({ hasText: "resposta antiga de tudo" }),
+      ).toBeVisible();
+
       const comoChega = await textos();
       expect(comoChega[0]).toContain("resposta mais nova");
 

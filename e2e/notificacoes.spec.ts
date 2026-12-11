@@ -84,7 +84,7 @@ test.describe("marcar com @", () => {
       // No painel: o cartão do tópico na lista atrás mostra o mesmo texto.
       await expect(
         page
-          .getByRole("complementary", { name: /Tópico/ })
+          .getByRole("dialog", { name: /Tópico/ })
           .locator("article")
           .filter({ hasText: "você viu isso?" }),
       ).toBeVisible();
@@ -111,7 +111,7 @@ test.describe("marcar com @", () => {
        */
       await esperarTopicoNoPainel(outra.page, "assunto-com-marcacao");
       await expect(
-        outra.page.getByRole("complementary", { name: /Tópico/ }).getByText("você viu isso?"),
+        outra.page.getByRole("dialog", { name: /Tópico/ }).getByText("você viu isso?"),
       ).toBeVisible();
     } finally {
       await outra.contexto.close();

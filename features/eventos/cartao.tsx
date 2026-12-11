@@ -86,6 +86,13 @@ export function CartaoDoEvento({
         <Link
           href={enderecoDoEvento(slug, evento.id)}
           aria-label={`Abrir o encontro ${evento.titulo}`}
+          /*
+            A marca que o modal usa para devolver o foco a esta linha ao
+            fechar. Vai na âncora porque é ela que recebe o foco quando se
+            navega pelo teclado — devolver para o cartão deixaria quem usa
+            leitor de tela um passo antes de onde estava.
+          */
+          data-evento={evento.id}
           className="absolute inset-0 rounded-md"
         />
       )}

@@ -148,15 +148,6 @@ export async function CorpoDoTopico({
     <>
       {topo}
 
-      <CampoDeResposta
-        topicId={topicId}
-        endereco={endereco}
-        gifLigado={Boolean(serverEnv().GIPHY_API_KEY)}
-        eu={await quemEstaEscrevendo(await getViewer())}
-        souMembro={souMembro}
-        paraEntrar={paraEntrar}
-      />
-
       {/*
         Item 10.3: **os filtros somem com a lista vazia.** Ordenar nada é
         um controle que só confunde — e num tópico recém-aberto ele é a
@@ -188,6 +179,49 @@ export async function CorpoDoTopico({
         />
       </Suspense>
     </>
+  );
+}
+
+/**
+ * **A caixa de contribuir, que mora no rodapé do modal.**
+ *
+ * Decisão do PO em 11 de dezembro de 2026: "primeiro ela lê as
+ * contribuições; o espaço para contribuir fica sempre acessível no final".
+ * Ela ficava entre a pergunta e a lista — e com a contribuição mais nova no
+ * fim da fila, escrever pelo campo de cima era responder longe do que
+ * alguém acabou de dizer.
+ *
+ * **Por que um componente exportado, e não um `CampoDeResposta` montado
+ * pela página.** A condição de existir é a RN16: sem conta não há
+ * compositor, pela mesma razão que não há lista. Duas páginas montam este
+ * modal (o tópico e o encontro), e copiar a condição nas duas é esperar que
+ * uma delas a esqueça. A regra continua num lugar só, aqui.
+ */
+export async function CompositorDoTopico({
+  topicId,
+  endereco,
+  podeVerRespostas,
+  souMembro,
+  paraEntrar,
+}: {
+  topicId: string;
+  endereco: string;
+  podeVerRespostas: boolean;
+  souMembro: boolean;
+  paraEntrar: ParaEntrar;
+}) {
+  // RN16: quem não tem conta não contribui, e não vê o convite a tentar.
+  if (!podeVerRespostas) return null;
+
+  return (
+    <CampoDeResposta
+      topicId={topicId}
+      endereco={endereco}
+      gifLigado={Boolean(serverEnv().GIPHY_API_KEY)}
+      eu={await quemEstaEscrevendo(await getViewer())}
+      souMembro={souMembro}
+      paraEntrar={paraEntrar}
+    />
   );
 }
 

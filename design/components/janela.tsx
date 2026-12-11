@@ -3,24 +3,8 @@
 import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../cn";
+import { useEscDaPilha } from "../pilha-de-esc";
 import { CloseIcon } from "../icons";
-
-/**
- * A pilha das janelas abertas, para o `Esc` fechar **uma** por vez.
- *
- * Mora no módulo, e não num contexto, porque janela não é
- * necessariamente filha de janela: a confirmação de apagar e o diálogo que
- * ela interrompe podem ser irmãos na árvore e sobrepostos na tela. Quem
- * decide quem responde à tecla é a ordem de montagem, e é isso que uma
- * pilha guarda.
- *
- * Sem ela, **um `Esc` fechava duas**: com a confirmação por cima de "Novo
- * post", a tecla chegava aos dois ouvintes e o post escrito se perdia
- * calado. O painel lateral tinha essa trava escrita à mão (`if (aberto !==
- * "nenhum") return`); a `Janela` não tinha, e herdou o defeito em todas as
- * telas que a usam.
- */
-const pilhaDeJanelas: symbol[] = [];
 
 /**
  * Janela: um diálogo centrado, sobre um véu que escurece a tela.
@@ -53,6 +37,7 @@ export function Janela({
   titulo,
   aberta,
   onFechar,
+  rotuloDeFechar = "Fechar",
   aparencia = "cartao",
   acoes,
   rodape,
@@ -63,6 +48,14 @@ export function Janela({
   titulo: string;
   aberta: boolean;
   onFechar: () => void;
+  /**
+   * O nome do botão de fechar, para quem usa leitor de tela.
+   *
+   * O padrão "Fechar" basta num diálogo que interrompe — há um só, e ele é
+   * o assunto. Numa tela que abriga conteúdo há mais de uma coisa fechável
+   * na memória de quem navega por voz, e "Fechar tópico" diz qual.
+   */
+  rotuloDeFechar?: string;
   /**
    * `cartao` é o diálogo branco de sempre, com título à vista.
    *
@@ -134,7 +127,6 @@ export function Janela({
   );
   const caixa = useRef<HTMLDivElement>(null);
   const abriuDaqui = useRef<HTMLElement | null>(null);
-  const euNaPilha = useRef<symbol>(Symbol("janela"));
 
   /*
    * **Dois refs, e eles são a correção de um defeito que viveu calado.**
@@ -160,13 +152,10 @@ export function Janela({
     devolverRef.current = devolverFocoPara;
   });
 
-  // Abertura: entra na pilha, trava a rolagem, põe o foco — e, ao sair,
-  // desfaz as três coisas. Depende **só** de `aberta`.
+  // Abertura: trava a rolagem, põe o foco — e, ao sair, desfaz as duas
+  // coisas. Depende **só** de `aberta`.
   useEffect(() => {
     if (!aberta) return;
-
-    const eu = euNaPilha.current;
-    pilhaDeJanelas.push(eu);
 
     abriuDaqui.current = document.activeElement as HTMLElement | null;
 
@@ -178,26 +167,24 @@ export function Janela({
     (focaveisDentro(caixa.current).at(0) ?? caixa.current)?.focus();
 
     return () => {
-      const lugar = pilhaDeJanelas.indexOf(eu);
-      if (lugar !== -1) pilhaDeJanelas.splice(lugar, 1);
       document.body.style.overflow = rolagem;
       (devolverRef.current?.() ?? abriuDaqui.current)?.focus();
     };
   }, [aberta]);
 
-  // Teclado: `Esc` fecha, e o Tab não escapa. Separado do de cima porque
-  // ele precisa do `onFechar` de agora, e o de cima não pode re-rodar.
+  /*
+   * `Esc` fecha — **uma** coisa por vez, pela pilha compartilhada de
+   * `design/pilha-de-esc.ts`. Ela não é da `Janela`: um `MenuSuspenso`
+   * aberto dentro de um modal está por cima dele, e sem pilha única um
+   * `Esc` fechava o menu **e** o modal. O motivo inteiro está lá.
+   */
+  useEscDaPilha(aberta, () => fecharRef.current());
+
+  // Tab não escapa da janela enquanto ela está aberta.
   useEffect(() => {
     if (!aberta) return;
 
     const aoTeclar = (evento: KeyboardEvent) => {
-      if (evento.key === "Escape") {
-        // Só a janela de cima responde: senão a tecla fecharia a
-        // confirmação e o diálogo que ela interrompeu na mesma batida.
-        if (pilhaDeJanelas.at(-1) !== euNaPilha.current) return;
-        fecharRef.current();
-        return;
-      }
       if (evento.key !== "Tab") return;
 
       const lista = focaveisDentro(caixa.current);
@@ -244,7 +231,25 @@ export function Janela({
   if (!aberta || !montado) return null;
 
   const semMoldura = aparencia === "midia";
-  const tituloEscondido = aparencia !== "cartao";
+  /*
+   * **Quem já tem cabeçalho não ganha outro.**
+   *
+   * Nas duas primeiras variantes o nome do diálogo é um `<h2>` — visível no
+   * `cartao`, `sr-only` na `midia`, onde o conteúdo é uma imagem e não tem
+   * cabeçalho nenhum. Na `conteudo` o conteúdo **tem**: o tópico desenha o
+   * nome dele num `<h1>`, e o post também.
+   *
+   * Um `<h2>` invisível ali não é inofensivo. Ele entra na lista de
+   * cabeçalhos da página, e quem navega por cabeçalho ouve "Tópico primeira
+   * festa" e logo depois "primeira festa" — o mesmo nome duas vezes, um
+   * deles num nível que não aparece na tela. Então aqui a janela se nomeia
+   * por `aria-label` e não desenha cabeçalho algum.
+   *
+   * Quem mostrou isto foi uma jornada, não uma revisão: `getByRole("heading")`
+   * dentro do diálogo passou a achar dois elementos.
+   */
+  const tituloComoRotulo = aparencia === "conteudo";
+  const tituloEscondido = aparencia === "midia";
 
   const conteudo = (
     <div
@@ -296,7 +301,8 @@ export function Janela({
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={tituloId}
+        aria-labelledby={tituloComoRotulo ? undefined : tituloId}
+        aria-label={tituloComoRotulo ? titulo : undefined}
         className={cn(
           "flex max-h-full min-h-0 flex-col",
           semMoldura
@@ -312,13 +318,18 @@ export function Janela({
             semMoldura && "fixed top-3 right-3 z-10",
           )}
         >
-          <h2 id={tituloId} className={cn("text-subtitle text-ink", tituloEscondido && "sr-only")}>
-            {titulo}
-          </h2>
+          {tituloComoRotulo ? null : (
+            <h2
+              id={tituloId}
+              className={cn("text-subtitle text-ink", tituloEscondido && "sr-only")}
+            >
+              {titulo}
+            </h2>
+          )}
           {acoes ? <div className="flex min-w-0 flex-1 items-center gap-2">{acoes}</div> : null}
           <button
             type="button"
-            aria-label="Fechar"
+            aria-label={rotuloDeFechar}
             onClick={onFechar}
             className={cn(
               "size-btnRound rounded-pill grid shrink-0 cursor-pointer place-items-center",

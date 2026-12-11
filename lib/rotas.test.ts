@@ -58,6 +58,23 @@ function arquivos(pasta: string): string[] {
 const MONTAGEM_A_MAO = /`\/c\/\$\{[^}]+\}\/\$\{[^}]+\}/;
 
 /**
+ * **E o endereço do encontro, que escapava.**
+ *
+ * A varredura de cima só vê o tópico no **caminho**, com duas
+ * interpolações. O endereço do encontro mora na **busca**
+ * (`?aba=eventos&evento=<id>`), e por um ano inteiro
+ * `features/comunidades/resumo.tsx` o montou à mão sem nada reclamar —
+ * achado em 11 de dezembro de 2026, ao trocar o painel pelo modal.
+ *
+ * O que um link assim custa é exatamente o que o `lib/rotas.ts` avisa que
+ * custa: ele **não quebra**. Abre a comunidade, mostra a aba, e o dia em
+ * que o parâmetro mudar de nome ele passa a abrir a aba sem o encontro —
+ * sem erro no servidor, sem jornada vermelha, só um link que deixou de
+ * levar a algum lugar.
+ */
+const EVENTO_A_MAO = /[?&]evento=\$\{/;
+
+/**
  * Quem pode montar à mão, e por quê.
  *
  * - `lib/rotas.ts` é o lugar onde isto mora.
@@ -83,6 +100,18 @@ describe("o endereço de tópico vem de lib/rotas.ts", () => {
     expect(
       culpadas.map((c) => `${arquivo}:${c.numero} ${c.linha.trim()}`),
       "use enderecoDoTopico() para navegar, ou enderecoParaCompartilharTopico() para o link canônico",
+    ).toEqual([]);
+  });
+
+  it.each(todos.filter((a) => !PERMITIDOS.has(a)))("%s não monta ?evento=", (arquivo) => {
+    const linhas = readFileSync(arquivo, "utf8").split("\n");
+    const culpadas = linhas
+      .map((linha, i) => ({ linha, numero: i + 1 }))
+      .filter(({ linha }) => EVENTO_A_MAO.test(linha));
+
+    expect(
+      culpadas.map((c) => `${arquivo}:${c.numero} ${c.linha.trim()}`),
+      "use enderecoDoEvento(), ou enderecoDeConversa() quando pode ser tópico ou encontro",
     ).toEqual([]);
   });
 });

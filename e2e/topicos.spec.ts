@@ -8,6 +8,7 @@ import {
   preencherNovaComunidade,
   criarTopico,
   esperarTopicoNoPainel,
+  quemRecebeOClique,
 } from "./apoio-tela";
 
 /**
@@ -90,7 +91,7 @@ test.describe("criar tópico", () => {
      * escopo, `getByText` acha dois e o teste reprova por ambiguidade,
      * não por defeito.
      */
-    const painel = page.getByRole("complementary", { name: /Tópico primeira festa/ });
+    const painel = page.getByRole("dialog", { name: /Tópico primeira festa/ });
     await expect(painel.getByRole("heading", { name: /primeira festa/ })).toBeVisible();
     await expect(painel.getByText("Uma pergunta de abertura para o teste.")).toBeVisible();
     // RN15: pessoas e contribuições sempre à vista. O substantivo mudou na
@@ -230,14 +231,33 @@ test.describe("o painel do tópico", () => {
     await page.getByRole("main").getByRole("link", { name: "Primeira festa" }).click();
     await expect.poll(() => new URL(page.url()).search).toContain("t=primeira-festa");
 
-    const painel = page.getByRole("complementary", { name: /Tópico Primeira festa/ });
-    await expect(painel).toBeVisible();
+    const modal = page.getByRole("dialog", { name: /Tópico Primeira festa/ });
+    await expect(modal).toBeVisible();
 
-    // A lista continua na tela, e clicável: é o ponto inteiro desta tela.
+    /*
+     * **A lista continua na tela — e deixou de ser clicável.**
+     *
+     * Até 11 de dezembro de 2026 este teste dizia "e clicável: é o ponto
+     * inteiro desta tela", e era verdade: o painel ficava ao lado, e dava
+     * para pular de um tópico para o seguinte sem fechar nada. O PO trocou
+     * o painel pelo modal, e véu que escurece é véu que intercepta o
+     * clique. A lista continua visível atrás, que é o que sustenta "ela não
+     * sai de onde estava"; para abrir outro tópico, fecha-se este.
+     *
+     * Está escrito aqui porque a perda é de produto, não de código: quem
+     * ler este arquivo depois tem de saber que foi decidido, e não que
+     * quebrou. O `vacilos.md` conta o resto.
+     */
     await expect(page.getByRole("heading", { name: "Tópicos" })).toBeVisible();
 
-    // E o resumo da direita some, para o conteúdo não ficar em três faixas.
-    await expect(page.getByRole("complementary", { name: "Resumo da comunidade" })).toBeHidden();
+    /*
+     * E o resumo da direita **fica**. Ele saía porque o painel dividia a
+     * largura com a página, e três faixas estreitas não cabiam; um modal
+     * não divide nada. Esconder a coluna agora faria a página atrás do véu
+     * reflowar ao abrir e ao fechar, que é o contrário de devolver a pessoa
+     * ao lugar de onde ela saiu.
+     */
+    await expect(page.getByRole("complementary", { name: "Resumo da comunidade" })).toBeVisible();
   });
 
   test("o endereço canônico redireciona para o painel — e o que não existe dá 404", async ({
@@ -261,7 +281,7 @@ test.describe("o painel do tópico", () => {
     const canonico = `${comunidade}/primeira-festa`;
     await page.goto(canonico);
     await esperarTopicoNoPainel(page, "primeira-festa");
-    await expect(page.getByRole("complementary", { name: /Tópico/ })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: /Tópico/ })).toBeVisible();
 
     // A ordem viaja junto: link compartilhado com `?ordem=` abre assim.
     await page.goto(`${canonico}?ordem=antigas`);
@@ -319,7 +339,7 @@ test.describe("o painel do tópico", () => {
     await expect.poll(() => new URL(page.url()).pathname).toBe(comunidade);
   });
 
-  test("pular de um tópico para outro não enche o histórico: fechar fecha", async ({ page }) => {
+  test("o modal não deixa pular de um tópico para o outro: passa por fechar", async ({ page }) => {
     await entrarNoApp(page, "pular");
     const comunidade = await minhaComunidade(page, "Com Pular");
     await criarTopico(page, comunidade, "Primeira festa");
@@ -345,13 +365,38 @@ test.describe("o painel do tópico", () => {
 
     await page.goto(comunidade);
     await page.getByRole("main").getByRole("link", { name: "Primeira festa" }).click();
-    await expect.poll(() => new URL(page.url()).search).toContain("t=primeira-festa");
 
-    // Com o painel aberto, o salto substitui a entrada em vez de empilhar.
-    await page.getByRole("main").getByRole("link", { name: "Segunda festa" }).click();
-    await expect.poll(() => new URL(page.url()).search).toContain("t=segunda-festa");
+    /*
+     * **Esperar o modal, e não só o endereço.**
+     *
+     * Era `expect.poll` no endereço e nada mais, e assim este teste
+     * **passava por corrida**: o `?t=` entra na barra de endereço antes de
+     * o servidor responder, e o clique seguinte chegava na janela em que o
+     * véu ainda não existia. Ele afirmava "o salto substitui a entrada do
+     * histórico" medindo um salto que, hoje, nenhuma pessoa consegue dar.
+     */
+    const modal = page.getByRole("dialog", { name: /Tópico Primeira festa/ });
+    await expect(modal).toBeVisible();
 
-    // Então fechar cai na comunidade, e não no tópico anterior.
+    // Com o modal aberto, o segundo tópico não recebe o clique.
+    const segundo = page.getByRole("main").getByRole("link", { name: "Segunda festa" });
+    expect(await quemRecebeOClique(page, segundo)).toBe("modal");
+
+    // E a barra lateral também fica atrás do véu — ela é `z-20`, o véu é
+    // `z-50`, e o portal no `body` é o que o solta do `isolate` do `<main>`.
+    expect(await quemRecebeOClique(page, page.getByRole("link", { name: "Explorar" }))).toBe(
+      "modal",
+    );
+
+    // Fechar cai na comunidade, e aí o segundo tópico abre.
+    await page.getByRole("button", { name: "Fechar tópico" }).click();
+    await expect.poll(() => new URL(page.url()).pathname).toBe(comunidade);
+    await expect.poll(() => new URL(page.url()).search).not.toContain("t=");
+
+    await segundo.click();
+    await expect(page.getByRole("dialog", { name: /Tópico Segunda festa/ })).toBeVisible();
+
+    // E fechar daqui volta para a comunidade, não para o tópico anterior.
     await page.getByRole("button", { name: "Fechar tópico" }).click();
     await expect.poll(() => new URL(page.url()).pathname).toBe(comunidade);
   });
@@ -366,7 +411,7 @@ test.describe("o painel do tópico", () => {
     await page.getByRole("main").getByRole("link", { name: "Primeira festa" }).click();
     await expect.poll(() => new URL(page.url()).search).toContain("t=primeira-festa");
 
-    const painel = page.getByRole("complementary", { name: /Tópico Primeira festa/ });
+    const painel = page.getByRole("dialog", { name: /Tópico Primeira festa/ });
     await campoDeContribuicao(painel).fill("Enviada de dentro do painel.");
 
     /*
@@ -451,7 +496,7 @@ test.describe("apagar tópico", () => {
 
     // "Mais opções" existe no painel **e** no cabeçalho da comunidade
     // atrás dele: escopar é o que distingue os dois menus.
-    const painel = page.getByRole("complementary", { name: /Tópico/ });
+    const painel = page.getByRole("dialog", { name: /Tópico/ });
     await painel.getByRole("button", { name: "Mais opções" }).click();
     await painel.getByRole("button", { name: "Apagar tópico", exact: true }).click();
 
@@ -491,7 +536,7 @@ test.describe("apagar tópico", () => {
 
     await page.reload();
 
-    const painel = page.getByRole("complementary", { name: /Tópico/ });
+    const painel = page.getByRole("dialog", { name: /Tópico/ });
     await painel.getByRole("button", { name: "Mais opções" }).click();
 
     await expect(painel.getByRole("button", { name: /Indispon/ })).toBeDisabled();
@@ -530,16 +575,26 @@ test.describe("a tela do tópico, protótipo v6", () => {
     await expect(cartao.getByText(/0 pessoas · 0 contribuições/)).toBeVisible();
     await expect(cartao.getByRole("button", { name: /^Seguir o tópico/ })).toBeVisible();
 
-    // O chip da comunidade é a saída, e é um link de verdade.
-    const chip = page.getByRole("main").getByRole("link", { name: /Com Cartao/ });
-    await expect(chip).toHaveAttribute("href", comunidade);
+    /*
+     * O chip da comunidade é a saída (critério 5 do PO: "a partir do tópico
+     * aberto ela consegue ir para a comunidade"), e é um link de verdade.
+     *
+     * **O escopo é o diálogo, e não `main`.** Era `getByRole("main")`, e
+     * parou de achar: a `Janela` é portal no `<body>`, então nada do que está
+     * dentro do modal está dentro de `<main>`. Vale para qualquer jornada
+     * que procure conteúdo de tópico por ali.
+     */
+    const modal = page.getByRole("dialog", { name: /Tópico Qual paisagem marcou/ });
+    await expect(modal.getByRole("link", { name: /Com Cartao/ })).toHaveAttribute(
+      "href",
+      comunidade,
+    );
 
-    // E o mesmo cartão no painel lateral: um componente só, duas telas.
+    // E o mesmo cartão com o endereço colado: um componente só, dois caminhos.
     await page.goto(`${comunidade}?t=qual-paisagem-marcou`);
-    const painel = page.getByRole("complementary", { name: /Tópico Qual paisagem marcou/ });
-    const noPainel = painel.locator("article").filter({ hasText: "Qual paisagem marcou" }).first();
-    await expect(noPainel.getByRole("heading", { name: /Qual paisagem marcou/ })).toBeVisible();
-    await expect(noPainel.getByRole("button", { name: /^Seguir o tópico/ })).toBeVisible();
+    const noModal = modal.locator("article").filter({ hasText: "Qual paisagem marcou" }).first();
+    await expect(noModal.getByRole("heading", { name: /Qual paisagem marcou/ })).toBeVisible();
+    await expect(noModal.getByRole("button", { name: /^Seguir o tópico/ })).toBeVisible();
   });
 
   test("a caixa de envio recusa vazia e diz o que falta", async ({ page }) => {
@@ -590,87 +645,23 @@ test.describe("a tela do tópico, protótipo v6", () => {
     await expect(page.getByText("240 de 240")).toBeVisible();
   });
 
-  test("a borda do tópico arrasta até metade da janela, e o Hub lembra", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await entrarNoApp(page, "alca");
-    const comunidade = await minhaComunidade(page, "Com Alca");
-    await criarTopico(page, comunidade, "Topico largo");
-    await esperarTopicoNoPainel(page, "topico-largo");
-
-    const endereco = `${comunidade}?t=topico-largo`;
-    await page.goto(endereco);
-
-    const painel = page.getByRole("complementary", { name: /Tópico Topico largo/ });
-    const largura = async () => (await painel.boundingBox())!.width;
-
-    expect(await largura()).toBe(520);
-
-    /*
-     * Arrastar 600 px para a esquerda numa janela de 1280 pede 1120 px de
-     * painel. O teto é metade da janela, 640 — e é ele que tem de ganhar.
-     */
-    const alca = page.getByRole("separator", { name: "Largura do tópico" });
-    // `boundingBox()` não espera: medir antes de o elemento existir dá null.
-    await expect(alca).toBeVisible();
-    const caixa = (await alca.boundingBox())!;
-    await page.mouse.move(caixa.x + caixa.width / 2, caixa.y + 200);
-    await page.mouse.down();
-    await page.mouse.move(caixa.x - 600, caixa.y + 200, { steps: 12 });
-    await page.mouse.up();
-
-    await expect.poll(largura).toBe(640);
-
-    // Não foi só na tela: recarregar e reabrir mantêm.
-    await page.reload();
-    await expect.poll(largura).toBe(640);
-    await page.goto(endereco);
-    await expect.poll(largura).toBe(640);
-
-    // E a alça funciona no teclado, senão ela não existe para metade das pessoas.
-    await alca.focus();
-    await page.keyboard.press("ArrowRight");
-    await expect.poll(largura).toBe(600);
-    await page.keyboard.press("ArrowLeft");
-    await expect.poll(largura).toBe(640);
-  });
-
-  test("com o painel no máximo, nada sai pela borda direita", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await entrarNoApp(page, "borda");
-    const comunidade = await minhaComunidade(page, "Com Borda");
-    await criarTopico(page, comunidade, "Topico na borda");
-    await esperarTopicoNoPainel(page, "topico-na-borda");
-
-    const endereco = `${comunidade}?t=topico-na-borda`;
-    await page.goto(endereco);
-
-    const alca = page.getByRole("separator", { name: "Largura do tópico" });
-    // `boundingBox()` não espera: medir antes de o elemento existir dá null.
-    await expect(alca).toBeVisible();
-    const caixa = (await alca.boundingBox())!;
-    await page.mouse.move(caixa.x + caixa.width / 2, caixa.y + 200);
-    await page.mouse.down();
-    await page.mouse.move(caixa.x - 600, caixa.y + 200, { steps: 12 });
-    await page.mouse.up();
-    await page.waitForTimeout(200);
-
-    /*
-     * As duas larguras da jornada irmã em `comunidades.spec.ts`. Em 800 px
-     * o painel guardado (640) é maior que metade da janela (400): o
-     * `max-width: 50vw` tem de reapertar sozinho, senão a lista some e a
-     * página rola de lado.
-     */
-    for (const width of [1280, 800]) {
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto(endereco);
-      await page.waitForTimeout(400);
-      const medida = await page.evaluate(() => ({
-        rolagem: document.documentElement.scrollWidth,
-        janela: window.innerWidth,
-      }));
-      expect(medida.rolagem, `transbordo em ${width}px`).toBeLessThanOrEqual(medida.janela + 1);
-    }
-  });
+  /**
+   * **As duas jornadas da alça saíram em 11 de dezembro de 2026.**
+   *
+   * Uma media o arrasto da borda até metade da janela, com o cookie
+   * lembrando a largura entre navegações; a outra media que, com o painel no
+   * máximo, nada estourava pela direita. As duas eram boas, e as duas
+   * deixaram de ter objeto: o PO trocou o painel lateral por um modal de
+   * largura fixa, e com isso a alça, o cookie e a conta de largura saíram do
+   * Hub.
+   *
+   * O que elas guardavam continua guardado noutro lugar, e isto importa
+   * porque apagar barreira sem olhar o que ela segurava é o jeito mais
+   * barato de perder uma: a largura do modal é a do fluxo de criação, medida
+   * em `e2e/janela.spec.ts` ("em 1280 px é cartão centrado"), e "nada sai
+   * pela borda direita" é a jornada de `e2e/comunidades.spec.ts`, que roda
+   * as quatro abas em 1280 e 800 px.
+   */
 });
 
 /**
@@ -711,7 +702,7 @@ test.describe("o menu de três pontos do tópico", () => {
     await criarTopico(page, comunidade, assunto);
     await esperarTopicoNoPainel(page);
 
-    const painel = page.getByRole("complementary", { name: /^Tópico / });
+    const painel = page.getByRole("dialog", { name: /^Tópico / });
     await expect(painel).toBeVisible();
     return painel;
   }
@@ -800,7 +791,7 @@ test.describe("mídia no novo tópico", () => {
 
     await esperarTopicoNoPainel(page, "topico-com-foto");
 
-    const painel = page.getByRole("complementary", { name: /^Tópico / });
+    const painel = page.getByRole("dialog", { name: /^Tópico / });
     await expect(painel).toBeVisible();
     // A mídia é um controle: clicar amplia, então quem nomeia é o botão.
     await expect(painel.getByRole("button", { name: /^Abrir a imagem/ })).toBeVisible();
@@ -881,5 +872,240 @@ test.describe("mídia no novo tópico", () => {
       `SELECT count(*)::text AS total FROM topics WHERE name = 'arquivo ruim'`,
     );
     expect(linha?.total, "o tópico não pode nascer com a imagem recusada").toBe("0");
+  });
+});
+
+/**
+ * **O modal do tópico, as garantias que ele trouxe.**
+ *
+ * O que está aqui é o que não existia no painel lateral: o aviso antes de
+ * descartar texto, o foco que volta para a linha, o véu que sai na hora, o
+ * compositor colado no rodapé e o atalho para a comunidade dona. São as
+ * promessas que o PO pediu em 11 de dezembro de 2026, uma jornada cada.
+ */
+test.describe("o modal do tópico", () => {
+  /** Abre o tópico pela lista e devolve o modal, já na tela. */
+  async function abrirPelaLista(page: Page, comunidade: string, nome: string) {
+    await page.goto(comunidade);
+    await page.getByRole("main").getByRole("link", { name: nome }).click();
+    // Nome exato, e não expressão montada: a varredura de segurança do
+    // ESLint reprova `new RegExp` com valor vindo de fora, e aqui ela está
+    // certa — o nome acessível é `Tópico <nome>`, e isso é literal.
+    const modal = page.getByRole("dialog", { name: `Tópico ${nome}` });
+    await expect(modal).toBeVisible();
+    return modal;
+  }
+
+  /**
+   * **Nenhum lugar do Hub abre tópico no painel.** É o critério 1 do PO, e
+   * a ordem das duas asserções é a barreira: `toHaveCount(0)` é a única
+   * asserção do Playwright satisfeita pelo **nada**, e nada é o estado
+   * inicial de qualquer página. Escrita ao contrário, ela ficaria verde com
+   * o painel de pé.
+   */
+  test("o tópico abre em diálogo, e não há mais painel com o nome dele", async ({ page }) => {
+    await entrarNoApp(page, "semaside");
+    const comunidade = await minhaComunidade(page, "Com SemAside");
+    await criarTopico(page, comunidade, "Primeira festa");
+    await esperarTopicoAberto(page);
+
+    await abrirPelaLista(page, comunidade, "Primeira festa");
+    await expect(page.getByRole("complementary", { name: /Tópico/ })).toHaveCount(0);
+    await expect(page.getByRole("complementary", { name: /Painel de contexto/ })).toHaveCount(0);
+  });
+
+  /**
+   * **O véu sai no clique, não na resposta do servidor.**
+   *
+   * Fechar é navegação numa rota que, de propósito, não tem `loading.tsx`
+   * — ela pode dar 404. Sem estado local, o véu ficaria escurecendo a tela
+   * até o servidor responder, e meio segundo assim parece travamento. Aqui
+   * a resposta é **segurada** por dois segundos: sem a correção, o teste
+   * mede dois segundos de véu.
+   */
+  test("fechar tira o véu na hora, mesmo com o servidor devagar", async ({ page }) => {
+    await entrarNoApp(page, "velozfechar");
+    const comunidade = await minhaComunidade(page, "Com VelozFechar");
+    await criarTopico(page, comunidade, "Primeira festa");
+    await esperarTopicoAberto(page);
+
+    const modal = await abrirPelaLista(page, comunidade, "Primeira festa");
+
+    await page.route(/_rsc=/, async (rota) => {
+      await new Promise((pronto) => setTimeout(pronto, 2000));
+      await rota.continue();
+    });
+
+    const comecou = Date.now();
+    await page.getByRole("button", { name: "Fechar tópico" }).click();
+    await expect(modal).toHaveCount(0);
+    expect(Date.now() - comecou).toBeLessThan(1000);
+
+    await page.unroute(/_rsc=/);
+  });
+
+  /**
+   * **Fechar devolve o foco para a linha de onde se abriu.**
+   *
+   * Quem abre é um `<Link>` da lista, e a `Janela` guarda quem tinha o foco
+   * ao abrir — mas o painel antigo largava o foco no topo da página, que é
+   * a pendência 4.0.1. Isto erra calado: nada quebra, quem navega por
+   * teclado só recomeça do começo da página a cada tópico lido.
+   */
+  test("fechar devolve o foco para a linha do tópico", async ({ page }) => {
+    await entrarNoApp(page, "focolinha");
+    const comunidade = await minhaComunidade(page, "Com FocoLinha");
+    await criarTopico(page, comunidade, "Primeira festa");
+    await esperarTopicoAberto(page);
+
+    const modal = await abrirPelaLista(page, comunidade, "Primeira festa");
+    await page.getByRole("button", { name: "Fechar tópico" }).click();
+    await expect(modal).toHaveCount(0);
+
+    await expect
+      .poll(() => page.evaluate(() => document.activeElement?.getAttribute("data-topico")))
+      .toBe("primeira-festa");
+  });
+
+  /**
+   * **Texto escrito não se perde calado** — critério 6 do PO.
+   *
+   * Os três caminhos de fechar passam pelo mesmo `fechar()`, então a
+   * guarda é uma só; esta jornada é o que prova que é uma e não três. E a
+   * metade negativa pesa igual: com o campo vazio, perguntar seria pedir
+   * confirmação para nada.
+   */
+  test("com texto escrito, os três caminhos de fechar perguntam antes", async ({ page }) => {
+    await entrarNoApp(page, "rascunho");
+    const comunidade = await minhaComunidade(page, "Com Rascunho");
+    await criarTopico(page, comunidade, "Primeira festa");
+    await esperarTopicoAberto(page);
+
+    const modal = await abrirPelaLista(page, comunidade, "Primeira festa");
+    const pergunta = page.getByText("Descartar o que você escreveu?");
+
+    // Vazio: ninguém pergunta nada, e o modal fecha direto.
+    await page.keyboard.press("Escape");
+    await expect(modal).toHaveCount(0);
+    await expect(pergunta).toHaveCount(0);
+
+    for (const fechar of ["botão", "Esc", "véu"] as const) {
+      const aberto = await abrirPelaLista(page, comunidade, "Primeira festa");
+      await campoDeContribuicao(aberto).fill("Isto não pode se perder.");
+
+      if (fechar === "botão") await page.getByRole("button", { name: "Fechar tópico" }).click();
+      if (fechar === "Esc") await page.keyboard.press("Escape");
+      // O véu é o que está no canto superior esquerdo da tela: o modal é
+      // centrado e tem respiro nas duas bordas.
+      if (fechar === "véu") await page.mouse.click(8, 8);
+
+      await expect(pergunta, `fechar pelo ${fechar} não perguntou`).toBeVisible();
+
+      // "Continuar escrevendo" mantém o texto onde estava.
+      await page.getByRole("button", { name: "Continuar escrevendo" }).click();
+      await expect(pergunta).toHaveCount(0);
+      await expect(campoDeContribuicao(aberto)).toHaveValue("Isto não pode se perder.");
+
+      // E "Descartar" fecha de verdade.
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Descartar" }).click();
+      await expect(aberto).toHaveCount(0);
+    }
+  });
+
+  /**
+   * **A caixa de contribuir fica colada no rodapé** — decisão do PO desta
+   * rodada, e a razão de o compositor ter saído do fim da lista. Com 20
+   * contribuições, no fim da lista ele estaria a uma rolagem de distância.
+   */
+  test("com a lista cheia, a caixa de contribuir continua à vista", async ({ page }) => {
+    await entrarNoApp(page, "rodape");
+    const comunidade = await minhaComunidade(page, "Com Rodape");
+    await criarTopico(page, comunidade, "Primeira festa");
+    await esperarTopicoAberto(page);
+
+    const [topico] = await consultar<{ id: string }>(
+      `SELECT id FROM topics WHERE slug = 'primeira-festa' ORDER BY created_at DESC LIMIT 1`,
+    );
+    const autor = await consultar<{ id: string }>(
+      `SELECT author_id AS id FROM topics WHERE id = '${topico!.id}'`,
+    );
+    for (let i = 1; i <= 20; i++) {
+      await consultar(`
+        INSERT INTO answers (id, topic_id, author_id, text, created_at)
+        VALUES (gen_random_uuid(), '${topico!.id}', '${autor[0]!.id}',
+                'Contribuição ${i}.', now() - interval '${21 - i} minutes')`);
+    }
+
+    const modal = await abrirPelaLista(page, comunidade, "Primeira festa");
+
+    // Positivo primeiro: a lista chegou, então há o que rolar. Sem isto, o
+    // resto mediria uma tela vazia e passaria.
+    await expect(modal.getByText("Contribuição 20.")).toBeVisible();
+
+    const campo = campoDeContribuicao(modal);
+
+    /*
+     * **Dentro da janela, e não só `toBeVisible`.** O Playwright chama
+     * visível o que tem caixa e não está escondido — uma caixa 200 px
+     * abaixo da dobra passa. O que o PO pediu é "sempre à vista", e isso é
+     * geometria.
+     */
+    const dentroDaJanela = async () =>
+      page.evaluate(
+        ([topo, base]) => topo >= 0 && base <= innerHeight,
+        await campo.boundingBox().then((c) => [c!.y, c!.y + c!.height] as const),
+      );
+
+    expect(await dentroDaJanela()).toBe(true);
+
+    // E continua à vista depois de rolar o miolo até o começo da conversa:
+    // quem rola é o miolo, e o rodapé não vai com ele.
+    const miolo = modal.locator("div.overflow-y-auto").first();
+    await modal.getByText("Contribuição 1.").scrollIntoViewIfNeeded();
+    await expect.poll(() => miolo.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+
+    expect(await dentroDaJanela()).toBe(true);
+  });
+
+  /**
+   * **Dá para ir para a comunidade dona** — item 5 do PO. O chip fica no
+   * cabeçalho do modal, que é a faixa que não rola.
+   */
+  test("o chip do cabeçalho leva à comunidade, e o modal fecha", async ({ page }) => {
+    await entrarNoApp(page, "chip");
+    const comunidade = await minhaComunidade(page, "Com Chip");
+    await criarTopico(page, comunidade, "Primeira festa");
+    await esperarTopicoAberto(page);
+
+    const modal = await abrirPelaLista(page, comunidade, "Primeira festa");
+    await modal.getByRole("link", { name: /Com Chip/ }).click();
+
+    await expect.poll(() => new URL(page.url()).pathname).toBe(comunidade);
+    await expect(modal).toHaveCount(0);
+  });
+
+  /**
+   * **Fechar devolve a pessoa ao mesmo lugar** — critério 3. O estado da
+   * tela de trás vive na busca, então fechar não pode montar o endereço do
+   * zero: `aba` e `q` são o que a pessoa escolheu, e `ordem` e `ate` são o
+   * que ela escolheu **dentro** do tópico, que some junto com ele por
+   * decisão do PO desta rodada.
+   */
+  test("fechar preserva a aba e a busca, e esquece a ordem da conversa", async ({ page }) => {
+    await entrarNoApp(page, "preserva");
+    const comunidade = await minhaComunidade(page, "Com Preserva");
+    await criarTopico(page, comunidade, "Primeira festa");
+    await esperarTopicoAberto(page);
+
+    await page.goto(`${comunidade}?aba=topicos&q=festa&t=primeira-festa&ordem=novas`);
+    await expect(page.getByRole("dialog", { name: /Tópico Primeira festa/ })).toBeVisible();
+
+    await page.getByRole("button", { name: "Fechar tópico" }).click();
+
+    await expect.poll(() => new URL(page.url()).search).toContain("aba=topicos");
+    await expect.poll(() => new URL(page.url()).search).toContain("q=festa");
+    await expect.poll(() => new URL(page.url()).search).not.toContain("t=");
+    await expect.poll(() => new URL(page.url()).search).not.toContain("ordem=");
   });
 });
