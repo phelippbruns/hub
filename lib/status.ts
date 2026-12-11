@@ -78,10 +78,19 @@ export function nomeDoStatus(tipo: TipoDeStatus): string {
  * O limite de caracteres de cada tipo.
  *
  * Diferentes de propósito: nos cinco com prefixo, o que a pessoa escreve é
- * só o complemento, e 40 bastam. O Personalizado era a frase toda, e aí os
- * 60 eram dela. Um limite único de 60 deixaria "Ouvindo " mais 60
- * caracteres passar, e a pílula estouraria a linha no perfil de todo mundo.
+ * só o complemento. Eram 40 e passaram a **20** em 10 de dezembro de 2026,
+ * a pedido do PO — "Ouvindo " mais 40 caracteres já era frase, e a pílula
+ * fica ao lado do nome, não embaixo dele.
+ *
+ * O Personalizado fica em 60. Ele não é mais oferecido e não pode ser
+ * salvo (o Zod só aceita `TIPOS_DE_STATUS`), mas o banco guarda linhas
+ * antigas dele e elas continuam sendo desenhadas: baixar o número aqui não
+ * encurtaria nenhuma, só mentiria sobre o que existe.
+ *
+ * **E o limite vale na escrita, nunca na leitura.** Status salvo com 40
+ * caracteres continua aparecendo inteiro — truncar o que já está lá mudaria
+ * calado o que alguém escreveu.
  */
 export function limiteDoStatus(tipo: TipoDeStatus): number {
-  return tipo === "custom" ? 60 : 40;
+  return tipo === "custom" ? 60 : 20;
 }

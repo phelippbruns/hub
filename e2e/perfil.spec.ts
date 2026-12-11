@@ -5,6 +5,7 @@ import {
   alerta,
   cadastroConcluido,
   concluirOnboarding,
+  hidratado,
   seguirNoPerfil,
 } from "./apoio-tela";
 
@@ -57,7 +58,7 @@ async function outraPessoa(): Promise<{ handle: string; nome: string }> {
 }
 
 test.describe("o perfil próprio", () => {
-  test("mostra seguindo, e a Coleção no menu de três pontos", async ({ page }) => {
+  test("mostra seguindo, e não mostra a Coleção", async ({ page }) => {
     await entrarNoApp(page, "proprio");
     await page.goto("/perfil");
 
@@ -65,30 +66,42 @@ test.describe("o perfil próprio", () => {
     await expect(page.getByRole("tab", { name: "Contribuições" })).toBeVisible();
 
     /*
-     * A Coleção era aba até 12 de novembro de 2026, quando o Blog tomou o
-     * lugar dela na fila. Ela não sumiu: foi para o menu de três pontos do
-     * dono, que nasceu nessa mudança. Este teste segue o caminho novo em
-     * vez de ser apagado — a Coleção continua precisando de uma porta.
+     * A Coleção era aba até 12 de novembro de 2026, foi para o menu de três
+     * pontos do dono, e em 10 de dezembro **perdeu também esse menu**, a
+     * pedido do PO — ela volta em outro lugar. O endereço continua de pé, e
+     * quem guarda isso é `e2e/blog.spec.ts`.
      */
     await expect(page.getByRole("tab", { name: "Coleção" })).toHaveCount(0);
-    await page.getByRole("button", { name: "Mais opções do seu perfil" }).click();
-    await expect(page.getByRole("button", { name: "Coleção", exact: true })).toBeVisible();
-    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Mais opções do seu perfil" })).toHaveCount(0);
 
     // O @ é o h1: o título "Perfil" saiu, e a página não pode ficar sem âncora.
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(page.getByRole("heading", { name: "Perfil", exact: true })).toHaveCount(0);
   });
 
-  test("os dois contadores aparecem, numa linha de texto", async ({ page }) => {
+  test("RN28: os três contadores aparecem, nesta ordem, numa linha de texto", async ({ page }) => {
     await entrarNoApp(page, "contadores");
     await page.goto("/perfil");
 
     // RN28: participação, não popularidade — e "dias ativos" saiu na F18,
     // porque media assiduidade.
-    await expect(page.getByText(/^\d+ contribuições$/)).toBeVisible();
-    await expect(page.getByText(/^\d+ comunidades$/)).toBeVisible();
+    const posts = page.getByText(/^\d+ posts?$/);
+    const contribuicoes = page.getByText(/^\d+ contribuições$/);
+    const comunidades = page.getByText(/^\d+ comunidades$/);
+
+    await expect(posts).toBeVisible();
+    await expect(contribuicoes).toBeVisible();
+    await expect(comunidades).toBeVisible();
     await expect(page.getByText("dias ativos")).toHaveCount(0);
+
+    /*
+     * A ordem é medida, não lida do HTML: posts entrou **antes** de
+     * contribuições a pedido do PO, e trocar a ordem dos três `<span>`
+     * não quebraria nenhuma asserção de visibilidade.
+     */
+    const x = async (alvo: typeof posts) => (await alvo.boundingBox())!.x;
+    expect(await x(posts)).toBeLessThan(await x(contribuicoes));
+    expect(await x(contribuicoes)).toBeLessThan(await x(comunidades));
   });
 
   test("a engrenagem leva a Editar perfil", async ({ page }) => {
@@ -184,6 +197,35 @@ const PNG_DE_UM_PIXEL = Buffer.from(
 
 test.describe("editar o perfil", () => {
   /**
+   * **A dica saiu; o aviso de arquivo recusado ficou** (PO, 10 de dezembro
+   * de 2026).
+   *
+   * Os dois moravam no mesmo `<p>`, e um deles mostrava o outro: apagar o
+   * parágrafo para tirar a dica levaria embora a única frase que explica
+   * por que a foto não entrou. Nada quebraria — a tela só ficaria calada.
+   */
+  test("a dica do formato saiu, e o arquivo recusado continua dizendo por quê", async ({
+    page,
+  }) => {
+    await entrarNoApp(page, "dicafoto");
+    await page.goto("/perfil/editar");
+
+    // Positivo primeiro: o campo chegou. Sem ele o zero abaixo passaria
+    // com a página ainda vazia.
+    const campo = page.getByLabel("Escolher foto do perfil");
+    await hidratado(campo);
+    await expect(page.getByText(/JPEG, PNG ou WebP/)).toHaveCount(0);
+
+    await campo.setInputFiles({
+      name: "enorme.png",
+      mimeType: "image/png",
+      buffer: Buffer.alloc(5 * 1024 * 1024),
+    });
+
+    await expect(alerta(page.locator("form"))).toContainText(/o limite é 4 MB/);
+  });
+
+  /**
    * **A coluna da foto tem a largura da foto, e fica no centro** (PO, 10 de
    * dezembro de 2026).
    *
@@ -198,7 +240,12 @@ test.describe("editar o perfil", () => {
     await entrarNoApp(page, "fotocol");
     await page.goto("/perfil/editar");
 
-    await page.getByLabel("Escolher foto do perfil").setInputFiles({
+    // O campo existe no HTML do servidor antes de o React assumi-lo, e
+    // escolher arquivo nesse intervalo não faz nada — sem erro nenhum.
+    const campo = page.getByLabel("Escolher foto do perfil");
+    await hidratado(campo);
+
+    await campo.setInputFiles({
       name: "foto.png",
       mimeType: "image/png",
       buffer: PNG_DE_UM_PIXEL,

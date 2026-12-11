@@ -111,29 +111,19 @@ test.describe("as abas do perfil", () => {
   });
 });
 
-test.describe("a Coleção no menu de três pontos", () => {
-  test("o dono acha a Coleção no menu, e ela abre", async ({ page }) => {
+test.describe("a Coleção perdeu a porta, não o endereço", () => {
+  test("o dono não tem mais o menu de três pontos, nem o atalho", async ({ page }) => {
     const handle = await entrarNoApp(page, "colmenu");
     await page.goto("/perfil");
     await perfilCarregado(page, handle);
 
-    await page.getByRole("button", { name: "Mais opções do seu perfil" }).click();
-    await page.getByRole("button", { name: "Coleção", exact: true }).click();
-
-    await expect(page).toHaveURL(/aba=colecao/);
-    await expect(page.getByText("Só você vê a sua Coleção.")).toBeVisible();
-  });
-
-  test("clicar no '...' de novo fecha o menu", async ({ page }) => {
-    const handle = await entrarNoApp(page, "fecharmenu");
-    await page.goto("/perfil");
-    await perfilCarregado(page, handle);
-
-    const tresPontos = page.getByRole("button", { name: "Mais opções do seu perfil" });
-    await tresPontos.click();
-    await expect(page.getByRole("button", { name: "Coleção", exact: true })).toBeVisible();
-
-    await tresPontos.click();
+    /*
+     * Positivo primeiro: a engrenagem é a ação que **sobrou** no canto do
+     * dono. Sem ela, os dois zeros abaixo passariam com a página vazia —
+     * que é o estado inicial de qualquer tela.
+     */
+    await expect(page.getByRole("link", { name: "Editar perfil" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Mais opções do seu perfil" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Coleção", exact: true })).toHaveCount(0);
   });
 

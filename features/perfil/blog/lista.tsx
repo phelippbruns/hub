@@ -39,12 +39,17 @@ export function AbaBlog({
   /** O endereço do post aberto no painel, para destacar a linha. */
   aberto?: string;
 }) {
-  /* Só o dono escreve, então só ele vê a barra com o botão. */
+  /*
+   * Só o dono escreve, então só ele vê a barra com o botão.
+   *
+   * **A contagem saiu daqui em 10 de dezembro de 2026**, quando posts
+   * entrou na linha de contadores do perfil (RN28): os dois números
+   * apareciam na mesma tela, a dois dedos um do outro, dizendo a mesma
+   * coisa. Ficou o de cima, que fica ao lado de contribuições e
+   * comunidades e vale para quem visita também.
+   */
   const barra = souEu ? (
-    <div className="flex items-center justify-between gap-2">
-      <span className="text-caption text-inkMuted">
-        {posts.length} {posts.length === 1 ? "post" : "posts"}
-      </span>
+    <div className="flex items-center justify-end gap-2">
       <CriarPost handle={handle} base={base} />
     </div>
   ) : null;

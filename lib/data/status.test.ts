@@ -14,22 +14,31 @@ const valido = (tipo: string, texto: string) =>
   definirStatusSchema.safeParse({ tipo, texto }).success;
 
 describe("RN40: o limite depende do tipo", () => {
-  it.each(["listening", "reading", "watching", "working"] as const)(
-    "RN40: %s aceita 40 e recusa 41",
-    (tipo) => {
-      expect(valido(tipo, "a".repeat(40))).toBe(true);
-      expect(valido(tipo, "a".repeat(41))).toBe(false);
-    },
-  );
+  /*
+   * A lista é `TIPOS_DE_STATUS`, não uma cópia: escrita à mão, ela ficou
+   * sem o `playing` no dia em que ele entrou, e o tipo novo atravessou a
+   * suíte sem ninguém medir o limite dele.
+   *
+   * **E o 20 é literal aqui, de propósito.** É o número que o PO decidiu
+   * em 10 de dezembro de 2026; derivá-lo de `limiteDoStatus` nos dois
+   * lados faria o teste concordar com qualquer valor que o código viesse
+   * a ter. Quem confere a ponte entre os dois é o teste logo abaixo.
+   */
+  it.each(TIPOS_DE_STATUS)("RN40: %s aceita 20 caracteres e recusa 21", (tipo) => {
+    expect(limiteDoStatus(tipo)).toBe(20);
+    expect(valido(tipo, "a".repeat(20))).toBe(true);
+    expect(valido(tipo, "a".repeat(21))).toBe(false);
+  });
 
   /**
    * A armadilha que o `superRefine` existe para evitar: um `max(60)` solto
    * no campo deixaria 60 caracteres passarem em "Ouvindo", e a pílula —
    * que ainda põe o prefixo — estouraria a linha no perfil de todo mundo.
    */
-  it("RN40: 60 caracteres num tipo com prefixo é recusado", () => {
-    expect(valido("listening", "a".repeat(40))).toBe(true);
-    expect(valido("listening", "a".repeat(60))).toBe(false);
+  it("RN40: o tipo com prefixo para em 20 caracteres", () => {
+    expect(valido("listening", "a".repeat(20))).toBe(true);
+    expect(valido("listening", "a".repeat(21))).toBe(false);
+    expect(valido("listening", "a".repeat(40))).toBe(false);
   });
 
   it("o limite que a tela mostra é o mesmo que o servidor confere", () => {
@@ -74,7 +83,7 @@ describe("RN40: o que não é status", () => {
   });
 
   it("o espaço das pontas sai antes de medir", () => {
-    const comEspaco = `  ${"a".repeat(40)}  `;
+    const comEspaco = `  ${"a".repeat(20)}  `;
     expect(valido("listening", comEspaco)).toBe(true);
   });
 });

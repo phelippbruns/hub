@@ -81,11 +81,11 @@ test.describe("RN40: o status no perfil", () => {
 
     await abrirEditor(page);
     await page.getByRole("button", { name: "Ouvindo", exact: true }).click();
-    await page.getByLabel("Ouvindo…").fill("Floating Points, Cascade");
+    await page.getByLabel("Ouvindo…").fill("Floating Points");
     await page.getByRole("button", { name: "Salvar" }).click();
 
     await expect(
-      page.getByRole("button", { name: "Status: Ouvindo Floating Points, Cascade" }),
+      page.getByRole("button", { name: "Status: Ouvindo Floating Points" }),
     ).toBeVisible();
 
     // O tipo que entrou no mesmo dia em que o Personalizado saiu.
@@ -173,22 +173,58 @@ test.describe("RN40: o status no perfil", () => {
     await expect(page.getByRole("button", { name: "Definir status" })).toBeVisible();
   });
 
-  test("RN40: 41 caracteres num tipo com prefixo não salva", async ({ page }) => {
+  test("RN40: o campo para em 20 caracteres, e o contador diz isso", async ({ page }) => {
     await entrarNoApp(page, "limite");
     await page.goto("/perfil");
 
     await abrirEditor(page);
     await page.getByRole("button", { name: "Ouvindo", exact: true }).click();
-    await page.getByLabel("Ouvindo…").fill("a".repeat(41));
 
-    const salvar = page.getByRole("button", { name: "Salvar" });
-    await expect(salvar).toBeDisabled();
-    await expect(page.getByText(/Este tipo aceita 40 caracteres\. Encurte/)).toBeVisible();
+    /*
+     * O contador diz o limite do tipo escolhido, e ele caiu para 20 em 10
+     * de dezembro de 2026. Dizia "0 de 60" — o do Personalizado, que nem
+     * é mais oferecido.
+     */
+    await expect(page.getByText("0 de 20")).toBeVisible();
+
+    // O `maxLength` corta no vigésimo: o 21º caractere não entra.
+    await page.getByLabel("Ouvindo…").fill("a".repeat(21));
+    await expect(page.getByLabel("Ouvindo…")).toHaveValue("a".repeat(20));
+    await expect(page.getByText("20 de 20")).toBeVisible();
 
     // E o que foi escrito continua lá: trocar de tipo não apaga o texto.
     await page.getByRole("button", { name: "Jogando", exact: true }).click();
-    await expect(page.getByLabel("Jogando…")).toHaveValue("a".repeat(41));
-    await expect(salvar).toBeDisabled();
+    await expect(page.getByLabel("Jogando…")).toHaveValue("a".repeat(20));
+    await expect(page.getByRole("button", { name: "Salvar" })).toBeEnabled();
+  });
+
+  /**
+   * **O status escrito antes de 10 de dezembro de 2026 pode ter 40
+   * caracteres**, e a tela não o encurta: `maxLength` limita o que se
+   * digita, nunca o valor que já chega. É o único caminho que ainda
+   * acende o aviso de limite — e sem ele esse aviso seria código sem
+   * nenhuma porta, do tipo que some numa limpeza e ninguém percebe.
+   */
+  test("RN40: status antigo mais longo aparece inteiro, e o editor pede para encurtar", async ({
+    page,
+  }) => {
+    const handle = await entrarNoApp(page, "antigo");
+    const longo = "a".repeat(40);
+
+    await consultar(
+      `INSERT INTO profile_statuses (id, profile_id, kind, text, created_at)
+       SELECT gen_random_uuid(), id, 'listening', '${longo}', now()
+         FROM profiles WHERE handle = '${handle}'`,
+    );
+
+    await page.goto("/perfil");
+    await expect(page.getByRole("button", { name: `Status: Ouvindo ${longo}` })).toBeVisible();
+
+    await abrirEditor(page);
+    await expect(page.getByLabel("Ouvindo…")).toHaveValue(longo);
+    await expect(page.getByText("40 de 20")).toBeVisible();
+    await expect(page.getByText(/Este tipo aceita 20 caracteres\. Encurte/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Salvar" })).toBeDisabled();
   });
 
   test("RN40: o status aparece no perfil para quem visita", async ({ page }) => {

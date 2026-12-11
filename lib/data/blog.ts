@@ -54,6 +54,27 @@ function filtroDeVisibilidade(me: string | null, donoId: string) {
 }
 
 /**
+ * Quantos posts desta pessoa quem está olhando pode ver (RN28).
+ *
+ * **O mesmo filtro da lista, de propósito.** O número fica logo acima da
+ * aba Blog, e um número que não bate com a lista embaixo dele é pior do
+ * que número nenhum — é a mesma razão escrita em `contarContribuicoes`.
+ * Hoje os dois dão o mesmo valor para todo mundo, porque `audience` nasce
+ * `everyone`; o filtro existe para o dia em que o Círculo voltar.
+ *
+ * Mora aqui, e não em `perfil.ts`, porque quem sabe o que é um post
+ * visível é esta camada: duas respostas para "o que conta" divergiriam na
+ * primeira vez que uma delas mudasse.
+ */
+export async function contarPostsDoPerfil(viewer: Viewer, donoId: string): Promise<number> {
+  const me = viewerProfileId(viewer);
+
+  return prisma.post.count({
+    where: { authorId: donoId, deletedAt: null, ...filtroDeVisibilidade(me, donoId) },
+  });
+}
+
+/**
  * A lista do blog: fixados primeiro, na ordem em que foram fixados; depois
  * os demais, do mais recente para o mais antigo.
  *

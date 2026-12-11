@@ -700,6 +700,66 @@ cartão, que mudou de lugar (passou para dentro do cartão de destaque), e a
 RN19 fala das Recomendações, que é o 4.17 acima.
 
 
+### 4.19 A cor de fundo do perfil nos dois temas — **decisão sua, em aberto**
+
+Pedido do PO em 10 de dezembro de 2026, no PDF do perfil: "as cores de fundo
+para o modo dark e para o modo claro têm de ser as mesmas", com gosto
+declarado pelo amarelo, azul e verde do claro — "elas são leves". Ele tirou o
+item da rodada para revisar junto com o visual dos botões.
+
+**A medida, para a revisão não começar do zero.** Cada fundo tem hoje dois
+valores em [tokens.json](design-system/tokens.json): `Amarelo` é `#FFF6D6` no
+claro e `#161208` no escuro. Os oito, no escuro, são oito quase-pretos — a
+cor que se escolhe some.
+
+Copiar o hex claro para o escuro **não resolve sozinho**: no escuro o texto
+do perfil é `#F3F1FF`, e ele sobre `#FFF6D6` dá **1,05:1**. O nome, o @, a
+bio e os três contadores ficam ilegíveis. A decisão não é sobre o fundo, é
+sobre **o que acontece com o texto em cima dele**.
+
+As três saídas levantadas:
+
+1. **O perfil vira uma ilha clara.** A pastel vale nos dois temas e a página
+   inteira passa a ser desenhada em tema claro. É o literal do pedido. O
+   `tokens.css` já foi escrito para permitir um pedaço de tela com tema
+   próprio (as cores são `@theme inline` por isso), mas as regras que moram
+   em `html.escuro` — o filete do cartão de destaque, o anel da sua
+   contribuição, o brilho reduzido das imagens — continuariam valendo dentro
+   da ilha. É a mais cara, e a que mais mexe em código que não é do perfil.
+2. **Mesma cor, versão escura.** A paleta encolhe para as três, e no escuro
+   cada uma vira a versão profunda da mesma cor, refeita para **parecer** a
+   mesma — hoje elas não parecem. Leitura preservada; "mesma cor" vira
+   "mesma família".
+3. **A cor vale só no claro.** No escuro o perfil usa o fundo padrão do Hub.
+   A mais barata e a que mais afasta do pedido.
+
+Em qualquer uma delas: a chave é guardada, nunca o hex, então tirar cores da
+paleta **não precisa de migration** — chave desconhecida já cai no padrão
+(`fundoDaPagina` em [fundos.ts](../features/perfil/fundos.ts)). E o campo
+`valor` de cada fundo ali está **sem uso**: a bolinha do seletor usa a classe
+do Tailwind, que segue o tema. Quem mexer na paleta apaga ou usa.
+
+
+### 4.20 Varrer as jornadas que agem antes de a tela responder
+
+Saiu da rodada do perfil, em 10 de dezembro de 2026, e está contada no
+`faustao.md`: a jornada da foto escolhia o arquivo **antes** de o React
+assumir o campo. O arquivo entrava no `<input>`, o `change` disparava, e
+não havia manipulador para ouvir — sem erro, sem aviso, sem rede vermelha.
+Na CI passava, porque a máquina é mais lenta de um jeito que ajuda.
+
+A correção de hoje é pontual: `hidratado()` em `e2e/apoio-tela.ts`, usado
+nas duas jornadas da foto do perfil. **Falta a varredura.** Toda rota do Hub
+é servidor-primeiro (`force-dynamic`), então qualquer jornada que aja logo
+depois de um `goto` corre a mesma corrida — em especial as que **enviam
+arquivo**, porque ali a falha é silenciosa: `click` e `fill` pelo menos
+tornam a tentar enquanto o elemento não responde, o `setInputFiles` não.
+
+O caminho: achar os `setInputFiles` do `e2e/` e conferir o que acontece
+antes de cada um. Onde houver uma interação de cliente no meio (abrir uma
+janela, clicar num botão), a corrida já está resolvida por acidente — vale
+escrever o motivo ao lado, senão alguém "simplifica" e ela volta.
+
 ## 5. Fila de features
 
 Feito: **F00 a F16**, contando a F12.1. Faltam 5 — e o Web Push, que saiu da

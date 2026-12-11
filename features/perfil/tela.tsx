@@ -99,6 +99,7 @@ export async function TelaDePerfil({
               enquadramento={perfil.enquadramento}
               medidasDaFoto={perfil.medidasDaFoto}
               links={perfil.links}
+              posts={perfil.posts}
               contribuicoes={perfil.contribuicoes}
               comunidades={perfil.comunidades}
               seguidores={perfil.seguidores}

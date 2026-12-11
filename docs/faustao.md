@@ -3938,6 +3938,22 @@ E há um custo que não é técnico: eu disse ao PO que a máquina dele estava
 mal configurada. Isso é diferente de errar um diagnóstico de código, porque
 manda alguém mexer no que estava certo.
 
+**Reincidiu em 10 de dezembro de 2026**, uma semana depois, na rodada das
+correções do perfil. Escrevi `timeout 30 docker info >/dev/null 2>&1 && echo
+"docker ok" || echo "docker fora"`, li **"docker fora"** e pus um laço de 60
+tentativas em segundo plano, que terminou com "OrbStack não subiu". O OrbStack
+estava de pé o tempo todo — o próprio `docker context ls` que eu rodei em
+seguida respondeu na hora.
+
+O que salvou foi ter rodado `docker info` **sem** o `timeout` na frente, e o
+erro aparecer: `command not found: timeout`. Essa é a diferença entre as duas
+vezes, e é a regra a levar daqui: **`2>&1` numa conferência de ambiente
+esconde exatamente o que ela precisava mostrar.** Conferência que pode falhar
+por não existir tem de falhar **alto**.
+
+Desta vez o PO não ouviu nenhuma teoria sobre a máquina dele — custou três
+minutos, não uma hora. Mas custou, e a entrada acima já estava escrita.
+
 ### Três estilos de texto sem amostra, e um deles desde sempre
 
 A escala do post — `postTitle`, `postSubtitle`, `postBody` — entrou no JSON,
@@ -4043,6 +4059,51 @@ quem mais chamava `requireActiveMembership` — não por print nenhum. Criar
 enquete e marcar encontro têm a mesma exigência e **não** foram conferidos
 nesta rodada; estão na pendência 4.5.3.
 
+### A jornada escolhia o arquivo antes de a tela saber ouvir
+
+**10 de dezembro de 2026.** Rodando as jornadas do perfil, a que mede os
+controles da foto reprovou: o quadro "Posicionar a imagem" não aparecia
+depois de `setInputFiles`. Ela é de hoje de manhã, e **a CI estava verde**.
+
+A primeira coisa certa que fiz foi `git stash`: **ela reprova sem a minha
+mudança também**. A segunda foi não escrever a causa. Medi quatro coisas,
+nesta ordem, e cada uma derrubou uma teoria:
+
+| Medida | Resultado | O que caiu |
+| --- | --- | --- |
+| `files.length` do `<input>` | **1** | "o arquivo não chegou" |
+| clicar num rádio e ver `aria-checked` | **muda** | "a página não hidratou" |
+| `new Image()` com `blob:` dentro da página | **carrega** | "a CSP barra o blob" |
+| `dispatchEvent("change")` à mão | **o quadro aparece** | "o componente está quebrado" |
+
+O que sobrou: o `change` que o Playwright dispara chega **antes** de o React
+pendurar o `onChange`. Toda rota do Hub é renderizada no servidor
+(`force-dynamic`), então o campo existe no HTML — com rótulo, alcançável por
+`getByLabel`, aceitando arquivo — segundos antes de o pacote do cliente
+assumir. Nesse intervalo **o elemento existe e não responde**. Confirmado
+com um `waitForTimeout(1500)` antes do envio: passa.
+
+*Por que passou na CI:* a máquina de lá é mais lenta de um jeito que ajuda —
+o pacote chega antes de o teste agir. O defeito é de **temporização**, e
+temporização não é regra: a CI verde aqui significava sorte, não ausência de
+corrida.
+
+*Por que é perigoso além do teste:* este é o modo de falhar mais caro do
+Hub — nada quebra. Sem erro de página, sem aviso no console, sem rede
+vermelha. O arquivo entra no campo e a prévia nunca aparece.
+
+*Como ficou:* `hidratado()` em [e2e/apoio-tela.ts](../e2e/apoio-tela.ts),
+uma espera **positiva e medida** — o React 19 pendura `__reactFiber$` no nó
+que hidrata, e é exatamente a coisa de que a jornada precisa: o manipulador
+existir. `waitForTimeout` responderia a mesma pergunta por sorte, que é o
+que a CI já estava fazendo por nós.
+
+**A regra irmã, e ela é nova:** *antes de agir sobre um controle, espere o
+React assumi-lo* — vale para toda tela do Hub, porque todas são
+servidor-primeiro. A pendência **4.20** é varrer os outros 22 envios de
+arquivo do `e2e/` — ali a falha é silenciosa, enquanto `click` e `fill` ao
+menos tornam a tentar enquanto o elemento não responde.
+
 ## 7. Placar
 
 Dos erros registrados, os que **não podem voltar** são os que ganharam
@@ -4064,7 +4125,10 @@ ainda não sabe, a porta de toda tela nova — uma jornada que começa onde a
 pessoa começa, não num `page.goto` —, o slug de conversa de encontro, que
 estoura se chegar à função de endereço de tópico, e o `relative` do controle
 sob o link esticado, conferido **na lista de classes** e não na string
-inteira.
+inteira, a contagem de posts do perfil, afirmada **contra a lista que ela
+resume** e não contra um número escrito à mão, e o limite do status, medido
+em todos os tipos que o editor oferece — a lista veio de `TIPOS_DE_STATUS`
+porque a cópia escrita à mão já deixou um tipo novo passar sem medida.
 
 O resto é 👁 — protegido só por esta página. **Cada um desses é uma dívida**, e
 a pergunta a fazer em cada revisão é: dá para virar teste?
