@@ -424,6 +424,18 @@ test.describe("o encontro abre no modal", () => {
     await criarEncontroOnline(page, comunidade, "Primeiro encontro");
     await criarEncontroOnline(page, comunidade, "Segundo encontro");
 
+    /*
+      **Uma janela alta o bastante para os dois cartões**, porque a medida do
+      véu só existe para o que está na tela: `quemRecebeOClique` usa
+      `elementFromPoint`, que é coordenada de janela.
+
+      Rolar até o segundo antes de abrir o primeiro não resolve — clicar no
+      primeiro rola de volta para ele, e o segundo sai da tela outra vez. A
+      correção de 11 de dezembro escondia isso atrás de alguns pixels de
+      sorte: na suíte inteira ela devolveu "fora da janela", que é a resposta
+      honesta de uma medida impossível.
+    */
+    await page.setViewportSize({ width: 1280, height: 1400 });
     await page.goto(`${comunidade}?aba=eventos`);
 
     const outro = page
@@ -432,17 +444,6 @@ test.describe("o encontro abre no modal", () => {
       .filter({ hasText: "Segundo encontro" })
       .first();
 
-    /*
-      **Rolar até o segundo cartão antes de abrir o primeiro.** Os dois
-      nascem na dobra — medido: o primeiro começa a 571 px numa janela de
-      720 e o segundo a 737, e de uma rodada para a outra eles trocam de
-      lado conforme o que o cabeçalho da comunidade ocupa. Com o modal
-      aberto a página não rola mais, então quem não estava na tela não
-      entra: a medida do véu devolvia "fora da janela", que é honesto e não
-      é o que este teste quer afirmar. Este teste passava por sorte de
-      alguns pixels.
-    */
-    await outro.scrollIntoViewIfNeeded();
     await cartaoDe(page, "Primeiro encontro").click();
     await expect(painel(page, "Primeiro encontro")).toBeVisible();
 
@@ -451,8 +452,8 @@ test.describe("o encontro abre no modal", () => {
       está no ponto é o véu. `toBeVisible` ficaria verde com a lista
       clicável.
 
-      A rolagem acima é o que torna esta medida possível: `boundingBox` é
-      coordenada de janela, e o que está fora dela não tem ponto para
+      A janela alta acima é o que torna esta medida possível: o ponto medido
+      é coordenada de janela, e o que está fora dela não tem ponto para
       medir.
     */
     expect(await quemRecebeOClique(page, outro)).toBe("modal");
@@ -935,10 +936,19 @@ test.describe("contribuir no encontro", () => {
     */
     const destaque = page.getByRole("link", { name: "Leitura de madrugada" });
     await expect(destaque).toHaveAttribute("href", /[?&]evento=/);
-    expect(await destaque.getAttribute("href")).toContain(`evento=${evento}`);
+
+    /*
+      **O endereço abre o encontro aqui, no Início** (item 11, 11 de dezembro
+      de 2026): o parâmetro leva a comunidade junto, porque fora de
+      `/c/<com>` não há de onde tirá-la, e a barra chega codificada.
+    */
+    const href = await destaque.getAttribute("href");
+    expect(href).toContain(`%2F${evento}`);
+    expect(new URL(href!, "http://local").pathname).toBe("/inicio");
 
     await destaque.click();
     await expect(page.getByRole("dialog", { name: "Encontro Leitura de madrugada" })).toBeVisible();
+    expect(new URL(page.url()).pathname, "saiu do Início").toBe("/inicio");
   });
 });
 

@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
-import { enderecoDeConversa } from "@/lib/rotas";
+import { enderecoDeConversaDaqui } from "@/lib/rotas";
 
 /**
  * O link de um tópico na lista da comunidade.
@@ -38,6 +38,7 @@ export function LinkDoTopico({
   children: ReactNode;
 }) {
   const params = useSearchParams();
+  const caminho = usePathname();
   /*
    * **Isto virou código morto em 11 de dezembro de 2026, e fica.**
    *
@@ -53,34 +54,35 @@ export function LinkDoTopico({
    */
   const jaAbertoEmCima = params.get("t") !== null;
 
-  const novos = new URLSearchParams(params.toString());
-  novos.set("t", slug);
-
   /*
-   * O endereço do encontro é absoluto, e não "os parâmetros de agora com o
-   * meu trocado": ele muda a aba e o `?evento=`, e carregar `?t=`, `?ordem=`
-   * ou `?ate=` da lista para dentro de outra conversa misturaria as duas.
-   * Também não substitui no histórico — sair da lista para um encontro é um
-   * passo de verdade, e voltar tem de desfazê-lo.
+   * **O endereço sai de `enderecoDeConversaDaqui`, como em toda outra tela.**
+   *
+   * Era `/c/${slugDaComunidade}?...` montado aqui, com uma segunda forma só
+   * para o encontro. Desde o item 11 a função é uma, e ela já faz as três
+   * coisas que este arquivo fazia à mão: preserva a aba e a busca, troca a
+   * conversa aberta pela nova, e deixa `ordem` e `ate` para trás — eles são
+   * da conversa anterior.
+   *
+   * `usePathname()` em vez do caminho escrito: a lista da comunidade é a
+   * única tela que usa este link hoje, e um caminho fixo seria uma segunda
+   * fonte da verdade esperando a terceira.
    */
-  if (eventoId) {
-    return (
-      <Link
-        href={enderecoDeConversa(slugDaComunidade, { slug, eventoId })}
-        data-evento={eventoId}
-        scroll={false}
-        className="block"
-      >
-        {children}
-      </Link>
-    );
-  }
+  const href = enderecoDeConversaDaqui(
+    params.size > 0 ? `${caminho}?${params}` : caminho,
+    slugDaComunidade,
+    { slug, eventoId: eventoId ?? null },
+  );
 
   return (
     <Link
-      href={`/c/${slugDaComunidade}?${novos}`}
-      data-topico={slug}
-      replace={jaAbertoEmCima}
+      href={href}
+      data-topico={eventoId ? undefined : slug}
+      data-evento={eventoId ?? undefined}
+      /*
+        Sair da lista para um encontro é um passo de verdade, e voltar tem de
+        desfazê-lo; trocar de tópico com o painel aberto não era.
+      */
+      replace={eventoId ? false : jaAbertoEmCima}
       scroll={false}
       className="block"
     >

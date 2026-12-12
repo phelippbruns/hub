@@ -329,7 +329,7 @@ describe("o aviso diário dos tópicos seguidos", () => {
 
 describe("a central", () => {
   it("resolve os ids em nomes, e diz para onde ir", async () => {
-    const { lia, jo, topico } = await cenario();
+    const { lia, jo, topico, comunidade } = await cenario();
 
     await createAnswer(viewerFor(lia.id), {
       topicId: topico.id,
@@ -342,9 +342,12 @@ describe("a central", () => {
     expect(aviso?.tipo).toBe("mention");
     expect(aviso?.texto).toContain("Lia Souza");
     expect(aviso?.texto).toContain("primeira festa");
-    // O aviso leva ao **painel**: a tela cheia do tópico saiu em 6 de
-    // novembro, e o destino passou a ser a comunidade com `?t=`.
-    expect(aviso?.href).toContain("?t=primeira-festa");
+    /*
+      O aviso abre a conversa **em cima da tela de Notificações**, desde 11
+      de dezembro de 2026 — antes ele levava para a comunidade. O valor leva
+      a comunidade junto porque `/notificacoes` não tem de onde tirá-la.
+    */
+    expect(aviso?.href).toBe(`/notificacoes?t=${comunidade.slug}%2Fprimeira-festa`);
     // Marcação é pessoal: vai para o topo, destacada (tela 8).
     expect(aviso?.pessoal).toBe(true);
   });

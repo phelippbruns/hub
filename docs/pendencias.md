@@ -812,6 +812,35 @@ do Hub usa, que separa sem ser amarela.
 Olhe no ar, no escuro. Se a separação parecer fraca, o caminho é **clarear o
 cartão** um degrau — não trazer o amarelo de volta.
 
+### 4.25 Não há como seguir uma comunidade depois do onboarding
+
+Medido em 12 de dezembro de 2026, montando a jornada do Início. O feed traz
+até 3 tópicos por janela de cada comunidade **seguida** (RN19), e o laço de
+seguir comunidade só é criado num lugar: as 3 escolhas do onboarding
+(`lib/data/onboarding.ts`). `followCommunity()` existe em
+`lib/data/follows.ts` e **ninguém a chama** — nenhuma tela do Hub segue uma
+comunidade.
+
+A consequência é direta: toda comunidade que você entra depois do cadastro
+— inclusive as que você mesmo cria — **nunca aparece no seu Início**. Para a
+pessoa isso parece feed quebrado, e não falta de botão.
+
+Duas saídas, e a escolha é sua:
+
+1. **Entrar passa a seguir** (uma linha em `joinCommunity`, na mesma
+   transação que já apaga o seguir na saída);
+2. **Botão de seguir na comunidade**, separado de participar — mais fiel à
+   RN18, e uma tela a mais.
+
+### 4.26 O cartão de encontro compartilhado na Cabine ainda sai da tela
+
+Entrega 2 do item 11: cinco pontos de entrada passaram a abrir a conversa
+por cima da tela, e o cartão de encontro compartilhado dentro de uma Cabine
+**não** — ele continua levando para a comunidade. O motivo está escrito ao
+lado da chamada em `lib/data/cabins.ts`, como `conversa-fora-da-tela:`, e é
+honesto: a Cabine é conversa, e abrir um modal de tópico sobre ela é decisão
+de produto que você ainda não tomou.
+
 ## 5. Fila de features
 
 Feito: **F00 a F16**, contando a F12.1. Faltam 5 — e o Web Push, que saiu da

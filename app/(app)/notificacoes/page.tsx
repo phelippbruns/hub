@@ -11,6 +11,8 @@ import { convitesParaModerar } from "@/lib/data/moderacao";
 import { ConvitesParaModerar } from "@/features/moderacao/convites";
 import { AvisoClicavel } from "@/features/notificacoes/aviso";
 import { haQuantoTempo } from "@/lib/tempo";
+import { enderecoDaTela } from "@/lib/rotas";
+import { AbridorDeConversa } from "../abridor-de-conversa";
 
 export const metadata: Metadata = { title: "Notificações · Hub" };
 
@@ -31,8 +33,15 @@ export const metadata: Metadata = { title: "Notificações · Hub" };
  *
  * Nada é apagado: a janela é da tela. Aviso de moderação é registro.
  */
-export default async function NotificacoesPage() {
+export default async function NotificacoesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ t?: string; evento?: string; ordem?: string; ate?: string }>;
+}) {
   const viewer = await getViewer();
+  const busca = await searchParams;
+  // Item 11: a conversa do aviso abre por cima da central.
+  const daqui = enderecoDaTela("/notificacoes", busca);
   const { paraTeAvisar, naSemana } = await centralDeNotificacoes(viewer);
   // Convite de moderação precisa de resposta, e o aviso sozinho não tem
   // onde responder: ele aparece em cima, com os dois botões.
@@ -99,6 +108,14 @@ export default async function NotificacoesPage() {
           ) : null}
         </>
       )}
+
+      {/* Item 11: a conversa do aviso abre aqui, sem sair da central. */}
+      <AbridorDeConversa
+        daqui={daqui}
+        busca={{ t: busca.t, evento: busca.evento }}
+        ordem={busca.ordem}
+        ate={busca.ate}
+      />
     </ContentColumn>
   );
 }

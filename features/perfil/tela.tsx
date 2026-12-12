@@ -34,12 +34,23 @@ export async function TelaDePerfil({
   aba,
   ordem,
   post,
+  daqui,
 }: {
   handle: string;
   aba?: string;
   ordem?: string;
   /** O endereço do post aberto no painel ao lado (`?post=`). */
   post?: string;
+  /**
+   * O endereço desta tela, com busca — `/perfil` quando é o seu,
+   * `/<handle>` quando é de outra pessoa.
+   *
+   * Vem da página, e não é calculado aqui, porque quem monta o abridor do
+   * item 11 é ela: `app/(app)/abridor-de-conversa.tsx` compõe tópicos e
+   * encontros, e uma feature não importa de outra. As duas peças precisam
+   * do **mesmo** endereço, então ele nasce num lugar só.
+   */
+  daqui: string;
 }) {
   const viewer = await getViewer();
   const perfil = await perfilNaTela(viewer, handle);
@@ -144,6 +155,7 @@ export async function TelaDePerfil({
             {abaAtual === "contribuicoes" ? (
               <AbaContribuicoes
                 itens={await respostasDoPerfil(viewer, perfil.id)}
+                daqui={daqui}
                 cartao={fundo.cartao}
               />
             ) : null}

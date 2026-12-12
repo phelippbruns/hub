@@ -261,6 +261,28 @@ Truncar nossas tabelas não é o mesmo que limpar as do Supabase.
 
 ## 2. Testes que não testam
 
+### `getByText` verde com a ação recusada
+
+A jornada da notificação precisava de outra pessoa marcando o meu `@` numa
+contribuição. Ela escrevia o texto, clicava em Contribuir e eu afirmava
+`expect(janela.getByText("oi @meuhandle")).toBeVisible()` — **verde**. Três
+passos depois a tela de Notificações vinha vazia, e eu fui investigar a
+notificação.
+
+A notificação estava certa. **A contribuição é que nunca existiu:** a segunda
+conta não era membro da comunidade, e `createAnswer` a recusou por RN13. O
+texto que a asserção encontrou era o que continuava na caixa — `getByText`
+casa o conteúdo do elemento, e a caixa de escrever é parte da janela.
+
+*Como resolvi:* a asserção passou a ser `respostaPublicada()`, que procura o
+`<article>` do cartão publicado. Com ela a falha aponta o passo que falhou, no
+lugar de aparecer como um defeito na feature seguinte.
+
+**Regra:** afirme o **artefato que a ação cria**, nunca o texto que você
+acabou de digitar. Campo preenchido é entrada; cartão na lista é resultado. É
+a mesma família do `toHaveCount(0)` satisfeito pelo nada — asserção que a
+falha também satisfaz.
+
 ### Todo teste pelo mesmo caminho
 
 A tela de notificações tem dois botões. **Todos os meus testes clicavam em

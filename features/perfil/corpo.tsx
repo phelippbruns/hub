@@ -2,7 +2,7 @@ import Link from "next/link";
 import { EndOfList, SectionTitle, TopicName } from "@/design/components";
 import { haQuantoTempo } from "@/lib/tempo";
 import type { ComunidadeNoPerfil, RespostaNoPerfil } from "@/lib/data/perfil";
-import { enderecoDoTopico } from "@/lib/rotas";
+import { enderecoDeConversaDaqui } from "@/lib/rotas";
 
 function numero(valor: number) {
   return valor.toLocaleString("pt-BR");
@@ -22,9 +22,15 @@ function numero(valor: number) {
  */
 export function AbaContribuicoes({
   itens,
+  daqui,
   cartao = "bg-paper",
 }: {
   itens: RespostaNoPerfil[];
+  /**
+   * O endereço deste perfil, com busca: desde o item 11 o tópico abre por
+   * cima do perfil, em vez de levar para a comunidade.
+   */
+  daqui: string;
   /** Muda com a cor de fundo escolhida: sobre fundo branco o cartão não é branco. */
   cartao?: string;
 }) {
@@ -37,7 +43,10 @@ export function AbaContribuicoes({
       {itens.map((item) => (
         <Link
           key={`${item.criouOTopico ? "t" : "r"}-${item.id}`}
-          href={enderecoDoTopico(item.comunidade.slug, item.topico.slug)}
+          href={enderecoDeConversaDaqui(daqui, item.comunidade.slug, {
+            slug: item.topico.slug,
+            eventoId: null,
+          })}
           className={`${cartao} flex flex-col gap-1 rounded-sm p-3`}
         >
           <span className="text-caption text-inkMuted">

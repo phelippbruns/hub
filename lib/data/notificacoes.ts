@@ -17,7 +17,10 @@ import { viewerProfileId, requireProfileId, type Viewer } from "./viewer";
 import { comAvatares } from "@/lib/midia/deposito";
 import { handlesMencionados } from "@/lib/texto/marcacoes";
 import { domingoMaisRecente } from "@/lib/tempo";
-import { enderecoDoEvento, enderecoDoTopico } from "@/lib/rotas";
+import { enderecoDeConversaDaqui } from "@/lib/rotas";
+
+/** A tela que lista os avisos, e por cima da qual a conversa abre. */
+const TELA_DE_NOTIFICACOES = "/notificacoes";
 
 export type TipoDeNotificacao =
   | "topic_became_hot"
@@ -261,8 +264,24 @@ function destinoDe(
    * não abre, e um aviso que não leva a lugar nenhum é pior que aviso
    * nenhum: a pessoa clica, nada acontece, e ela desliga os avisos.
    */
-  if (topico?.eventId) return enderecoDoEvento(topico.community.slug, topico.eventId);
-  if (topico) return enderecoDoTopico(topico.community.slug, topico.slug);
+  /*
+   * **A conversa abre por cima da central**, não na comunidade (item 11,
+   * 11 de dezembro de 2026). A central tem uma tela só, e é ela que monta o
+   * abridor; se um dia um segundo lugar listar avisos, ele passa o endereço
+   * dele em vez de herdar este.
+   */
+  if (topico?.eventId) {
+    return enderecoDeConversaDaqui(TELA_DE_NOTIFICACOES, topico.community.slug, {
+      slug: "",
+      eventoId: topico.eventId,
+    });
+  }
+  if (topico) {
+    return enderecoDeConversaDaqui(TELA_DE_NOTIFICACOES, topico.community.slug, {
+      slug: topico.slug,
+      eventoId: null,
+    });
+  }
   if (comunidade) return `/c/${comunidade.slug}`;
   return null;
 }
