@@ -189,7 +189,7 @@ Mande o texto quando tiver: o encaixe é direto.
 | **Proteção de deploy desligada** | Desligada para o site ficar visível | Os previews de cada PR também ficaram públicos |
 | **Login com Google** | Fluxo escrito, botão escondido | Falta criar um OAuth Client no Google Cloud Console |
 | **Chave do GIPHY** | Configurada em 10 de outubro, em desenvolvimento e em produção | Sem ela o botão de GIF simplesmente não aparece |
-| **Domínio próprio** | Não há | Hoje o endereço é `hub-livid-omega.vercel.app` |
+| **Domínio próprio** | Não há | Hoje o endereço é `hub-stg-omega.vercel.app`. O antigo, `hub-livid-omega.vercel.app`, responde 307 e redireciona — endereço que já existiu nunca vira 404, e o verificador de deploy segue o redirecionamento |
 
 Os quatro primeiros são aceitáveis enquanto é só teste. **Nenhum deles pode
 continuar assim com gente de verdade no Hub.**

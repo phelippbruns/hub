@@ -649,8 +649,14 @@ para dar para encontrar depois quem passou por autodeclaração.
 ### Deploy
 
 ```bash
-npm run verificar:deploy <url>   # confere que o site publicado responde
+npm run verificar:deploy -- <url>                  # o site publicado responde?
+npm run verificar:deploy -- <url> --commit <sha>   # e responde com ESTE código?
 ```
+
+O endereço de produção é `https://hub-stg-omega.vercel.app`. O `--` é
+obrigatório, senão o npm engole a bandeira. Sem `--commit`, o verificador
+passa contra o build de ontem: foi assim que um merge verde ficou fora do ar
+por uma manhã inteira.
 
 **O deploy de produção aplica as migrations sozinho — e só ele.**
 `vercel-build` chama [scripts/migrar-no-deploy.mts](scripts/migrar-no-deploy.mts) antes do `next build`, e a Vercel prefere esse script ao `build`. Sem isso, mergear uma feature com migration deixava o banco remoto atrás do código, e o erro só aparecia quando alguém usava a tela — aconteceu duas vezes.
