@@ -241,9 +241,13 @@ describe("RN15: apagar e ordenar", () => {
     const textos = lista.map((r) => r.text);
 
     expect(textos[0]).toBe("a campeã");
-    // Empate em 1: a mais recente fica acima.
-    expect(textos[1]).toBe("a recente, empatada");
-    expect(textos[2]).toBe("a antiga, empatada");
+    /*
+      **Empate em 1: a mais antiga fica acima** — decisão do PO em 11 de
+      dezembro de 2026 ("ao efetuar uma contribuição ela deve ser a última
+      do grid"), que desfaz o item 5.2 do protótipo. Está no `vacilos.md`.
+    */
+    expect(textos[1]).toBe("a antiga, empatada");
+    expect(textos[2]).toBe("a recente, empatada");
   });
 
   it("RN15: o relógio ignora as estrelas", async () => {

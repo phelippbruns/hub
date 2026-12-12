@@ -382,6 +382,17 @@ test.describe("a ordem e o descarte", () => {
     const a = (await continuar.boundingBox())!;
     const b = (await descartar.boundingBox())!;
     expect(Math.round(a.y), "os botões voltaram a ficar empilhados").toBe(Math.round(b.y));
-    expect(a.width, "o botão voltou a ocupar a largura inteira").toBeLessThan(caixa.width / 2);
+    /*
+      **Os dois juntos caibam na linha**, e não "cada um mede menos da
+      metade". A primeira versão comparava com `caixa.width / 2`, que é um
+      palpite sobre a largura de duas palavras: na CI, com outra fonte,
+      "Continuar escrevendo" mede 234 px de 420 e reprovava com os botões
+      lado a lado na tela. O que se quer afirmar é que nenhum dos dois
+      esticou para a linha inteira, e isso a soma diz sem opinar sobre
+      fonte.
+    */
+    expect(a.width + b.width, "o botão voltou a ocupar a largura inteira").toBeLessThan(
+      caixa.width,
+    );
   });
 });
