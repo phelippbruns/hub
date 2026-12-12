@@ -84,7 +84,6 @@
      com valor vazio é descartado pelo navegador sem erro nenhum. */
   --s-haloBusca: 0 0 0 3px rgb(166 156 251 / 0.45);
   --s-anelProprio: inset 0 0 0 1px rgb(166 156 251 / 0.4);
-  --s-fileteDestaque: inset 0 2px 0 var(--c-sun);
   --s-fileteDaDica: inset 0 0 0 1px rgb(255 255 255 / 0.08);
 }
 
@@ -206,10 +205,6 @@ html.escuro {
   --text-subtitle--line-height: 26px;
   --text-subtitle--font-weight: 700;
   --text-subtitle--letter-spacing: -0.01em;
-  --text-topicTitle: 28px;
-  --text-topicTitle--line-height: 34px;
-  --text-topicTitle--font-weight: 700;
-  --text-topicTitle--letter-spacing: -0.012em;
   --text-lead: 17px;
   --text-lead--line-height: 24px;
   --text-lead--font-weight: 400;

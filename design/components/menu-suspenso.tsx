@@ -20,6 +20,7 @@ export function MenuSuspenso({
   aberto,
   onFechar,
   ancora,
+  lado = "esquerda",
   children,
   className,
 }: {
@@ -37,6 +38,22 @@ export function MenuSuspenso({
    * fora, e quem fecha é o alternador do botão — um só caminho.
    */
   ancora?: RefObject<HTMLElement | null>;
+  /**
+   * De que lado o balão cresce. `esquerda` é o padrão do Hub.
+   *
+   * O nome diz **para onde ele abre**, não a que borda ele se alinha: o
+   * padrão é `absolute right-0`, que alinha as bordas direitas e faz o balão
+   * crescer para a esquerda. Isso é o certo nos quatro menus que já existem,
+   * porque em todos o botão encosta na borda direita da janela — alinhá-los
+   * à esquerda os jogaria para fora da tela.
+   *
+   * `direita` existe para o menu do post, onde o botão fica no meio da tela
+   * e o balão cobria o texto. O PO pediu em 11 de dezembro de 2026, e
+   * decidiu na mesma conversa que a troca vale **só ali**: duas regras para
+   * a mesma coisa é o começo de uma divergência, e esta está cercada pela
+   * varredura em `menu-suspenso.test.ts`.
+   */
+  lado?: "esquerda" | "direita";
   children: ReactNode;
   className?: string;
 }) {
@@ -88,7 +105,8 @@ export function MenuSuspenso({
           espaço sem ninguém, e com o fechamento por saída de mouse ele
           vira um buraco — o ponteiro atravessa e o menu some no caminho.
         */
-        "bg-paper border-line w-contextPanel absolute right-0 z-30 flex flex-col gap-1 rounded-sm border p-2 shadow-none",
+        "bg-paper border-line w-contextPanel absolute z-30 flex flex-col gap-1 rounded-sm border p-2 shadow-none",
+        lado === "direita" ? "left-0" : "right-0",
         className,
       )}
     >

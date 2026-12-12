@@ -218,6 +218,14 @@ test.describe("RN15: o clique duplo no cartão", () => {
      * medir antes de a tela ter chegado.
      */
     await expect(texto).toBeVisible();
+    /*
+      **Trazer o parágrafo para a tela antes de medir.** O arraste é
+      geometria em coordenada de janela: com o cartão meio fora da dobra, o
+      `mousedown` caía noutro cartão e a seleção voltava com o nome de
+      outra pessoa — e a falha acusava o arraste. Apareceu quando a ordem
+      do empate mudou e este cartão desceu na lista.
+    */
+    await texto.scrollIntoViewIfNeeded();
     const caixa = (await texto.boundingBox())!;
     const meio = caixa.y + caixa.height / 2;
 

@@ -233,6 +233,7 @@ async function PainelAoLado({
       souAutor={dados.souAutor}
       fixado={dados.fixado}
       corpo={dados.corpo}
+      fotos={dados.imagens}
       base={base}
     >
       <CorpoDoPost post={dados} />

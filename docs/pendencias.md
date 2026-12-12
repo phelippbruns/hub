@@ -788,6 +788,30 @@ nativo que o Playwright precisa dispensar à mão.
 
 Vale decidir se queremos, não fazer por simetria.
 
+### 4.23 Até 3 imagens por contribuição — **pedido seu, para a entrega seguinte**
+
+Seu item 8 do PDF das correções do modal: "imagens deve carregar em thumb,
+permitido enviar até 3 imagens, similar ao post no perfil". Você decidiu, na
+mesma conversa, que ele vem **numa próxima entrega**, e o motivo é o banco: a
+tabela de contribuições guarda hoje **uma** imagem (endereço, tipo, medidas e
+quadro parado do GIF), e três exigem migração. A miniatura, a faixa, o
+reordenar e o limite já existem no post, e são o que se reaproveita — o
+trabalho é na camada de dados, não na tela.
+
+A primeira metade do item já está no ar: a imagem da contribuição é
+miniatura e o clique amplia desde a F08.
+
+### 4.24 A separação do cartão escuro no tema escuro — **olhe no ar**
+
+O filete amarelo no topo do cartão de abertura saiu, a seu pedido ("eliminar
+esse contorno amarelo de todo o sistema, manter somente a cor"). Ele existia
+por um motivo medido: no tema escuro o cartão e a página ficam a **2,3:1**, e
+era o filete que separava os dois. No lugar entrou a borda neutra que o resto
+do Hub usa, que separa sem ser amarela.
+
+Olhe no ar, no escuro. Se a separação parecer fraca, o caminho é **clarear o
+cartão** um degrau — não trazer o amarelo de volta.
+
 ## 5. Fila de features
 
 Feito: **F00 a F16**, contando a F12.1. Faltam 5 — e o Web Push, que saiu da

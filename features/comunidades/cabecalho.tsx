@@ -396,10 +396,10 @@ export function CabecalhoDaComunidade({
                 os doze, onde eles têm espaço. */}
             {comunidade.primeirosMembros.slice(0, 5).map((pessoa, i) => (
               <Avatar
+                tamanho="sm"
                 key={i}
                 nome={pessoa.nome}
                 url={pessoa.avatarUrl}
-                tamanho="sm"
                 className={i > 0 ? "-ml-2" : undefined}
               />
             ))}

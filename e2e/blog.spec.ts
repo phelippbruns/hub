@@ -1164,3 +1164,153 @@ test.describe("nonce nas telas do blog", () => {
     }
   });
 });
+
+/**
+ * **As fotos de um post que já existe** — o recado do PO de 11 de dezembro
+ * de 2026: "ao editar um post que já tem foto, elas não abrem em thumb e não
+ * é possível remover as fotos. Após enviar uma foto ela deve manter-se em
+ * thumb ao finalizar o post e caso o usuário clique em cima abrir ela".
+ *
+ * Eram **dois** defeitos, e o primeiro travava tudo: o documento guardado
+ * tem `src`, o editor não declara esse campo e devolvia um nó de imagem sem
+ * atributo nenhum — que o Zod do servidor recusa. Salvar um post com foto
+ * respondia "Confira o post" e não gravava nada. Editar qualquer post com
+ * foto estava impossível.
+ */
+test.describe("as fotos de um post que já existe", () => {
+  /** Publica um post com uma foto e devolve o endereço dele. */
+  async function postComFoto(page: Page, nome: string) {
+    await page.getByRole("button", { name: "Novo post" }).click();
+    await titulo(page).fill(nome);
+    await escrever(page, "um texto antes da foto");
+    await page.setInputFiles('input[type="file"]', {
+      name: "foto.png",
+      mimeType: "image/png",
+      buffer: PNG_DE_UM_PIXEL,
+    });
+    await expect(
+      page.getByRole("list", { name: "Fotos do post" }).getByRole("listitem"),
+    ).toHaveCount(1);
+    await page.getByRole("button", { name: "Publicar" }).click();
+    await page.waitForURL(/post=/);
+  }
+
+  test("RN39: a foto do post publicado é miniatura, e o clique amplia", async ({ page }) => {
+    const handle = await entrarNoApp(page, "thumbpost");
+    await page.goto("/perfil");
+    await perfilCarregado(page, handle);
+
+    await postComFoto(page, "Post com retrato");
+
+    const modal = page.getByRole("dialog", { name: "Post Post com retrato" });
+    await expect(modal).toBeVisible();
+
+    /*
+      É o **mesmo** componente da contribuição: ele nomeia o botão e deixa o
+      `alt` vazio, porque o navegador funde o conteúdo de um botão num nó só.
+      Procurar pelo botão é o que prova que a foto virou controle.
+    */
+    const foto = modal.getByRole("button", { name: /Abrir a imagem/ });
+    await expect(foto).toBeVisible();
+
+    const caixa = (await foto.boundingBox())!;
+    const colunaDoPost = (await modal.boundingBox())!;
+    expect(caixa.width, "a foto do post voltou a ocupar a coluna inteira").toBeLessThan(
+      colunaDoPost.width / 2,
+    );
+
+    await foto.click();
+    const ampliada = page.getByRole("dialog", { name: /Abrir a imagem|imagem de/ }).last();
+    await expect(ampliada).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(ampliada).toBeHidden();
+  });
+
+  test("RN39: editar preserva a foto, e dá para tirá-la", async ({ page }) => {
+    const handle = await entrarNoApp(page, "editarfoto");
+    await page.goto("/perfil");
+    await perfilCarregado(page, handle);
+
+    await postComFoto(page, "Post editável");
+
+    const modal = page.getByRole("dialog", { name: "Post Post editável" });
+    await modal.getByRole("button", { name: "Opções do post" }).click();
+    await page.getByRole("button", { name: "Editar post" }).click();
+
+    const editor = page.getByRole("dialog", { name: "Editar post" });
+    await expect(editor).toBeVisible();
+
+    /*
+      **A foto guardada abre na faixa.** Era o que faltava: sem ela não
+      havia como tirar a foto, e salvar nem chegava ao banco.
+    */
+    const itens = editor.getByRole("list", { name: "Fotos do post" }).getByRole("listitem");
+    await expect(itens).toHaveCount(1);
+
+    // Salvar sem mexer na foto: ela sobrevive.
+    /*
+      **O endereço não muda com o título** (11 de dezembro de 2026): o slug
+      é escrito uma vez, no INSERT. Era o contrário, e custava o post na
+      tela — o modal estava em `?post=post-editavel`, o servidor revalidava
+      o perfil antes de o navegador navegar, e o post desaparecia ao
+      publicar a correção. Está no `vacilos.md`.
+    */
+    await titulo(page).fill("Post editado");
+    await editor.getByRole("button", { name: "Publicar" }).click();
+    await expect(editor).toBeHidden();
+    await expect(page).toHaveURL(/post=post-editavel/);
+
+    const depois = page.getByRole("dialog", { name: "Post Post editado" });
+    await expect(depois).toBeVisible();
+    await expect(depois.getByRole("button", { name: /Abrir a imagem/ })).toBeVisible();
+
+    // E agora tirá-la de verdade.
+    await depois.getByRole("button", { name: "Opções do post" }).click();
+    await page.getByRole("button", { name: "Editar post" }).click();
+
+    const editorDeNovo = page.getByRole("dialog", { name: "Editar post" });
+    await expect(editorDeNovo).toBeVisible();
+    await editorDeNovo.getByRole("button", { name: "Tirar a foto 1" }).click();
+    await expect(
+      editorDeNovo.getByRole("list", { name: "Fotos do post" }).getByRole("listitem"),
+    ).toHaveCount(0);
+
+    await editorDeNovo.getByRole("button", { name: "Publicar" }).click();
+    await expect(editorDeNovo).toBeHidden();
+
+    const semFoto = page.getByRole("dialog", { name: "Post Post editado" });
+    await expect(semFoto.getByRole("heading", { name: "Post editado" })).toBeVisible();
+    await expect(semFoto.getByRole("button", { name: /Abrir a imagem/ })).toHaveCount(0);
+  });
+
+  /**
+   * **O menu do post abre para a direita** (PO, 11 de dezembro de 2026).
+   *
+   * É a única exceção do Hub ao alinhamento à direita do botão: aqui o botão
+   * fica no meio da tela, e o balão crescia por cima do texto do post.
+   */
+  test("o menu de três pontos do post abre para a direita", async ({ page }) => {
+    const handle = await entrarNoApp(page, "menupost");
+    await page.goto("/perfil");
+    await perfilCarregado(page, handle);
+
+    await postComFoto(page, "Post do menu");
+
+    const modal = page.getByRole("dialog", { name: "Post Post do menu" });
+    const botao = modal.getByRole("button", { name: "Opções do post" });
+    await botao.click();
+
+    const balao = page.getByRole("dialog", { name: "Opções do post" });
+    await expect(balao).toBeVisible();
+
+    const caixaDoBotao = (await botao.boundingBox())!;
+    const caixaDoBalao = (await balao.boundingBox())!;
+
+    expect(Math.round(caixaDoBalao.x), "o balão voltou a crescer para a esquerda do botão").toBe(
+      Math.round(caixaDoBotao.x),
+    );
+
+    // E a frase de apoio saiu: a regra continua, a explicação não ocupa o menu.
+    await expect(balao.getByText(/Posts fixados aparecem/)).toHaveCount(0);
+  });
+});

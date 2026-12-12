@@ -324,7 +324,7 @@ describe("RN06: a capa da comunidade", () => {
 /* ------------------------------------------------- a rodada de acabamento */
 
 describe("a ordem das respostas", () => {
-  it("a mais nova vem em cima, por padrão", async () => {
+  it("sem estrela, lê da mais antiga para a mais nova", async () => {
     const { lia, jo, topico, comunidade } = await cenario();
 
     await createAnswer(viewerFor(lia.id), { topicId: topico.id, text: "primeira", media: null });
@@ -332,9 +332,13 @@ describe("a ordem das respostas", () => {
 
     const tela = await topicoPorEndereco(viewerFor(lia.id), comunidade.slug, topico.slug);
 
-    // Quem volta ao tópico quer o que chegou depois da última visita, não
-    // rolar quarenta respostas até o fim.
-    expect(tela.answers?.map((r) => r.text)).toEqual(["segunda", "primeira"]);
+    /*
+      A ordem padrão é por estrelas (RN15); sem nenhuma, as duas empatam em
+      zero, e desde 11 de dezembro de 2026 o empate cai na **mais antiga**.
+      O que a pessoa escreve cai no fim da lista, logo acima de onde ela
+      estava olhando — decisão do PO, no `vacilos.md`.
+    */
+    expect(tela.answers?.map((r) => r.text)).toEqual(["primeira", "segunda"]);
   });
 
   it("dá para ler como conversa, da primeira para a última", async () => {

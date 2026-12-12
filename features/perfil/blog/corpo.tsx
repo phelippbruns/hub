@@ -29,7 +29,7 @@ export function CorpoDoPost({ post }: { post: PostAberto }) {
       {/* `wrap-anywhere`: título é texto de gente. */}
       <h1 className="text-title text-ink wrap-anywhere">{post.titulo}</h1>
 
-      <DocumentoDoPost corpo={post.corpo} imagens={post.imagens} />
+      <DocumentoDoPost corpo={post.corpo} imagens={post.imagens} autor={post.autor.nome} />
 
       {post.souAutor ? null : (
         <ConversarSobreOPost

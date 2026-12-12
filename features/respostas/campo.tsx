@@ -189,11 +189,22 @@ export function CampoDeResposta({
         A borda fica no embrulho e acende junto com o foco do campo
         (`focus-within`): sem isso o anel de foco apareceria dentro da
         caixa, e quem navega por teclado veria dois retângulos.
+
+        **E ela não é mais `ink`.** No tema escuro isso era um contorno
+        branco, e o PO pediu que saísse em 11 de dezembro de 2026: "pode
+        retirar esse contorno branco da caixa de texto (...) o destaque deve
+        ser no card, ao passar o mouse". Então são duas coisas no lugar de
+        uma: o realce do cartão no `hover`, que é o que ele pediu, e a **cor
+        da ação** no foco, que é discreta e continua sendo um sinal.
+
+        O foco não podia simplesmente sumir: a borda é a única pista de onde
+        o cursor está para quem navega por teclado — o `<textarea>` tem
+        `outline-none` justamente porque ela existe.
       */}
       <div className="flex items-start gap-2">
         {eu ? <Avatar nome={eu.nome} url={eu.avatarUrl} tamanho="md" className="mt-1" /> : null}
 
-        <div className="bg-surfacePage focus-within:border-ink flex min-w-0 flex-1 flex-col gap-1 rounded-lg border border-transparent p-2">
+        <div className="bg-surfacePage hover:bg-realce focus-within:border-acao flex min-w-0 flex-1 flex-col gap-1 rounded-lg border border-transparent p-2">
           <label htmlFor={idDoCampo} className="sr-only">
             Sua contribuição
           </label>
@@ -201,7 +212,19 @@ export function CampoDeResposta({
             ref={campo}
             id={idDoCampo}
             name="text"
-            rows={2}
+            /*
+              **Quatro linhas, que é o que 240 caracteres ocupam** aqui — o
+              PO pediu em 11 de dezembro de 2026 ("a caixa de texto deve ter
+              tamanho compatível com 240 caracteres e permitir a visualização
+              de todo o texto"). Eram 2, e a caixa crescia; nascer do tamanho
+              que vai precisar é o que evita a tela se reorganizando embaixo
+              de quem escreve.
+
+              O teto continua sendo `max-h-composeMax`, 6 linhas — duas a
+              mais que o limite exige, então o texto inteiro cabe sem rolagem
+              em qualquer contribuição que o limite permita.
+            */
+            rows={4}
             maxLength={LIMITE}
             placeholder={eu ? `Contribua como ${eu.primeiroNome}` : "Escreva uma contribuição"}
             value={texto}
@@ -321,18 +344,6 @@ export function CampoDeResposta({
             ) : null}
 
             {/*
-            Vermelho a partir de 230, e não só em 240: avisar na linha de
-            chegada não dá tempo de encurtar nada.
-          */}
-            <span
-              className={`text-caption ml-auto ${
-                texto.length >= AVISO_DO_CONTADOR ? "text-error" : "text-inkMuted"
-              }`}
-            >
-              {texto.length} de {LIMITE}
-            </span>
-
-            {/*
             O avião, e só ele. Apagado enquanto não há o que enviar, aceso
             quando há — é o item 7.4 do protótipo. A cor não está sozinha:
             `disabled` e o `title` dizem o que falta, e `aria-describedby`
@@ -342,17 +353,45 @@ export function CampoDeResposta({
             nome renomearia o controle a cada tecla — e é o nome que as 23
             jornadas procuram.
           */}
-            <RoundIconButton
-              type="submit"
-              label="Contribuir"
-              disabled={pendente || oQueFalta !== null}
-              disabledHint={oQueFalta ?? undefined}
-              descrito={oQueFalta ? idDoFalta : undefined}
-              tamanho="sm"
-            >
-              <SendIcon decorative className="size-iconTool" />
-            </RoundIconButton>
+            {/* `ml-auto` no embrulho: o avião fica na direita da fileira,
+                longe dos dois botões de mídia. */}
+            <span className="ml-auto">
+              <RoundIconButton
+                type="submit"
+                label="Contribuir"
+                disabled={pendente || oQueFalta !== null}
+                disabledHint={oQueFalta ?? undefined}
+                descrito={oQueFalta ? idDoFalta : undefined}
+                /*
+                A cor da ação a partir do primeiro caractere, pedido do PO em
+                11 de dezembro de 2026. `temConteudo` e não `texto`, pela
+                mesma razão de sempre: um GIF ou uma imagem sozinhos já são
+                contribuição, e o botão que os envia é o mesmo.
+              */
+                acao={temConteudo}
+              >
+                <SendIcon decorative className="size-iconTool" />
+              </RoundIconButton>
+            </span>
           </div>
+
+          {/*
+            **O contador fica logo abaixo da caixa**, numa linha própria —
+            pedido do PO em 11 de dezembro de 2026: "0 de 240 deve ficar logo
+            abaixo da caixa de texto, seguindo o padrão do sistema". Ele
+            dividia a linha com o avião, e ali competia com os controles em
+            vez de descrever o campo.
+
+            Vermelho a partir de 230, e não só em 240: avisar na linha de
+            chegada não dá tempo de encurtar nada.
+          */}
+          <span
+            className={`text-caption self-end ${
+              texto.length >= AVISO_DO_CONTADOR ? "text-error" : "text-inkMuted"
+            }`}
+          >
+            {texto.length} de {LIMITE}
+          </span>
         </div>
       </div>
 

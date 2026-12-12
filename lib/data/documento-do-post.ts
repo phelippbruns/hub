@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ehDoGiphy } from "@/lib/midia/limites";
 import { LIMITE_DO_CORPO, MAXIMO_DE_NOS } from "@/features/perfil/blog/shared";
 
 /**
@@ -27,7 +28,6 @@ import { LIMITE_DO_CORPO, MAXIMO_DE_NOS } from "@/features/perfil/blog/shared";
  */
 
 /** GIF do GIPHY: a mesma conferência que `features/respostas/actions.ts`. */
-const ehDoGiphy = (valor: string) => /^https:\/\/[a-z0-9.-]*giphy\.com\//i.test(valor);
 
 const medida = z.coerce.number().int().positive().max(10_000);
 
@@ -73,11 +73,27 @@ const quebraSchema = z.object({ type: z.literal("hardBreak") });
  * GIPHY, conferido como em toda outra mídia do Hub. Não há `src` — nem
  * declarado, nem opcional, nem ignorado com aviso. O que o navegador
  * mandar além disto é descartado pelo Zod antes de qualquer coisa ler.
+ *
+ * ## `guardada`, e por que ela não abre a porta que `src` abriria
+ *
+ * Editar um post que já tem foto era **impossível** até 11 de dezembro de
+ * 2026: o documento guardado tem `src`, o editor não reconhece esse campo e
+ * mandava de volta um nó de imagem sem atributo nenhum — que não casa com
+ * nenhum dos dois ramos. O Zod recusava o documento inteiro, e salvar
+ * devolvia "Confira o post" sem dizer o quê. O PO relatou como "ao editar um
+ * post que já tem foto, elas não abrem em thumb e não é possível remover".
+ *
+ * `guardada` é o **índice da foto na lista que este post já tem no banco**,
+ * e o servidor a resolve lendo o próprio post. Ela não é um endereço e não
+ * vira um: o pior que alguém consegue forjando o número é repetir, dentro do
+ * mesmo post, uma foto que já era dele. A impossibilidade de apontar para
+ * fora continua inteira, que é a defesa que importa.
  */
 const imagemSchema = z.object({
   type: z.literal("image"),
   attrs: z.union([
     z.object({ arquivo: z.number().int().min(0).max(MAXIMO_DE_NOS) }),
+    z.object({ guardada: z.number().int().min(0).max(MAXIMO_DE_NOS) }),
     z.object({
       gif: z.string().url().refine(ehDoGiphy, "Esse GIF não veio do GIPHY"),
       largura: medida,
@@ -167,7 +183,8 @@ function contarNos(nos: NoEnviado[]): number {
 }
 
 /** O que cada nó de imagem pede, na ordem em que aparece no documento. */
-export type MidiaPedida = { arquivo: number } | { gif: string; largura: number; altura: number };
+export type MidiaPedida =
+  { arquivo: number } | { guardada: number } | { gif: string; largura: number; altura: number };
 
 /**
  * As mídias que o documento pede, **na ordem dos nós**.

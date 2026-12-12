@@ -260,7 +260,7 @@ export function ModalDoTopico({
   const controles = (
     <>
       <span className="min-w-0 flex-1">
-        <CommunityChip nome={nomeDaComunidade} href={`/c/${comunidadeSlug}`} />
+        <CommunityChip nome={nomeDaComunidade} href={`/c/${comunidadeSlug}`} compacto />
       </span>
 
       {/*

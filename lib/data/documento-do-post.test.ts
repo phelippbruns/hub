@@ -299,3 +299,56 @@ describe("o texto puro, o resumo e o tempo de leitura", () => {
     expect(minutosDeLeitura("palavra ".repeat(400))).toBe(2);
   });
 });
+
+/**
+ * **A foto que o post já tinha volta pelo índice, nunca pelo caminho.**
+ *
+ * Editar um post com foto estava travado: o documento guardado tem `src`, o
+ * editor não declara esse campo, e o nó voltava sem atributo nenhum — que
+ * não casa com nenhum ramo do `attrs`. O Zod recusava o documento inteiro, e
+ * salvar respondia "Confira o post" sem gravar nada.
+ *
+ * O ramo `guardada` é a saída, e ele **não** afrouxa a defesa: o número é um
+ * índice na lista de fotos que o próprio post tem no banco, e o servidor a
+ * lê de lá. O pior que um índice forjado consegue é repetir, dentro do mesmo
+ * post, uma foto que já era dele.
+ */
+describe("a foto já guardada", () => {
+  /** Um parágrafo sempre junto: o documento exige ao menos um. */
+  const doc = (...content: unknown[]) => ({
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "text", text: "texto" }] }, ...content],
+  });
+
+  it("entra pelo índice", () => {
+    const lido = documentoEnviadoSchema.parse(doc({ type: "image", attrs: { guardada: 2 } }));
+    expect(midiasPedidas(lido)).toEqual([{ guardada: 2 }]);
+  });
+
+  it("não entra por caminho, nem com um índice ao lado", () => {
+    expect(() =>
+      documentoEnviadoSchema.parse(doc({ type: "image", attrs: { src: "posts/x.webp" } })),
+    ).toThrow();
+
+    // Com os dois, o `src` é descartado e sobra o índice — e é ele, e só
+    // ele, que o servidor resolve.
+    const lido = documentoEnviadoSchema.parse(
+      doc({ type: "image", attrs: { guardada: 0, src: "https://forjado.test/x.webp" } }),
+    );
+    expect(midiasPedidas(lido)).toEqual([{ guardada: 0 }]);
+  });
+
+  it("índice negativo é recusado", () => {
+    expect(() =>
+      documentoEnviadoSchema.parse(doc({ type: "image", attrs: { guardada: -1 } })),
+    ).toThrow();
+  });
+
+  it("o caminho vencedor continua sendo o do servidor", () => {
+    const lido = documentoEnviadoSchema.parse(doc({ type: "image", attrs: { guardada: 0 } }));
+    const montado = montarDocumento(lido, [{ src: "posts/verdadeiro.webp" }]) as {
+      content: { attrs: { src: string } }[];
+    };
+    expect(montado.content[1]!.attrs.src).toBe("posts/verdadeiro.webp");
+  });
+});

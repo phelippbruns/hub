@@ -425,8 +425,6 @@ test.describe("o encontro abre no modal", () => {
     await criarEncontroOnline(page, comunidade, "Segundo encontro");
 
     await page.goto(`${comunidade}?aba=eventos`);
-    await cartaoDe(page, "Primeiro encontro").click();
-    await expect(painel(page, "Primeiro encontro")).toBeVisible();
 
     const outro = page
       .getByRole("main")
@@ -434,9 +432,29 @@ test.describe("o encontro abre no modal", () => {
       .filter({ hasText: "Segundo encontro" })
       .first();
 
-    // O cartão continua visível atrás — e o clique não chega nele: quem
-    // está no ponto é o véu. `toBeVisible` ficaria verde com a lista
-    // clicável.
+    /*
+      **Rolar até o segundo cartão antes de abrir o primeiro.** Os dois
+      nascem na dobra — medido: o primeiro começa a 571 px numa janela de
+      720 e o segundo a 737, e de uma rodada para a outra eles trocam de
+      lado conforme o que o cabeçalho da comunidade ocupa. Com o modal
+      aberto a página não rola mais, então quem não estava na tela não
+      entra: a medida do véu devolvia "fora da janela", que é honesto e não
+      é o que este teste quer afirmar. Este teste passava por sorte de
+      alguns pixels.
+    */
+    await outro.scrollIntoViewIfNeeded();
+    await cartaoDe(page, "Primeiro encontro").click();
+    await expect(painel(page, "Primeiro encontro")).toBeVisible();
+
+    /*
+      O cartão continua visível atrás — e o clique não chega nele: quem
+      está no ponto é o véu. `toBeVisible` ficaria verde com a lista
+      clicável.
+
+      A rolagem acima é o que torna esta medida possível: `boundingBox` é
+      coordenada de janela, e o que está fora dela não tem ponto para
+      medir.
+    */
     expect(await quemRecebeOClique(page, outro)).toBe("modal");
 
     /*

@@ -1,6 +1,12 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { asViewer, db, makeProfile, resetDatabase } from "./testing/db";
-import { alternarFixado, apagarPost, postsDoPerfil } from "./blog";
+import {
+  alternarFixado,
+  apagarPost,
+  editarPost,
+  fotosGuardadasDoPost,
+  postsDoPerfil,
+} from "./blog";
 import type { Viewer } from "./viewer";
 
 const asMember = (profileId: string): Viewer => ({ kind: "member", profileId });
@@ -96,7 +102,15 @@ describe("o endereço do post sai do título", () => {
     expect(post.slug).toBe("post");
   });
 
-  it("mudar o título muda o endereço; editar o corpo não", async () => {
+  /*
+    **O endereço é escrito uma vez, no INSERT** — decisão de 11 de dezembro
+    de 2026, que desfaz a de 12 de novembro ("mudar o título muda o
+    endereço"). Está no `vacilos.md`: o endereço do post é o que se cola
+    numa conversa, e um acerto de vírgula no título derrubava todos os links
+    já compartilhados. Na tela custava mais: com o modal aberto em
+    `?post=<slug>`, publicar a correção fazia o post **desaparecer**.
+  */
+  it("RN39: mudar o título não muda o endereço", async () => {
     const pessoa = await makeProfile();
     const post = await criarPost(pessoa.id, "Antes");
 
@@ -110,7 +124,8 @@ describe("o endereço do post sai do título", () => {
       where: { id: post.id },
       data: { title: "Depois" },
     });
-    expect(outroTitulo.slug).toBe("depois");
+    expect(outroTitulo.title).toBe("Depois");
+    expect(outroTitulo.slug).toBe("antes");
   });
 });
 
@@ -481,5 +496,126 @@ describe("RN39: fixar, desafixar e apagar", () => {
     expect(linha?.pinnedAt).toBeNull();
     // A linha continua existindo: é ela que impede o endereço ser reusado.
     expect(linha?.slug).toBe("vai-sair");
+  });
+});
+
+/**
+ * **Editar um post não apaga as fotos dele.**
+ *
+ * Era o que acontecia até 11 de dezembro de 2026, e não em silêncio: o
+ * documento guardado tem `src`, o editor não declara esse campo e devolvia
+ * um nó de imagem sem atributo nenhum, que o Zod do servidor recusa. Salvar
+ * respondia "Confira o post" e **não gravava nada** — a edição de qualquer
+ * post com foto estava travada. O PO relatou como "ao editar um post que já
+ * tem foto, elas não abrem em thumb e não é possível remover as fotos".
+ *
+ * O caminho novo é o atributo `guardada`: o navegador manda o **índice** da
+ * foto na lista que este post já tem, e quem resolve é `fotosGuardadasDoPost`,
+ * lendo o banco. Estes testes exercitam os dois lados que importam — a foto
+ * sobrevive, e o índice não alcança foto de outra pessoa.
+ */
+describe("RN39: editar preserva as fotos que o post já tinha", () => {
+  const corpoComImagem = (srcs: string[]) => ({
+    type: "doc",
+    content: srcs.map((src) => ({ type: "image", attrs: { src, largura: 800, altura: 600 } })),
+  });
+
+  it("devolve as fotos guardadas, na ordem dos nós e com as medidas", async () => {
+    const pessoa = await makeProfile();
+    const post = await criarPost(pessoa.id, "Com fotos", {
+      body: corpoComImagem(["posts/a.webp", "posts/b.webp"]),
+    });
+
+    const fotos = await fotosGuardadasDoPost(asMember(pessoa.id), post.id);
+
+    expect(fotos).toEqual([
+      { src: "posts/a.webp", largura: 800, altura: 600 },
+      { src: "posts/b.webp", largura: 800, altura: 600 },
+    ]);
+  });
+
+  it("o documento salvo conserva a foto quando o editor manda o índice", async () => {
+    const pessoa = await makeProfile();
+    const post = await criarPost(pessoa.id, "Antes", {
+      body: corpoComImagem(["posts/a.webp"]),
+    });
+
+    const guardadas = await fotosGuardadasDoPost(asMember(pessoa.id), post.id);
+
+    await editarPost(asMember(pessoa.id), post.id, {
+      titulo: "Depois",
+      documento: {
+        type: "doc",
+        content: [
+          { type: "paragraph", content: [{ type: "text", text: "Só mexi no título." }] },
+          { type: "image", attrs: { guardada: 0 } },
+        ],
+      },
+      // É o que a ação monta a partir de `guardada`.
+      midias: [guardadas[0]!],
+    });
+
+    const salvo = await db.post.findUniqueOrThrow({ where: { id: post.id } });
+    expect(fotosGuardadasDoCorpo(salvo.body)).toEqual(["posts/a.webp"]);
+  });
+
+  it("a lista é só de quem escreveu: a foto de outra pessoa não é alcançável", async () => {
+    const dona = await makeProfile();
+    const outra = await makeProfile();
+    const post = await criarPost(dona.id, "Meu", { body: corpoComImagem(["posts/segredo.webp"]) });
+
+    await expect(fotosGuardadasDoPost(asMember(outra.id), post.id)).rejects.toThrow();
+  });
+});
+
+/** Os `src` de imagem de um corpo guardado, para as asserções acima. */
+function fotosGuardadasDoCorpo(body: unknown): string[] {
+  const achados: string[] = [];
+  const andar = (no: unknown) => {
+    if (Array.isArray(no)) return no.forEach(andar);
+    if (!no || typeof no !== "object") return;
+    const registro = no as { type?: unknown; attrs?: unknown; content?: unknown };
+    if (registro.type === "image") {
+      const src = (registro.attrs as { src?: unknown } | undefined)?.src;
+      if (typeof src === "string") achados.push(src);
+    }
+    if (registro.content) andar(registro.content);
+  };
+  andar(body);
+  return achados;
+}
+
+/**
+ * **O endereço do post não muda quando o título muda** (11 de dezembro de
+ * 2026).
+ *
+ * O gatilho regerava o slug a cada troca de título, e isso derrubava duas
+ * coisas de uma vez: o `?post=` que estava aberto deixava de apontar para
+ * post nenhum — o modal desmontava e o post desaparecia da tela ao publicar
+ * a correção — e todo link `/<handle>/<post>` já compartilhado virava 404.
+ */
+describe("RN39: o slug do post é escrito uma vez", () => {
+  it("RN39: trocar o título não troca o endereço", async () => {
+    const pessoa = await makeProfile();
+    const post = await criarPost(pessoa.id, "Post diag");
+    expect(post.slug).toBe("post-diag");
+
+    const salvo = await editarPost(asMember(pessoa.id), post.id, {
+      titulo: "Post diag dois",
+      documento: {
+        type: "doc",
+        content: [{ type: "paragraph", content: [{ type: "text", text: "um texto" }] }],
+      },
+      midias: [],
+    });
+
+    const noBanco = await db.post.findUniqueOrThrow({
+      where: { id: post.id },
+      select: { slug: true, title: true },
+    });
+    expect(noBanco.title).toBe("Post diag dois");
+    expect(noBanco.slug).toBe("post-diag");
+    // E o que a ação devolve é o que a barra de endereço vai usar.
+    expect(salvo?.slug).toBe("post-diag");
   });
 });

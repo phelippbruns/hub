@@ -324,10 +324,10 @@ export function CartaoDoFeed(item: ItemDoFeed) {
             <span aria-hidden="true" className="flex shrink-0">
               {item.rostos.map((rosto, i) => (
                 <Avatar
+                  tamanho="sm"
                   key={i}
                   nome={rosto.nome}
                   url={rosto.avatarUrl}
-                  tamanho="sm"
                   className={i > 0 ? "-ml-2" : undefined}
                 />
               ))}

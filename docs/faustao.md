@@ -4202,6 +4202,95 @@ espera precisa de uma espera positiva antes.* `allInnerTexts`,
 `boundingBox` e `evaluate` entram na mesma família — satisfeitos pelo nada,
 e o nada é o estado inicial de qualquer página.
 
+### O `cn()` não desempata classe do Tailwind, e oito janelas ficaram com a largura errada
+
+**11 de dezembro de 2026.** O PO abriu a janela de descartar e escreveu
+"modal grande demais, botões muito grandes". Ela mede **720 px** onde pedia
+420 — e não era estilo, era soma de strings.
+
+`design/cn.ts` **não é** o `cn()` que a maioria dos projetos tem: ele é
+`parts.filter(Boolean).join(" ")`, sem `tailwind-merge` nenhum. A `Janela`
+traz `max-w-contentColumn`; a `ConfirmSheet` passa `max-w-authColumn` por
+`className`. As duas vão para o atributo `class`, as duas valem, e quem
+decide é **a ordem em que o CSS as lista** — que é a ordem de geração do
+Tailwind, não a ordem em que eu escrevi. A largura que o componente pede
+perde calada.
+
+E o estrago era de oito telas, não de uma: toda confirmação do Hub —
+sair da comunidade, apagar conta, apagar post, remover membro — passa pela
+mesma `ConfirmSheet`.
+
+**A correção não foi desempatar, foi deixar de empatar:** a `Janela` só
+aplica a largura padrão quando ninguém pediu outra (`/\bmax-w-/` no
+`className`). Trocar o `cn()` por `tailwind-merge` resolveria mais casos e
+custaria uma biblioteca e um comportamento novo em cada componente do
+sistema; a condição resolve o caso que existe.
+
+**O que não viu:** nada. Não há teste de largura de janela, o snapshot
+guarda as classes e as duas estavam lá, e `npm run verificar` passa inteiro.
+Hoje há jornada que **mede** a largura do diálogo de descartar.
+
+### Editar um post com foto era impossível, e a tela não dizia nada
+
+**11 de dezembro de 2026.** O PO: "ao editar um post que já tem foto, elas
+não abrem em thumb e não é possível remover as fotos". Medido, era pior que
+isso: **salvar não chegava ao banco**. O nó de imagem guardado carrega
+`src`; o schema do editor não declara esse campo, então o documento voltava
+com um nó de imagem sem atributo nenhum — e o Zod do servidor o recusa. A
+resposta era "Confira o post", e nada gravava.
+
+Três coisas tiveram de existir para a edição voltar: o nó `{ guardada: n }`,
+que é o índice da foto **na lista do próprio post** (nunca um caminho — o
+navegador não manda caminho, essa é a regra que protege o post de virar
+rastreador de IP), `fotosGuardadasDoPost()` para o servidor resolver esse
+índice, e a faixa do editor semeada com as fotos que o post já tinha.
+
+**E havia um segundo defeito por baixo**, que só apareceu quando o primeiro
+saiu: o contador do corpo dizia **"0 de 5.000"** com o texto do post na
+tela, e o Publicar ficava desligado dizendo "Escreva ao menos um parágrafo".
+`useEditorState` guarda o resultado do seletor e só o refaz quando chega uma
+**transação** — e o conteúdo inicial entra pela opção `content`, que não é
+transação nenhuma. Forçar um redesenho quando o editor nasce **não resolve**
+(foi tentado, com `onCreate`): o valor cacheado não é refeito por
+renderização. Hoje, antes da primeira tecla, quem diz o texto é o documento
+que semeou o editor; depois, o editor. A fronteira é `corpoMexido`, que já
+existia para o aviso de rascunho.
+
+**Por que nenhuma jornada pegou:** as que editam post **digitam** antes de
+publicar, e digitar dispara a transação que acorda o contador. O caminho
+que ninguém testava era o mais comum de todos — abrir, corrigir o título,
+publicar.
+
+### O post desapareceu ao publicar a correção do título
+
+**11 de dezembro de 2026.** Com o modal do post aberto, trocar o título e
+publicar deixava a tela **sem post nenhum**: o modal fechava, a lista
+mostrava o título novo, e o endereço continuava o antigo.
+
+A cadeia, medida com `framenavigated` e um `console.log` na ação: o gatilho
+`posts_set_slug` regerava o slug a cada troca de título; a ação revalidava
+o perfil **antes** de o navegador navegar; o `?post=<slug-antigo>` da barra
+de endereço deixava de casar com post nenhum; o servidor devolvia a página
+**sem** o modal; o editor dentro dele desmontava — e o `router.push` para o
+endereço novo, que morava num `useEffect` desse editor, **nunca rodou**.
+
+Eu persegui o `push` por três rodadas de jornada antes de instrumentar. O
+que resolveu foi o `console.log` no efeito: ele apareceu uma vez (na
+criação) e não apareceu na edição, e aí a pergunta deixou de ser "por que o
+push não navega" e passou a ser "por que o efeito não existe".
+
+**A correção é no banco, e é de produto:** o slug do post passa a ser
+escrito **uma vez**, no INSERT. O que estava em jogo fora da tela era maior
+que o sintoma — `/<handle>/<post>` é o endereço que se cola numa conversa, e
+um acerto de vírgula no título derrubava todos os links já compartilhados
+daquele post. É a mesma regra que o Hub já cumpre em @ e em tópico:
+endereço que já existiu nunca vira 404. A decisão anterior está desfeita no
+`vacilos.md`.
+
+**A barreira:** `lib/data/blog.db.test.ts` afirma hoje o **contrário** do
+que afirmava ontem — "mudar o título não muda o endereço" —, e a jornada
+confere que o `?post=` continua o mesmo depois de publicar.
+
 ## 7. Placar
 
 Dos erros registrados, os que **não podem voltar** são os que ganharam

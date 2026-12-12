@@ -517,10 +517,22 @@ export const TEMAS_DA_TELA = ["claro", "escuro"] as const;
  * paleta nenhuma.
  */
 export function fundoDaPagina(tema: "claro" | "escuro"): string {
-  const hex = tema === "escuro" ? colorDark.surfacePage! : color.surfacePage;
+  return `rgb(${canaisDaCor("surfacePage", tema)})`;
+}
+
+/**
+ * Os três canais de uma cor de token, como o navegador os escreve: `"166,
+ * 156, 251"`.
+ *
+ * É a forma de medir uma cor que pode vir **com transparência**: o anel da
+ * própria contribuição é `rgba(..., 0.4)`, e comparar com `rgb(...)` não
+ * casa. Os canais casam nos dois casos, e continuam vindo do token.
+ */
+export function canaisDaCor(nome: keyof typeof color, tema: "claro" | "escuro"): string {
+  const hex = (tema === "escuro" ? colorDark[nome] : undefined) ?? color[nome];
   const canal = (de: number) => Number.parseInt(hex.slice(de, de + 2), 16);
 
-  return `rgb(${canal(1)}, ${canal(3)}, ${canal(5)})`;
+  return `${canal(1)}, ${canal(3)}, ${canal(5)}`;
 }
 
 export async function aplicarTemaNaTela(page: Page, tema: "claro" | "escuro") {

@@ -1,4 +1,6 @@
 import { Fragment, type ReactNode } from "react";
+import { MidiaDaContribuicao } from "@/design/components";
+import { ehDoGiphy } from "@/lib/midia/limites";
 
 /**
  * O corpo do post, desenhado a partir do JSON do Tiptap.
@@ -23,10 +25,19 @@ import { Fragment, type ReactNode } from "react";
  * um caminho cru, que o navegador procura ao lado da página e não acha —
  * exatamente o defeito que a foto de perfil teve da F02 à F12.
  */
-export function DocumentoDoPost({ corpo, imagens }: { corpo: unknown; imagens: string[] }) {
+export function DocumentoDoPost({
+  corpo,
+  imagens,
+  autor,
+}: {
+  corpo: unknown;
+  imagens: string[];
+  /** Quem escreveu: é o que nomeia o botão da foto para o leitor de tela. */
+  autor: string;
+}) {
   const contador = { imagem: 0 };
 
-  return <div className="flex flex-col gap-3">{filhos(corpo, imagens, contador)}</div>;
+  return <div className="flex flex-col gap-3">{filhos(corpo, imagens, contador, autor)}</div>;
 }
 
 type Contador = { imagem: number };
@@ -39,9 +50,11 @@ type No = {
   marks?: unknown;
 };
 
-function filhos(no: unknown, imagens: string[], contador: Contador): ReactNode {
+function filhos(no: unknown, imagens: string[], contador: Contador, autor: string): ReactNode {
   const lista = conteudoDe(no);
-  return lista.map((filho, i) => <Fragment key={i}>{desenhar(filho, imagens, contador)}</Fragment>);
+  return lista.map((filho, i) => (
+    <Fragment key={i}>{desenhar(filho, imagens, contador, autor)}</Fragment>
+  ));
 }
 
 function conteudoDe(no: unknown): No[] {
@@ -54,10 +67,14 @@ function conteudoDe(no: unknown): No[] {
   return [];
 }
 
-function desenhar(no: No, imagens: string[], contador: Contador): ReactNode {
+function desenhar(no: No, imagens: string[], contador: Contador, autor: string): ReactNode {
   switch (no.type) {
     case "paragraph":
-      return <p className="text-postBody text-ink wrap-anywhere">{linha(no, imagens, contador)}</p>;
+      return (
+        <p className="text-postBody text-ink wrap-anywhere">
+          {linha(no, imagens, contador, autor)}
+        </p>
+      );
 
     /*
      * **Dois níveis, e o desenho respeita o nível** (PO, 10 de dezembro de
@@ -76,13 +93,13 @@ function desenhar(no: No, imagens: string[], contador: Contador): ReactNode {
       if (nivel === 3) {
         return (
           <h3 className="text-postSubtitle text-ink mt-3 wrap-anywhere">
-            {linha(no, imagens, contador)}
+            {linha(no, imagens, contador, autor)}
           </h3>
         );
       }
       return (
         <h2 className="text-postTitle text-ink mt-3 wrap-anywhere">
-          {linha(no, imagens, contador)}
+          {linha(no, imagens, contador, autor)}
         </h2>
       );
     }
@@ -90,36 +107,57 @@ function desenhar(no: No, imagens: string[], contador: Contador): ReactNode {
     case "blockquote":
       return (
         <blockquote className="text-postBody border-lavender text-inkMuted border-l-4 pl-3 italic">
-          {filhos(no, imagens, contador)}
+          {filhos(no, imagens, contador, autor)}
         </blockquote>
       );
 
     case "bulletList":
       return (
         <ul className="text-postBody text-ink flex list-disc flex-col gap-1 pl-5">
-          {filhos(no, imagens, contador)}
+          {filhos(no, imagens, contador, autor)}
         </ul>
       );
 
     case "orderedList":
       return (
         <ol className="text-postBody text-ink flex list-decimal flex-col gap-1 pl-5">
-          {filhos(no, imagens, contador)}
+          {filhos(no, imagens, contador, autor)}
         </ol>
       );
 
     case "listItem":
-      return <li className="wrap-anywhere">{filhos(no, imagens, contador)}</li>;
+      return <li className="wrap-anywhere">{filhos(no, imagens, contador, autor)}</li>;
 
     case "image": {
       // O endereço assinado chega de fora, na ordem dos nós.
       const src = imagens.at(contador.imagem);
       contador.imagem += 1;
       if (!src) return null;
-      const alt = typeof no.attrs?.alt === "string" ? no.attrs.alt : "";
+
+      /*
+        **A foto do post é miniatura, e o clique amplia** — pedido do PO em
+        11 de dezembro de 2026: "após enviar uma foto ela deve manter-se em
+        thumb ao finalizar o post e caso o usuário clique em cima abrir ela".
+        Ela ocupava a largura inteira da coluna.
+
+        Quem desenha é o **mesmo** componente da contribuição: ele já reserva
+        o espaço antes de a imagem chegar (senão o texto pula), já deixa o
+        GIF parado até o mouse, já amplia na `Janela` e já nomeia o botão em
+        vez da imagem. Um segundo jeito de mostrar foto divergiria na
+        primeira correção feita só de um lado.
+      */
+      const largura = typeof no.attrs?.largura === "number" ? no.attrs.largura : null;
+      const altura = typeof no.attrs?.altura === "number" ? no.attrs.altura : null;
+
       return (
-        // eslint-disable-next-line @next/next/no-img-element -- endereço assinado, de validade curta
-        <img src={src} alt={alt} loading="lazy" decoding="async" className="rounded-sm" />
+        <span className="flex">
+          <MidiaDaContribuicao
+            url={src}
+            autor={autor}
+            tipo={ehDoGiphy(src) ? "gif" : "image"}
+            medidas={{ largura, altura }}
+          />
+        </span>
       );
     }
 
@@ -135,8 +173,8 @@ function desenhar(no: No, imagens: string[], contador: Contador): ReactNode {
 }
 
 /** O conteúdo de um bloco de uma linha só (parágrafo, subtítulo). */
-function linha(no: No, imagens: string[], contador: Contador): ReactNode {
-  return filhos(no, imagens, contador);
+function linha(no: No, imagens: string[], contador: Contador, autor: string): ReactNode {
+  return filhos(no, imagens, contador, autor);
 }
 
 /**

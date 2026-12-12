@@ -248,6 +248,8 @@ export function Janela({
    * Quem mostrou isto foi uma jornada, não uma revisão: `getByRole("heading")`
    * dentro do diálogo passou a achar dois elementos.
    */
+  /** Quem desenha pediu uma largura própria? Ver a nota na caixa. */
+  const pediuLargura = /\bmax-w-/.test(className ?? "");
   const tituloComoRotulo = aparencia === "conteudo";
   const tituloEscondido = aparencia === "midia";
 
@@ -305,9 +307,22 @@ export function Janela({
         aria-label={tituloComoRotulo ? titulo : undefined}
         className={cn(
           "flex max-h-full min-h-0 flex-col",
-          semMoldura
-            ? "max-w-contentColumn"
-            : "bg-paper max-w-contentColumn w-full rounded-t-lg p-3 sm:rounded-lg",
+          /*
+            **A largura padrão só entra quando ninguém pediu outra.**
+
+            Era incondicional, e o `cn()` do Hub **não desempata classes do
+            Tailwind** — ele só cola strings. Uma janela que pedisse
+            `max-w-authColumn` ficava com as duas no `class`, e quem vencia
+            era a que o CSS listasse por último: as oito telas de confirmação
+            do Hub saíam com 720 px em vez de 420. O PO viu no diálogo de
+            descartar, em 11 de dezembro de 2026: "modal grande demais".
+
+            Trocar o `cn()` por um que desempate traria uma dependência e
+            mexeria em todo componente do sistema. Ler a prop aqui resolve o
+            caso que existe, e é explícito.
+          */
+          !pediuLargura && "max-w-contentColumn",
+          semMoldura ? "" : "bg-paper w-full rounded-t-lg p-3 sm:rounded-lg",
           className,
         )}
       >
@@ -343,7 +358,17 @@ export function Janela({
         <div
           className={cn(
             "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto",
-            aparencia === "cartao" && "mt-2",
+            /*
+              **A `midia` é a única sem respiro**, e por um motivo: ali o X
+              flutua sobre o véu, fora da caixa, então não há cabeçalho de
+              que se afastar.
+
+              Na `conteudo` não havia, e o cartão escuro do tópico nascia
+              colado na pílula da comunidade — o PO apontou em 11 de dezembro
+              de 2026: "os espaçamentos não parecem estar corretos,
+              componentes muito colados".
+            */
+            aparencia !== "midia" && "mt-2",
           )}
         >
           {children}

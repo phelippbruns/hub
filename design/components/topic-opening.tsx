@@ -59,15 +59,41 @@ export function TopicOpening({
         sem a reserva, um nome longo passa por baixo do botão e as duas
         últimas palavras ficam ilegíveis.
       */}
-      {seguir ? <span className="absolute top-2 right-2">{seguir}</span> : null}
+      {/*
+        16 px das duas bordas, que é o respiro interno do próprio cartão
+        (`p-3`). Eram 8, e o PO apontou em 11 de dezembro de 2026: "está
+        muito próximo à borda do card". Controle redondo fica a 16 px de
+        qualquer borda de cartão no Hub.
+      */}
+      {seguir ? <span className="absolute top-3 right-3">{seguir}</span> : null}
 
+      {/*
+        **O nome do tópico tem um tamanho só no Hub, e são 22 px.**
+
+        Era `topicTitle`, 28 px, só para o tópico aberto — e o mesmo nome no
+        cartão da lista da comunidade era `question`, 22. O PO pediu o número
+        para reduzir em 11 de dezembro de 2026 ("o título está muito grande,
+        preciso saber o tamanho da fonte"), e a resposta foi juntar os dois:
+        um nome de tópico não muda de tamanho por estar aberto.
+
+        `topicTitle` saiu do design system junto, senão ele volta na próxima
+        tela que precisar de um título de conversa.
+      */}
       {nome ? (
-        <h1 className={`text-topicTitle wrap-anywhere ${seguir ? "pr-controlLg" : ""}`}>
+        <h1 className={`text-question wrap-anywhere ${seguir ? "pr-controlLg" : ""}`}>
           <TopicName>{nome}</TopicName>
         </h1>
       ) : null}
 
-      <p className="text-lead wrap-anywhere">{abertura}</p>
+      {/*
+        16 px entre o nome e a abertura, e não 8: com os dois a 8 px o bloco
+        lia como um parágrafo só. É o "o espaçamento da fonte e do título
+        parece pequeno" do mesmo recado. São os 8 do `gap` mais estes 8.
+
+        Só quando há nome — a tela de convite desenha este cartão sem ele, e
+        ali o respiro não teria de quem se afastar.
+      */}
+      <p className={`text-lead wrap-anywhere ${nome ? "mt-2" : ""}`}>{abertura}</p>
 
       {/* Depois do texto: a abertura é a pergunta, e a imagem acompanha. */}
       {midia ? <div className="flex">{midia}</div> : null}
