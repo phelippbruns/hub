@@ -1788,3 +1788,30 @@ de confiada ao `IN`.
 e um terceiro, que já existia, cujo **título dizia "mais recente" enquanto
 afirmava "mais antiga"** desde a virada de 11 de dezembro. Os dois voltaram a
 concordar.
+
+---
+
+## 41. "Membro" em lista virou amarelo — numa lista só
+
+**12 de dezembro de 2026.** O PO, no item 1 do PDF "Correções global": "o
+ícone de entrar deve ser alterado para membro, o roxo deve se tornar o
+amarelo".
+
+Isso desfaz a decisão de **30 de novembro de 2026**, registrada no próprio
+`botao-de-entrar.tsx`: em lista, o membro é discreto, porque quem é membro
+de seis comunidades numa lista de dez veria seis amarelos e o amarelo
+deixaria de significar "olhe aqui" — a regra de **um `sun` por tela**.
+
+*Como as duas convivem:* o amarelo entrou como prop, e quem a passa é só a
+lista de **Recomendações do Hub**. Ali a consulta traz exclusivamente
+comunidades de que a pessoa **não** é membro, então o amarelo nunca marca
+"você é membro": marca "você acabou de entrar nesta". Um por tela, por
+construção, e não por disciplina. Em Explorar e na Busca, onde membro e não
+membro convivem na mesma rolagem, nada muda.
+
+*E dois terços do item já funcionavam.* "O ícone deve ser alterado para
+membro" e "ela não deve sumir" já eram verdade — medi antes de mexer, e
+está no `faustao.md` porque eu havia escrito a causa errada no plano.
+
+**Estado:** ✅ Feito. Três asserções na jornada: uma de regressão (o
+amarelo) e duas de vigilância, que nunca viram o defeito vermelho.

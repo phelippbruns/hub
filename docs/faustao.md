@@ -101,6 +101,31 @@ variante, não a classe.
 resolvida, a medida está medindo outra coisa. Pergunte o que a tela mostra
 antes de defender o número.
 
+### Escrevi a causa no plano e ela não sobrevivia a um teste
+
+**12 de dezembro de 2026.** O item 1 do PDF do PO tem três frases: o botão
+vira "Membro", o roxo vira amarelo, e "ela não deve sumir, somente após o
+usuário alterar de página". Eu li a terceira como relato de defeito,
+encontrei uma explicação que fechava — toda Server Action invalida a rota, e
+a consulta de recomendações exclui quem já é membro — e **escrevi isso no
+plano como causa**, com um componente para resolver.
+
+*O que a medida disse:* a linha nunca sumia. Escrevi a jornada, ela passou;
+tirei o componente, ela passou igual; **forcei** a revalidação do Início e
+ela passou de novo. A resposta de uma Server Action não re-renderiza a rota
+em que foi chamada, e o componente que eu tinha acabado de escrever não
+mudava nada que alguém pudesse ver.
+
+*O que custou:* um componente, uma jornada desenhada em volta de um defeito
+que não existe, e um plano aprovado com uma causa errada dentro. O que não
+custou foi tempo de produção, porque a ordem foi: escreveu, mediu, apagou.
+
+**Regra:** a mesma que o `wrap-anywhere` já tinha cobrado — **causa entra
+depois da medida**. E uma nova: barreira que passa com a correção removida
+não é barreira. Antes de confiar numa jornada nova, tire a correção e veja
+ela ficar vermelha; se ficar verde, ou o defeito não existe ou o teste mede
+outra coisa.
+
 ### Migrations não sobem junto com o código
 
 Duas vezes — F02 e F04 — mergeei uma feature com migration e deixei o banco

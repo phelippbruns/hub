@@ -248,6 +248,107 @@ test.describe("clicar na comunidade abre a comunidade", () => {
     await expect(page).toHaveURL(/\/c\/[^/?]+$/);
   });
 
+  test("entrar numa recomendada não a apaga, e o # fica amarelo", async ({ page }) => {
+    await entrarNoApp(page, "ficaamarela");
+    await page.goto("/inicio");
+
+    /*
+      **Os três pedidos do item 1** do PDF "Correções global" (PO, 12 de
+      dezembro de 2026): "o ícone de entrar deve ser alterado para membro, o
+      roxo deve se tornar o amarelo, ela não deve sumir, somente após o
+      usuário alterar de página. isso possibilita ao usuário clicar na
+      comunidade".
+
+      **Dos três, só um estava quebrado**, e isso foi medido antes de
+      consertado. A linha **já** não sumia: medi com a revalidação do
+      Início forçada e ela continuou na tela, porque a resposta da Server
+      Action não re-renderiza a rota atual. O que faltava era o amarelo.
+
+      As três asserções ficam assim mesmo. A do amarelo é regressão — ela
+      reprovava antes. As outras duas são **vigilância**: nunca viram o
+      defeito vermelho, e estão aqui porque o PO escreveu as três como
+      requisito e qualquer uma pode se perder numa mudança de caminho do
+      Next sem nada quebrar.
+    */
+    /*
+      **Esperar a seção, nunca contá-la.** `count()` não espera por nada, e as
+      Recomendações chegam num `<Suspense>` depois do fim do feed: a primeira
+      versão deste teste pulou as duas vezes que rodou, e teste pulado não
+      prova coisa nenhuma — é a mesma família do `toHaveCount(0)` satisfeito
+      pelo nada.
+    */
+    await expect(page.getByRole("heading", { name: "Recomendações do Hub" })).toBeVisible();
+
+    const entrar = page.getByRole("button", { name: /^Entrar em / }).first();
+    await expect(entrar).toBeVisible();
+
+    /*
+      **Esperar a resposta da ação antes de medir**, e não um tempo fixo.
+      O estado do botão é otimista: ele vira "Membro" antes de o servidor
+      responder, e medir aí passaria verde com a ação recusada no caminho.
+    */
+    const revalidacao = page.waitForResponse(
+      (r) => r.request().method() === "POST" && r.status() < 400,
+    );
+    await entrar.click();
+    await revalidacao;
+
+    // 1. Virou "Membro", e continua na tela depois da revalidação.
+    const comoMembro = page.getByRole("button", { name: /^Membro de / }).first();
+    await expect(comoMembro, "a linha sumiu ao entrar").toBeVisible();
+
+    // 2. O disco do # ficou amarelo. Mede a cor pintada, nunca a classe.
+    const amarelo = await page.evaluate(() => {
+      const alvo = document.createElement("span");
+      alvo.style.backgroundColor = getComputedStyle(document.documentElement)
+        .getPropertyValue("--c-sun")
+        .trim();
+      document.body.append(alvo);
+      const lido = getComputedStyle(alvo).backgroundColor;
+      alvo.remove();
+      return lido;
+    });
+    await expect(comoMembro.locator("span[aria-hidden='true']").first()).toHaveCSS(
+      "background-color",
+      amarelo,
+    );
+
+    // 3. E dá para abrir a comunidade, que é o motivo de tudo isto.
+    await page.locator("a[href^='/c/']:not([href*='?'])").first().click();
+    await expect(page).toHaveURL(/\/c\/[^/?]+$/);
+  });
+
+  test("ao voltar ao Início, a comunidade em que entrei saiu das recomendadas", async ({
+    page,
+  }) => {
+    await entrarNoApp(page, "saidepois");
+    await page.goto("/inicio");
+
+    await expect(page.getByRole("heading", { name: "Recomendações do Hub" })).toBeVisible();
+
+    const entrar = page.getByRole("button", { name: /^Entrar em / }).first();
+    await expect(entrar).toBeVisible();
+    const rotulo = (await entrar.getAttribute("aria-label"))!;
+    const nome = rotulo.replace("Entrar em ", "");
+    await entrar.click();
+    await expect(page.getByRole("button", { name: /^Membro de / }).first()).toBeVisible();
+
+    /*
+      **A outra metade da decisão**, e a que torna a primeira segura: a lista
+      é congelada até a pessoa sair da página, não para sempre. Sem esta
+      asserção, congelar a lista seria indistinguível de a consulta ter
+      parado de excluir quem já é membro — e a comunidade ficaria sendo
+      recomendada à pessoa que já entrou nela, para sempre.
+    */
+    await page.goto("/comunidades");
+    await page.goto("/inicio");
+
+    const recomendadas = page.getByRole("list", { name: "Comunidades recomendadas" });
+    if ((await recomendadas.count()) > 0) {
+      await expect(recomendadas.getByText(nome, { exact: true })).toHaveCount(0);
+    }
+  });
+
   test("na Busca, o resultado de comunidade abre", async ({ page }) => {
     await entrarNoApp(page, "clicabusca");
     await page.goto("/busca?q=musica");

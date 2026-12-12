@@ -37,6 +37,7 @@ export function BotaoDeEntrar({
   oQue,
   onToggle,
   tom = "padrao",
+  destacarEntrada = false,
   className,
 }: {
   membro: boolean;
@@ -45,6 +46,22 @@ export function BotaoDeEntrar({
   onToggle?: () => void;
   /** `destaque`: dentro do cartão escuro do destaque, o fundo vira um véu claro. */
   tom?: "padrao" | "destaque";
+  /**
+   * **O amarelo que diz "você acabou de entrar"**, e não "você é membro".
+   *
+   * O PO pediu em 12 de dezembro de 2026, no item 1 do PDF "Correções
+   * global": "o ícone de entrar deve ser alterado para membro, o roxo deve
+   * se tornar o amarelo". A regra de **um `sun` por tela** continua de pé —
+   * e é por isso que isto é prop, e não o padrão de membro em lista.
+   *
+   * Quem a passa é a lista de **Recomendações do Hub**, e só ela. Ali a
+   * consulta só traz comunidades de que a pessoa **não** é membro, então o
+   * amarelo marca exatamente a que ela acabou de tocar: um por tela, por
+   * construção. Em Explorar e na Busca, onde membro e não membro convivem na
+   * mesma rolagem, o membro continua discreto — seis amarelos numa lista de
+   * dez fariam o amarelo parar de significar "olhe aqui".
+   */
+  destacarEntrada?: boolean;
   className?: string;
 }) {
   return (
@@ -77,10 +94,14 @@ export function BotaoDeEntrar({
         className={cn(
           "rounded-pill size-chipFeed grid place-items-center",
           membro
-            ? // Contornado: "isto está feito". A borda é de 2 px como as
-              // outras marcas do sistema, onde a borda é o corpo e não a
-              // moldura.
-              "border-lavender text-lavender box-border border-2"
+            ? destacarEntrada
+              ? // Cheio em sun: "pronto, você está dentro". Ver a nota da
+                // prop — é o estado recém-trocado, não o estado membro.
+                "bg-sun text-onAccent"
+              : // Contornado: "isto está feito". A borda é de 2 px como as
+                // outras marcas do sistema, onde a borda é o corpo e não a
+                // moldura.
+                "border-lavender text-lavender box-border border-2"
             : "bg-lavender text-onAccent",
         )}
       >

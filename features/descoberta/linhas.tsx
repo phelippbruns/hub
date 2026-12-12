@@ -38,9 +38,15 @@ export function LinhaComunidade({
   comunidade,
   mostrarRespostasHoje = false,
   emGrupo = false,
+  destacarEntrada = false,
 }: {
   comunidade: ComunidadeNaLista;
   mostrarRespostasHoje?: boolean;
+  /**
+   * Entrar pinta a cápsula de amarelo. Só as Recomendações do Hub passam
+   * isto — ver a nota da prop em `BotaoDeEntrar`.
+   */
+  destacarEntrada?: boolean;
   /**
    * Dentro de uma `ListaAgrupada`: a linha perde o fundo e o raio próprios.
    *
@@ -122,6 +128,7 @@ export function LinhaComunidade({
       <BotaoDeEntrar
         membro={membro}
         oQue={comunidade.name}
+        destacarEntrada={destacarEntrada}
         onToggle={pendente ? undefined : alternar}
       />
     </div>
