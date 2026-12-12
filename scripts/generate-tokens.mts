@@ -612,6 +612,7 @@ const GRUPOS_DE_MEDIDA: { nome: string; escala: number; nota?: string; medidas: 
     medidas: [
       "navRail",
       "composeMax",
+      "composeContribuicao",
       "navRailOpen",
       "cover",
       "contextPanel",

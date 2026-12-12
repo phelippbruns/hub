@@ -286,36 +286,56 @@ test.describe("o cabeçalho e o cartão da pergunta", () => {
 });
 
 test.describe("a caixa de contribuir", () => {
-  test("o contador fica abaixo da caixa, e não na fileira", async ({ page }) => {
+  test("o aviso de limite fica entre a caixa e os botões, e só em 240", async ({ page }) => {
     await entrarNoApp(page);
     const { modal } = await topicoAberto(page);
 
+    /*
+      **O contador permanente saiu** — PO, 12 de dezembro de 2026: "eliminar
+      o contador de dígitos". O que ficou avisa no limite, e ele disse onde:
+      "não pode ficar embaixo do botão de enviar onde é hoje, ele deve ficar
+      embaixo da caixa de texto, deve haver espaço compatível (...) entre os
+      botões de envio e caixa de texto".
+
+      São três asserções porque são três pedidos diferentes, e cada um erra
+      calado sozinho: ele pode voltar a existir sempre, pode voltar para a
+      linha dos botões, e a folga pode sumir numa troca de `gap`.
+    */
     const campo = campoDeContribuicao(modal);
-    const contador = modal.getByText(/^\d+ de 240$/);
+    const aviso = modal.getByText(/ de 240/);
 
-    await expect(contador).toBeVisible();
+    await campo.fill("a".repeat(239));
+    await expect(aviso, "o contador permanente voltou").toHaveCount(0);
+
+    await campo.fill("a".repeat(240));
+    await expect(aviso).toBeVisible();
+
     const caixaDoCampo = (await campo.boundingBox())!;
-    const caixaDoContador = (await contador.boundingBox())!;
+    const caixaDoAviso = (await aviso.boundingBox())!;
+    const fileira = (await modal.getByRole("button", { name: "Adicionar imagem" }).boundingBox())!;
 
-    expect(caixaDoContador.y, "o contador voltou para a linha dos botões").toBeGreaterThanOrEqual(
+    expect(caixaDoAviso.y, "o aviso não está abaixo da caixa de texto").toBeGreaterThanOrEqual(
       caixaDoCampo.y + caixaDoCampo.height,
     );
+    expect(caixaDoAviso.y, "o aviso desceu para a linha dos botões").toBeLessThan(fileira.y);
+    expect(
+      fileira.y - (caixaDoCampo.y + caixaDoCampo.height),
+      "sumiu a folga entre a caixa e os botões",
+    ).toBeGreaterThanOrEqual(8);
   });
 
-  test("a caixa nasce com espaço para 240 caracteres, e os mostra sem rolar", async ({ page }) => {
+  test("a caixa nasce com uma linha e cresce até quatro", async ({ page }) => {
     await entrarNoApp(page);
     const { modal } = await topicoAberto(page);
 
     const campo = campoDeContribuicao(modal);
     const vazia = (await campo.boundingBox())!;
-    expect(vazia.height, "a caixa voltou a nascer com duas linhas").toBeGreaterThanOrEqual(80);
+    expect(vazia.height, "a caixa voltou a nascer com quatro linhas").toBeLessThanOrEqual(40);
 
     await campo.fill("a".repeat(240));
-
-    const rola = await campo.evaluate(
-      (e) => (e as HTMLTextAreaElement).scrollHeight > (e as HTMLTextAreaElement).clientHeight + 1,
-    );
-    expect(rola, "240 caracteres não couberam sem rolagem").toBe(false);
+    const cheia = (await campo.boundingBox())!;
+    expect(cheia.height, "a caixa não cresceu com o texto").toBeGreaterThan(vazia.height);
+    expect(cheia.height, "a caixa passou de quatro linhas").toBeLessThanOrEqual(92);
   });
 
   test("escrever acende o avião com a cor da ação", async ({ page }) => {

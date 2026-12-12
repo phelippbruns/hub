@@ -13,9 +13,6 @@ import { JanelaDeEntrada, type ParaEntrar } from "@/features/comunidades/janela-
 
 const LIMITE = 240;
 
-/** A partir daqui o contador fica vermelho: o fim está perto (item 7.8). */
-const AVISO_DO_CONTADOR = 230;
-
 /**
  * O campo de responder (tela 15).
  *
@@ -74,16 +71,23 @@ export function CampoDeResposta({
   const campo = useRef<HTMLTextAreaElement>(null);
 
   /*
-   * A caixa cresce com o texto, até 6 linhas, e só então rola (item 7.3).
+   * A caixa **nasce com uma linha e cresce até quatro**, e só então rola.
+   *
+   * Decisão do PO em 12 de dezembro de 2026, no PDF "Correções global": "a
+   * caixa de texto deve ter o tamanho padrão de 1 linha, conforme o usuário
+   * digita a caixa expande, podendo chegar ao tamanho máximo de 4 linhas".
+   * Ela desfaz a de 11 de dezembro, quando a caixa passou a nascer com as
+   * quatro de uma vez para caber 240 caracteres sem rolar — está no
+   * `vacilos.md`.
    *
    * Medir exige zerar a altura antes de ler `scrollHeight`: sem isso o
    * valor lido é o da altura atual, e a caixa nunca encolhe quando a
    * pessoa apaga uma linha.
    *
-   * O teto não é calculado aqui — é o `max-h-composeMax` do CSS (132 px,
-   * 6 linhas de 22). `max-height` vence a altura inline, então a caixa
-   * para sozinha e o `overflow-y-auto` dá a barra de rolagem. Repetir o
-   * número em JavaScript seria um segundo lugar para ele divergir do
+   * O teto não é calculado aqui — é o `max-h-composeContribuicao` do CSS
+   * (88 px, 4 linhas de 22). `max-height` vence a altura inline, então a
+   * caixa para sozinha e o `overflow-y-auto` dá a barra de rolagem. Repetir
+   * o número em JavaScript seria um segundo lugar para ele divergir do
    * token.
    */
   useEffect(() => {
@@ -204,7 +208,7 @@ export function CampoDeResposta({
       <div className="flex items-start gap-2">
         {eu ? <Avatar nome={eu.nome} url={eu.avatarUrl} tamanho="md" className="mt-1" /> : null}
 
-        <div className="bg-surfacePage hover:bg-realce focus-within:border-acao flex min-w-0 flex-1 flex-col gap-1 rounded-lg border border-transparent p-2">
+        <div className="bg-surfacePage hover:bg-realce focus-within:border-acao flex min-w-0 flex-1 flex-col gap-2 rounded-lg border border-transparent p-2">
           <label htmlFor={idDoCampo} className="sr-only">
             Sua contribuição
           </label>
@@ -213,18 +217,15 @@ export function CampoDeResposta({
             id={idDoCampo}
             name="text"
             /*
-              **Quatro linhas, que é o que 240 caracteres ocupam** aqui — o
-              PO pediu em 11 de dezembro de 2026 ("a caixa de texto deve ter
-              tamanho compatível com 240 caracteres e permitir a visualização
-              de todo o texto"). Eram 2, e a caixa crescia; nascer do tamanho
-              que vai precisar é o que evita a tela se reorganizando embaixo
-              de quem escreve.
+              **Uma linha, crescendo até quatro** — PO, 12 de dezembro de
+              2026. Eram quatro fixas desde 11 de dezembro, e antes disso
+              duas; a história das três decisões está no `vacilos.md`.
 
-              O teto continua sendo `max-h-composeMax`, 6 linhas — duas a
-              mais que o limite exige, então o texto inteiro cabe sem rolagem
-              em qualquer contribuição que o limite permita.
+              Com uma linha, 240 caracteres **não** cabem sem rolar, e é por
+              isso que o aviso de limite voltou a existir logo abaixo da
+              caixa. O teto é `max-h-composeContribuicao`.
             */
-            rows={4}
+            rows={1}
             maxLength={LIMITE}
             placeholder={eu ? `Contribua como ${eu.primeiroNome}` : "Escreva uma contribuição"}
             value={texto}
@@ -257,13 +258,36 @@ export function CampoDeResposta({
               evento.preventDefault();
               formulario.current?.requestSubmit();
             }}
-            className="text-body text-ink placeholder:text-inkMuted max-h-composeMax w-full resize-none overflow-y-auto bg-transparent outline-none"
+            className="text-body text-ink placeholder:text-inkMuted max-h-composeContribuicao w-full resize-none overflow-y-auto bg-transparent outline-none"
           />
 
           {link ? (
             <p role="alert" className="text-caption text-error">
               Tire o endereço: &quot;{link.trecho}&quot;
             </p>
+          ) : null}
+
+          {/*
+            **O limite só fala quando é alcançado** — PO, 12 de dezembro de
+            2026: "eliminar o contador de dígitos da parte de contribuições".
+            Ele ficava na tela o tempo todo, contando de zero.
+
+            Perguntado sobre o que sobraria avisando o limite, o PO escolheu
+            "quando chegar em 240", e disse onde: "não pode ficar embaixo do
+            botão de enviar onde é hoje, ele deve ficar embaixo da caixa de
+            texto, deve haver espaço compatível (...) entre os botões de envio
+            e caixa de texto". É por isso que ele mora **aqui**, entre a caixa
+            e a fileira, e não como último filho.
+
+            `aria-live="polite"` porque agora ele **aparece**, em vez de
+            mudar de número: quem não vê a tela precisa ser avisada de que o
+            texto parou de aceitar caracteres. O `maxLength` do navegador já
+            trunca, então o aviso é o único sinal de que algo foi recusado.
+          */}
+          {texto.length >= LIMITE ? (
+            <span className="text-caption text-error self-end" aria-live="polite">
+              {LIMITE} de {LIMITE} — o limite
+            </span>
           ) : null}
 
           {/* A prévia do que vai junto fica dentro da caixa, acima da fileira. */}
@@ -374,24 +398,6 @@ export function CampoDeResposta({
               </RoundIconButton>
             </span>
           </div>
-
-          {/*
-            **O contador fica logo abaixo da caixa**, numa linha própria —
-            pedido do PO em 11 de dezembro de 2026: "0 de 240 deve ficar logo
-            abaixo da caixa de texto, seguindo o padrão do sistema". Ele
-            dividia a linha com o avião, e ali competia com os controles em
-            vez de descrever o campo.
-
-            Vermelho a partir de 230, e não só em 240: avisar na linha de
-            chegada não dá tempo de encurtar nada.
-          */}
-          <span
-            className={`text-caption self-end ${
-              texto.length >= AVISO_DO_CONTADOR ? "text-error" : "text-inkMuted"
-            }`}
-          >
-            {texto.length} de {LIMITE}
-          </span>
         </div>
       </div>
 

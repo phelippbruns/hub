@@ -98,12 +98,16 @@ test.describe("responder", () => {
     await expect(botaoDeContribuir(page)).toBeEnabled();
   });
 
-  test("o contador mostra o limite de 240", async ({ page }) => {
+  test("o limite avisa quando é alcançado, e fica calado antes", async ({ page }) => {
     await entrarNoApp(page, "contador");
     await meuTopico(page, "Com Contador");
 
+    // O contador permanente saiu em 12/12; sobrou o aviso no limite.
+    await campoDeContribuicao(page).fill("a".repeat(239));
+    await expect(page.getByText(/ de 240/)).toHaveCount(0);
+
     await campoDeContribuicao(page).fill("a".repeat(240));
-    await expect(page.getByText("240 de 240")).toBeVisible();
+    await expect(page.getByText(/240 de 240/)).toBeVisible();
   });
 
   test("RN14: o menu da própria resposta só tem apagar, e explica", async ({ page }) => {

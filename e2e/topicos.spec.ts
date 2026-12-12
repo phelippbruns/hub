@@ -623,26 +623,33 @@ test.describe("a tela do tópico, protótipo v6", () => {
     await expect(enviar).toBeEnabled();
   });
 
-  test("o contador avisa em 230, e o texto para em 240", async ({ page }) => {
+  test("o limite só fala em 240, e o texto para ali", async ({ page }) => {
     await entrarNoApp(page, "contador");
     const comunidade = await minhaComunidade(page, "Com Contador");
     await criarTopico(page, comunidade, "Contador");
     await esperarTopicoNoPainel(page, "contador");
 
+    /*
+      **O contador de dígitos saiu** — PO, 12 de dezembro de 2026: "eliminar
+      o contador de dígitos da parte de contribuições". Ele ficava na tela o
+      tempo todo, contando de zero, e avisava em vermelho a partir de 230.
+
+      O que sobrou foi o aviso **no limite**, que é o que o PO escolheu
+      quando eu levantei que sem ele ninguém descobre que o texto tem fim.
+
+      As duas metades andam juntas: só a segunda passaria verde com o aviso
+      pintado permanentemente na tela, que é o defeito que acabou de sair.
+    */
     const campo = campoDeContribuicao(page);
-    const cor = () => page.getByText(/ de 240$/).evaluate((el) => getComputedStyle(el).color);
+    const aviso = page.getByText(/ de 240/);
 
-    await campo.fill("a".repeat(229));
-    const calmo = await cor();
-
-    await campo.fill("a".repeat(230));
-    const avisando = await cor();
-    expect(avisando).not.toBe(calmo);
+    await campo.fill("a".repeat(239));
+    await expect(aviso).toHaveCount(0);
 
     // Colar mais do que cabe não estoura: o campo corta em 240.
     await campo.fill("a".repeat(300));
     expect((await campo.inputValue()).length).toBe(240);
-    await expect(page.getByText("240 de 240")).toBeVisible();
+    await expect(aviso).toBeVisible();
   });
 
   /**

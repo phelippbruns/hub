@@ -450,6 +450,8 @@ export const size = {
   barraDeAbas: "61px",
   /** Altura máxima do campo de escrever da Cabine: depois disso ele rola em vez de crescer. */
   composeMax: "132px",
+  /** Altura máxima da caixa de contribuição: 4 linhas de 22, e depois ela rola. Token próprio e não o composeMax da Cabine, que vale 6 linhas: o PO pediu as duas alturas em datas diferentes e por motivos diferentes, e um token para duas regras diverge na primeira vez que uma delas muda. A caixa NASCE com uma linha e cresce até aqui — decisão do PO em 12 de dezembro de 2026, que desfaz a de 11, quando ela passou a nascer com as 4 de uma vez. */
+  composeContribuicao: "88px",
   /** Coluna da lista de Cabines, ao lado da conversa. */
   cabinList: "340px",
   /** Foto de perfil pequena: a pilha do cabeçalho da Cabine e a do lado do balão. */

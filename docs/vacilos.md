@@ -1719,3 +1719,36 @@ aberto e avião com texto vestem a cor da ação, desativado fica em
 
 **Estado:** ✅ Feito. A dívida do anel de foco volta na F21, junto com o
 alvo de toque.
+
+---
+
+## 39. A caixa de contribuição mudou de altura três vezes em cinco semanas
+
+**12 de dezembro de 2026.** O PO, no PDF "Correções global", item 7: "a
+caixa de texto deve ter o tamanho padrão de 1 linha, conforme o usuário
+digita a caixa expande, podendo chegar ao tamanho máximo de 4 linhas".
+
+É a **terceira** altura para a mesma caixa: 2 linhas no protótipo v6, 4
+fixas em 11 de dezembro ("tamanho compatível com 240 caracteres e permitir a
+visualização de todo o texto"), e agora 1 que cresce até 4.
+
+*Por que as três são a mesma intuição:* ele quer que a caixa seja do tamanho
+do que está escrito nela. Em 11 de dezembro o que estava na frente era o
+texto longo sendo cortado; hoje é a caixa vazia ocupando um quarto da área
+de leitura numa tela em que a conversa é o assunto. As duas estão certas, e
+o que faltava era a caixa **crescer** — que é exatamente o que ele pediu
+agora.
+
+*E o item 5 vem junto:* "eliminar o contador de dígitos". Ele também foi
+decidido em 11 de dezembro — "0 de 240 deve ficar logo abaixo da caixa de
+texto" —, e os dois pedidos são um só: a caixa vazia era quatro linhas mais
+um contador dizendo zero.
+
+*O que custa:* com uma linha, 240 caracteres **não** cabem sem rolar, que
+era justamente o motivo das quatro. Perguntado, o PO escolheu que o aviso
+apareça **ao chegar em 240**, e disse onde: embaixo da caixa e acima da
+fileira de botões, com folga entre as duas.
+
+**Estado:** ✅ Feito. Teto em token próprio (`composeContribuicao`, 88 px) e
+não no `composeMax` da Cabine, que continua valendo 6 linhas: um token para
+duas regras diverge na primeira vez que uma delas muda.
