@@ -7,6 +7,8 @@
  * "Attempted to call abaDaComunidade() from the server" — e nem o
  * `typecheck` nem o `lint` viam o problema.
  */
+import type { ConversaAberta } from "@/lib/rotas";
+
 export type AbaDaComunidade = "inicio" | "enquetes" | "eventos" | "membros";
 
 /** Qualquer lixo na URL cai no Início, que é a aba de sempre. */
@@ -30,59 +32,23 @@ export function filtroDeTopicos(valor: string | undefined): FiltroDeTopicos {
 }
 
 /**
- * O que a tela da comunidade mostra: a aba no centro, e o painel ao lado.
+ * O que a tela da comunidade mostra no centro: a **aba**.
  *
- * Três coisas disputam a tela — a aba, o tópico (`?t=`) e o encontro
- * (`?evento=`) — e a ordem entre elas é regra de produto, não detalhe. Ela
- * mora aqui, numa função pura, porque **é a parte que erraria calada**: uma
- * precedência trocada não quebra nada, só mostra a tela errada.
+ * Quem decide o que abre **por cima** é `conversaAberta`
+ * ([lib/rotas.ts](../../lib/rotas.ts)), e desde o item 11 isso vale para as
+ * seis telas que abrem conversa, não só para esta — a precedência entre
+ * tópico e encontro saiu daqui para lá, porque duas cópias dela
+ * divergiriam na primeira edição, em silêncio.
  *
- * **O encontro abre no painel, como o tópico** (decisão do PO em 29 de
- * novembro de 2026). Até então ele ocupava o centro, com um título "Evento" e
- * uma seção "Comentários" — uma terceira forma de abrir conversa, que nenhuma
- * outra tela do Hub usa. A reversão está no `vacilos.md`.
- *
- * As regras, e o porquê de cada uma:
- *
- * - **há no máximo um painel.** Os dois abertos ao mesmo tempo dariam duas
- *   conversas na tela, que é o "conteúdo espremido em três faixas estreitas"
- *   já tentado e revertido (ver `app/globals.css`, o bloco do `data-painel`);
- * - **o encontro ganha do tópico**, por ser o mais específico dos dois
- *   endereços — quem clica num encontro acabou de escolher o encontro;
- * - **o encontro acende a aba Eventos**, mesmo sem `?aba=`. O centro continua
- *   sendo a lista, e é dela que a pessoa pula de um encontro para o outro,
- *   igual à lista de tópicos. Sem isso, um `?evento=` colado sem a aba
- *   mostraria a lista de tópicos com um encontro aberto ao lado;
- * - **lixo não derruba a página.** Um `?evento=` que não é identificador cai
- *   na aba, como `?aba=` lixo já cai no Início.
+ * O que sobrou aqui é a regra que **é** da comunidade: **o encontro acende
+ * a aba Eventos**, mesmo sem `?aba=`. O centro continua sendo a lista, e é
+ * dela que a pessoa pula de um encontro para o outro, igual à lista de
+ * tópicos. Sem isso, um `?evento=` colado sem a aba mostraria a lista de
+ * tópicos com um encontro aberto por cima.
  */
-export type PainelDaComunidade =
-  { tipo: "topico"; topico: string } | { tipo: "evento"; evento: string };
-
-export type TelaDaComunidade = {
-  aba: AbaDaComunidade;
-  /** O painel da direita, ou nada. Nunca dois. */
-  painel: PainelDaComunidade | null;
-};
-
-/** Identificador de evento: é o uuid da linha, e nada além disso entra. */
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export function telaDaComunidade(busca: {
-  aba?: string;
-  t?: string;
-  evento?: string;
-}): TelaDaComunidade {
-  const evento = busca.evento?.trim() ?? "";
-
-  if (UUID.test(evento)) {
-    return { aba: "eventos", painel: { tipo: "evento", evento } };
-  }
-
-  const topico = busca.t?.trim() || null;
-
-  return {
-    aba: abaDaComunidade(busca.aba),
-    painel: topico ? { tipo: "topico", topico } : null,
-  };
+export function abaComAConversa(
+  busca: { aba?: string },
+  conversa: ConversaAberta | null,
+): AbaDaComunidade {
+  return conversa?.tipo === "evento" ? "eventos" : abaDaComunidade(busca.aba);
 }

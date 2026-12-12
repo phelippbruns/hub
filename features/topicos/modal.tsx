@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useId, useRef, useState, useTransition } from "react";
 import type { ReactNode } from "react";
 import {
@@ -144,6 +144,7 @@ export function ModalDoTopico({
 }) {
   const router = useRouter();
   const parametros = useSearchParams();
+  const caminho = usePathname();
   const [aberto, setAberto] = useState<"nenhum" | "compartilhar" | "menu" | "apagar" | "descartar">(
     "nenhum",
   );
@@ -182,21 +183,34 @@ export function ModalDoTopico({
     setAberto((atual) => (atual === qual ? "nenhum" : qual));
   }
 
+  /** Fechar tira o parâmetro **deste** modal e deixa o resto como estava. */
   /**
-   * Fechar tira o parâmetro **deste** painel e deixa o resto como estava.
+   * Este mesmo endereço **sem a conversa**: é para onde o fechar devolve, e
+   * também para onde o apagar volta.
    *
-   * `ordem` e `ate` saem junto porque pertencem à conversa que está fechando:
-   * carregá-los para a lista não significa nada, e para a conversa seguinte
-   * significaria a escolha errada.
+   * `ordem` e `ate` saem junto porque pertencem à conversa que está
+   * fechando: carregá-los para a lista não significa nada, e para a
+   * conversa seguinte significaria a escolha errada.
    */
-  function sair() {
+  function semAConversa() {
     const novos = new URLSearchParams(parametros.toString());
     novos.delete(parametro);
     novos.delete("ordem");
     novos.delete("ate");
     const busca = novos.toString();
+
+    return busca ? `${caminho}?${busca}` : caminho;
+  }
+
+  function sair() {
     setFechando(true);
-    router.push(busca ? `/c/${comunidadeSlug}?${busca}` : `/c/${comunidadeSlug}`);
+    /*
+      **Fica onde está.** O caminho era a comunidade, escrito aqui, e desde
+      o item 11 o modal abre sobre seis telas: fechar levava quem abriu do
+      Início para a comunidade — o contrário do que o PO pediu, e sem nada
+      quebrar. `usePathname()` é o caminho de agora.
+    */
+    router.push(semAConversa());
   }
 
   /**
@@ -422,7 +436,7 @@ export function ModalDoTopico({
         }. Não dá para desfazer.`}
         confirmar="Apagar tópico"
         pendente={pendente}
-        onConfirm={() => iniciar(() => apagarTopico(topicId, comunidadeSlug))}
+        onConfirm={() => iniciar(() => apagarTopico(topicId, comunidadeSlug, semAConversa()))}
         onCancel={() => setAberto("nenhum")}
       />
 

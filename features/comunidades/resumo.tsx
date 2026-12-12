@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { enderecoDoEvento } from "@/lib/rotas";
+import { enderecoDeConversaDaqui } from "@/lib/rotas";
 import { Avatar } from "@/design/components";
 import { ClockIcon, GlobeIcon, PlaceIcon } from "@/design/icons";
 import type { PaginaDaComunidade } from "@/lib/data/comunidades";
@@ -37,8 +37,11 @@ export function ResumoDaComunidade({
   aba = "inicio",
   proximoEvento,
   enqueteAberta,
+  daqui,
 }: {
   comunidade: PaginaDaComunidade;
+  /** O endereço desta tela: o encontro abre por cima dela (item 11). */
+  daqui: string;
   /**
    * A aba aberta. **O bloco dela não aparece aqui.**
    *
@@ -223,7 +226,10 @@ export function ResumoDaComunidade({
             `?evento=` abre o detalhe no centro, com esta coluna ao lado.
           */}
           <Link
-            href={enderecoDoEvento(comunidade.slug, proximoEvento.id)}
+            href={enderecoDeConversaDaqui(daqui, comunidade.slug, {
+              slug: "",
+              eventoId: proximoEvento.id,
+            })}
             className="text-label text-ink min-h-controlSm inline-flex items-center self-start underline underline-offset-2"
           >
             {proximoEvento.euVou ? "Ver evento" : "Confirmar presença"}

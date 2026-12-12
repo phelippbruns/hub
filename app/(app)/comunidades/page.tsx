@@ -3,6 +3,8 @@ import { ContentColumn, EmptyState, PageTitle, SectionTitle } from "@/design/com
 import { CampoDeBusca, type Filtro } from "@/features/descoberta/campo-de-busca";
 import { LinhaComunidade, LinhaTopico } from "@/features/descoberta/linhas";
 import { getViewer } from "@/lib/auth/session";
+import { enderecoDaTela } from "@/lib/rotas";
+import { AbridorDeConversa } from "../abridor-de-conversa";
 import { comunidadesEmAlta, paraVoce, topicosEmAlta } from "@/lib/data/descoberta";
 
 export const metadata: Metadata = { title: "Explorar · Hub" };
@@ -16,10 +18,19 @@ export const metadata: Metadata = { title: "Explorar · Hub" };
 export default async function ExplorarPage({
   searchParams,
 }: {
-  searchParams: Promise<{ f?: string }>;
+  searchParams: Promise<{
+    f?: string;
+    t?: string;
+    evento?: string;
+    ordem?: string;
+    ate?: string;
+  }>;
 }) {
   const viewer = await getViewer();
-  const { f } = await searchParams;
+  const busca = await searchParams;
+  const { f, t, evento, ordem, ate } = busca;
+  // Item 11: o tópico abre por cima desta tela, e este é o endereço dela.
+  const daqui = enderecoDaTela("/comunidades", busca);
 
   const [sugestoes, comunidadesQuentes, topicosQuentes] = await Promise.all([
     paraVoce(viewer),
@@ -56,7 +67,7 @@ export default async function ExplorarPage({
           <SectionTitle>Tópicos em alta</SectionTitle>
           <div className="flex flex-col gap-2">
             {topicosQuentes.map((topico) => (
-              <LinhaTopico key={topico.id} topico={topico} />
+              <LinhaTopico key={topico.id} topico={topico} daqui={daqui} />
             ))}
           </div>
         </>
@@ -75,6 +86,9 @@ export default async function ExplorarPage({
           ))}
         </div>
       )}
+
+      {/* Item 11: a conversa abre aqui, sem sair do Explorar. */}
+      <AbridorDeConversa daqui={daqui} busca={{ t, evento }} ordem={ordem} ate={ate} />
     </ContentColumn>
   );
 }

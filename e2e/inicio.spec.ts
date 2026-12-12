@@ -312,6 +312,36 @@ test.describe("com conteúdo", () => {
     ).toBeVisible();
   });
 
+  /**
+   * **O destaque também abre por cima do Início** — item 11 do PDF do PO, de
+   * 11 de dezembro de 2026. Ele mora aqui, e não em
+   * `conversa-por-cima.spec.ts`, porque o cenário dele é o deste arquivo: o
+   * cartão escuro só existe com a eleição do ciclo virada, e duplicar essa
+   * montagem seria duplicar a parte que já cobrou três jornadas.
+   */
+  test("o destaque abre no Início, sem levar embora", async ({ page }) => {
+    await entrarNoApp(page, "destnomodal");
+    await cenarioComFeed(page);
+    await page.goto("/inicio");
+
+    const destaque = page.locator("article", { hasText: "EM DESTAQUE" });
+    await expect(destaque).toBeVisible();
+
+    /*
+      O endereço do link, antes do clique: ele aponta para **esta** tela, com
+      a comunidade junto (`?t=<com>/<topico>`), porque fora de `/c/<com>` não
+      há de onde tirá-la. Um link para a comunidade não quebra nada — só leva
+      a pessoa embora, que é o defeito que o PO relatou.
+    */
+    const link = destaque.getByRole("link").first();
+    await expect(link).toHaveAttribute("href", /^\/inicio\?t=[^/]+%2Fassunto-do-inicio$/);
+
+    await link.click();
+    await expect(page.getByRole("dialog", { name: /assunto do inicio/i })).toBeVisible();
+    expect(new URL(page.url()).pathname, "saiu do Início").toBe("/inicio");
+    await expect(page.getByRole("heading", { name: "Início", level: 1 })).toBeVisible();
+  });
+
   test("o destaque é a primeira coisa do feed", async ({ page }) => {
     await entrarNoApp(page, "destnotopo");
     await cenarioComFeed(page);

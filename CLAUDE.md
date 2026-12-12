@@ -852,6 +852,31 @@ link para o endereço errado **não quebra nada**: ele redireciona e leva a
 pessoa pelo caminho longo. `lib/rotas.test.ts` varre `app/`, `features/`,
 `lib/` e `design/` e reprova apontando arquivo e linha.
 
+**E a conversa abre na tela em que você está, nunca na comunidade.**
+Decisão do PO em 11 de dezembro de 2026: "eu quero ficar na mesma página que
+estou e o tópico deve abrir acima dela". O parâmetro viaja **no endereço de
+quem linka** — `/inicio?t=<com>/<topico>`, `/<handle>?t=...`,
+`/notificacoes?t=...` — e dentro de `/c/<com>` ele continua sendo o `?t=<topico>`
+curto de sempre, byte por byte, porque ali a comunidade vem do caminho. Quem
+monta é `enderecoDeConversaDaqui(daqui, …)`, e `enderecoDaTela(caminho, busca)`
+é quem produz o `daqui` de cada página.
+
+Três coisas sustentam isso, e todas as três erram caladas:
+
+- **cada página monta o `<AbridorDeConversa>`**, porque **layout não recebe
+  `searchParams`** no App Router — não há onde centralizar. Tela que ganha
+  link de conversa sem montar o abridor **não quebra nada**: o link navega e
+  a pessoa cai na comunidade, que é exatamente o defeito de antes. Quem
+  guarda é a varredura de [lib/rotas-daqui.test.ts](lib/rotas-daqui.test.ts),
+  reprovada contra uma página plantada;
+- **`daqui` é prop obrigatória** em todo componente que linka conversa. É o
+  compilador como barreira: opcional, o próximo componente nasceria sem ela e
+  nenhuma varredura veria;
+- **`enderecoDoTopico()` e `enderecoDoEvento()` continuam existindo** para
+  quem precisa sair da tela — o redirect do endereço canônico, por exemplo —,
+  e ali o motivo vai escrito ao lado, como `conversa-fora-da-tela: <motivo>`.
+  A varredura exige o motivo a até 10 linhas do uso.
+
 **Tela cujo estado vive na busca nunca monta endereço do zero.** O tópico
 é `?t=<topico>`, então `${caminho}?ordem=novas` **apaga o tópico**. Copie
 os parâmetros e mexa só no seu, como em

@@ -22,6 +22,7 @@ export function ListaDeEventos({
   eventos,
   souMembro,
   paraEntrar,
+  daqui,
 }: {
   slug: string;
   communityId: string;
@@ -29,6 +30,8 @@ export function ListaDeEventos({
   souMembro: boolean;
   /** O que a janela de entrada precisa saber, para quem não participa. */
   paraEntrar: ParaEntrar;
+  /** O endereço desta tela: o encontro abre por cima dela (item 11). */
+  daqui: string;
 }) {
   const [criando, setCriando] = useState(false);
 
@@ -84,6 +87,7 @@ export function ListaDeEventos({
                 slug={slug}
                 souMembro={souMembro}
                 paraEntrar={paraEntrar}
+                daqui={daqui}
               />
             ))}
           </div>
@@ -101,6 +105,7 @@ export function ListaDeEventos({
                 slug={slug}
                 souMembro={souMembro}
                 paraEntrar={paraEntrar}
+                daqui={daqui}
               />
             ))}
           </div>

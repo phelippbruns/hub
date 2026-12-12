@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { pedacosMarcados } from "@/lib/texto/marcacoes";
-import { enderecoDaComunidade, enderecoDoTopico } from "@/lib/rotas";
+import { enderecoDaComunidade, enderecoDeConversaDaqui } from "@/lib/rotas";
 
 export type MarcacoesDoTexto = {
   pessoas: string[];
@@ -23,9 +23,17 @@ export function TextoMarcado({
   texto,
   existentes,
   comunidade,
+  daqui,
 }: {
   texto: string;
   existentes: MarcacoesDoTexto;
+  /**
+   * O endereço da tela que mostra este texto, com busca.
+   *
+   * O `*tópico` marcado abre por cima dela (item 11, 11 de dezembro de
+   * 2026), e não leva mais para a comunidade.
+   */
+  daqui: string;
   /**
    * A comunidade onde este texto vive, para montar o endereço dos tópicos
    * marcados com `*` — o endereço de tópico é único por comunidade.
@@ -45,7 +53,7 @@ export function TextoMarcado({
           <span key={i}>{pedaco.valor}</span>
         ) : (
           (() => {
-            const destino = enderecoDe(pedaco.marcacao, pedaco.alvo, comunidade);
+            const destino = enderecoDe(pedaco.marcacao, pedaco.alvo, comunidade, daqui);
             /*
              * Sem destino, continua texto. É a promessa do analisador de
              * marcações: **o que não existe não vira link quebrado** — e
@@ -67,7 +75,12 @@ export function TextoMarcado({
 }
 
 /** Cada sinal abre o endereço do que ele marca. */
-function enderecoDe(tipo: string, alvo: string, comunidade?: string): string | null {
+function enderecoDe(
+  tipo: string,
+  alvo: string,
+  comunidade: string | undefined,
+  daqui: string,
+): string | null {
   switch (tipo) {
     case "comunidade":
       return enderecoDaComunidade(alvo);
@@ -76,8 +89,14 @@ function enderecoDe(tipo: string, alvo: string, comunidade?: string): string | n
        * Sem comunidade não há endereço de tópico: o `*` resolve **dentro**
        * da comunidade onde o texto está, e o slug é único só ali. O texto
        * fica texto, que é a promessa do analisador de marcações.
+       *
+       * E ele abre **por cima da tela de agora** (item 11), não na
+       * comunidade: a marcação é referência, e seguir uma referência não
+       * pode custar o lugar onde a pessoa estava lendo.
        */
-      return comunidade ? enderecoDoTopico(comunidade, alvo) : null;
+      return comunidade
+        ? enderecoDeConversaDaqui(daqui, comunidade, { slug: alvo, eventoId: null })
+        : null;
     default:
       return `/${alvo}`;
   }

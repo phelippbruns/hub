@@ -90,6 +90,11 @@ export default async function TopicoPage({
      * compartilhável deixa de ser compartilhável.
      */
     const { ordem } = await searchParams;
+    /*
+      conversa-fora-da-tela: quem abre o endereço canônico **não estava em
+      tela nenhuma** — é um link colado, vindo de fora do Hub. A comunidade
+      é o lugar certo para pousar, e o tópico abre por cima dela.
+    */
     const destino = enderecoDoTopico(slugs.comunidade, slugs.topico);
     redirect(ordem ? `${destino}&ordem=${encodeURIComponent(ordem)}` : destino);
   }

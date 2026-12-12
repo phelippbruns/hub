@@ -675,6 +675,14 @@ function cartaoCompartilhado(mensagem: {
        * entre os dois endereços mora num lugar só (`lib/rotas.ts`), e este
        * cartão foi o primeiro consumidor a esquecer de passar por lá.
        */
+      /*
+        conversa-fora-da-tela: o cartão compartilhado numa Cabine leva à
+        comunidade, e não abre a conversa por cima do chat. A Cabine é uma
+        conversa ao vivo — abrir um tópico por cima dela deixaria duas
+        conversas na mesma tela, uma delas chegando mensagem. E este
+        endereço é montado **na camada de dados**, que não sabe em que tela
+        a mensagem vai ser desenhada. Está na `pendencias.md`.
+      */
       href: enderecoDeConversa(t.community.slug, { slug: t.slug, eventoId: t.eventId }),
       // E o cartão não mente sobre o que é: encontro não é tópico.
       apoio: t.eventId ? `Encontro em ${t.community.name}` : `Tópico em ${t.community.name}`,

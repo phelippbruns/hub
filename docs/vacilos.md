@@ -1646,3 +1646,29 @@ registrada.
 **Estado:** ✅ Feito, com a frase "Posts fixados aparecem no topo do seu
 blog" fora do menu — a regra continua valendo, ela só deixou de ocupar
 espaço.
+
+---
+
+## 37. "Nenhum ponto de entrada precisa mudar" — escrito antes de olhar o Início
+
+**11 de dezembro de 2026.** No plano do modal eu escrevi, com confiança, que
+nenhum dos seis pontos de entrada precisava mudar: todos montam o mesmo
+endereço e convergem num renderizador só. A convergência é verdade. **E é
+exatamente por ela que abrir um tópico do Início levava para a comunidade** —
+o endereço era `/c/<com>?t=<topico>`, e quem desenha o modal é a página da
+comunidade. Clicar era navegar.
+
+O critério 2 daquele plano era "abre no modal **sobre a tela de origem**", e
+eu o cumpri só dentro da comunidade. Quem encontrou foi o PO, no ar, e virou
+o item 11 do PDF dele.
+
+*O que custa:* o item mais importante da lista dele era uma correção minha
+disfarçada de escopo novo — e o plano tinha um critério que dizia isso, sem
+jornada que o medisse. Critério sem como-conferir ao lado é intenção.
+
+*O que ficou:* a conversa abre no endereço de quem linka
+(`/inicio?t=<com>/<topico>`), cada página monta o abridor porque layout não
+recebe `searchParams`, e duas varreduras guardam a parte que erra calada. Seis
+jornadas, uma por ponto de entrada.
+
+**Estado:** ✅ Feito.

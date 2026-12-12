@@ -127,6 +127,180 @@ export function enderecoDeConversa(
 }
 
 /**
+ * O endereço de uma tela a partir do caminho dela e da busca que o Next
+ * entregou — o `daqui` que o abridor e os links de conversa pedem.
+ *
+ * Existe para não ter seis versões disto, uma por página, e porque o
+ * `searchParams` do App Router entrega `string | string[] | undefined`:
+ * jogar isso direto num template produziria `?aba=undefined`.
+ */
+export function enderecoDaTela(
+  caminho: string,
+  busca: Record<string, string | string[] | undefined>,
+): string {
+  const parametros = new URLSearchParams();
+  for (const [chave, valor] of Object.entries(busca)) {
+    if (typeof valor === "string") parametros.set(chave, valor);
+    else if (Array.isArray(valor)) for (const um of valor) parametros.append(chave, um);
+  }
+
+  const consulta = parametros.toString();
+  return consulta ? `${caminho}?${consulta}` : caminho;
+}
+
+/**
+ * **A conversa aberta sobre a tela em que a pessoa já está** (item 11 do
+ * PDF de correções, 11 de dezembro de 2026: "eu quero ficar na mesma
+ * página que estou e o tópico deve abrir acima dela").
+ *
+ * `daqui` é o endereço da tela que desenha o link, **com a busca**: o
+ * `/inicio?filtro=comunidades` inteiro, não só o caminho. É por isso que
+ * ele é um parâmetro e não algo descoberto aqui — esta função é chamada do
+ * servidor, e no servidor só quem desenha sabe onde está. O link preserva
+ * os outros parâmetros da tela, senão abrir um tópico apagaria o filtro
+ * que a pessoa escolheu.
+ *
+ * **Dois formatos, e o segundo é só para fora da comunidade.** Em
+ * `/c/<com>` o valor continua sendo o slug nu (`?t=<topico>`), byte a byte
+ * o que sempre foi — endereço que já foi compartilhado não muda, e nenhuma
+ * jornada precisa ser reescrita. Em qualquer outra tela o valor carrega a
+ * comunidade (`?t=<com>/<topico>`), porque ali não há comunidade no
+ * caminho de onde tirá-la.
+ */
+export function enderecoDeConversaDaqui(
+  daqui: string,
+  comunidade: string,
+  conversa: { slug: string; eventoId: string | null },
+): string {
+  const naComunidade = caminhoDaTela(daqui) === enderecoDaComunidade(comunidade);
+
+  if (conversa.eventoId) {
+    const valor = naComunidade ? conversa.eventoId : `${comunidade}/${conversa.eventoId}`;
+    /*
+      A aba Eventos só existe na comunidade. Mandá-la de outra tela
+      acenderia uma aba que aquela tela não tem, e `aba` é parâmetro dela.
+    */
+    return comOParametro(daqui, "evento", valor, naComunidade ? { aba: "eventos" } : undefined);
+  }
+
+  const valor = naComunidade ? conversa.slug : `${comunidade}/${conversa.slug}`;
+  return comOParametro(daqui, "t", valor);
+}
+
+/**
+ * **O que está aberto por cima desta tela**, lido da busca.
+ *
+ * A precedência entre tópico e encontro mora **aqui**, num lugar só, e é a
+ * parte que erraria calada: uma ordem trocada não dá erro, não dá 404 e não
+ * deixa teste vermelho — ela só mostra a conversa errada, e quem abriu acha
+ * que clicou no lugar errado. Ela vivia em `telaDaComunidade`, que decidia
+ * isso para uma tela; desde o item 11 as **seis** telas abrem conversa, e
+ * duas cópias divergiriam na primeira.
+ *
+ * As regras, e o porquê de cada uma:
+ *
+ * - **há no máximo uma conversa aberta.** Duas dariam duas conversas na
+ *   tela, que é o "conteúdo espremido em faixas estreitas" já tentado e
+ *   revertido;
+ * - **o encontro ganha do tópico**, por ser o mais específico dos dois
+ *   endereços — quem clica num encontro acabou de escolher o encontro;
+ * - **lixo não derruba a página.** Um `?evento=` que não é identificador é
+ *   ignorado, como `?aba=` lixo já cai no Início.
+ *
+ * `comunidadeDaTela` é a comunidade de `/c/<com>`, e só ela: é o que faz o
+ * formato curto do parâmetro continuar valendo.
+ */
+export type ConversaAberta =
+  | { tipo: "topico"; comunidade: string; topico: string }
+  | { tipo: "evento"; comunidade: string; evento: string };
+
+/** Identificador de evento: é o uuid da linha, e nada além disso entra. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function conversaAberta(
+  busca: { t?: string; evento?: string },
+  comunidadeDaTela?: string,
+): ConversaAberta | null {
+  const doEvento = conversaDoParametro(busca.evento?.trim() || undefined, comunidadeDaTela);
+  if (doEvento && UUID.test(doEvento.conversa)) {
+    return { tipo: "evento", comunidade: doEvento.comunidade, evento: doEvento.conversa };
+  }
+
+  const doTopico = conversaDoParametro(busca.t?.trim() || undefined, comunidadeDaTela);
+  if (!doTopico) return null;
+
+  return { tipo: "topico", comunidade: doTopico.comunidade, topico: doTopico.conversa };
+}
+
+/**
+ * A comunidade e a conversa, a partir do valor de um parâmetro.
+ *
+ * Valor sem comunidade numa tela que também não tem é endereço inválido:
+ * devolve nulo, e o abridor não desenha nada. Nunca 404 — esse é da tela.
+ *
+ * O corte é no **primeiro** `/`, e isso é seguro porque `hub_slug()` troca
+ * tudo que não é `[a-z0-9]` por hífen: nem slug de comunidade nem slug de
+ * tópico contém barra.
+ */
+function conversaDoParametro(
+  valor: string | undefined,
+  comunidadeDoCaminho?: string,
+): { comunidade: string; conversa: string } | null {
+  if (!valor) return null;
+
+  const corte = valor.indexOf("/");
+  if (corte > 0) {
+    return { comunidade: valor.slice(0, corte), conversa: valor.slice(corte + 1) };
+  }
+
+  return comunidadeDoCaminho ? { comunidade: comunidadeDoCaminho, conversa: valor } : null;
+}
+
+/**
+ * O caminho de um endereço, sem a busca.
+ *
+ * Exportado porque o abridor precisa dele para revalidar: `revalidatePath`
+ * trabalha no caminho, e a tela que precisa ser refeita é a que está na
+ * frente da pessoa.
+ */
+export function caminhoDaTela(endereco: string): string {
+  const corte = endereco.indexOf("?");
+  return corte === -1 ? endereco : endereco.slice(0, corte);
+}
+
+/**
+ * O mesmo endereço com um parâmetro de conversa trocado.
+ *
+ * É a receita de `controles-de-topicos.tsx`: copiar o que existe e mexer só
+ * no seu, porque montar o endereço do zero apaga a aba e a busca da tela de
+ * trás.
+ *
+ * **Quatro parâmetros saem antes de o novo entrar**, e por dois motivos
+ * diferentes. `t` e `evento` porque há no máximo uma conversa aberta: os
+ * dois no endereço deixariam quem desenha escolher, e aí são duas conversas
+ * ou a errada. `ordem` e `ate` porque pertencem à conversa **anterior** —
+ * a ordenação que alguém escolheu num tópico não decide pela pessoa no
+ * seguinte, e "já carreguei 40" não significa nada numa conversa que ainda
+ * não abriu. É a mesma regra do fechar, em `features/topicos/modal.tsx`.
+ */
+function comOParametro(
+  daqui: string,
+  nome: "t" | "evento",
+  valor: string,
+  extras?: Record<string, string>,
+): string {
+  const busca = new URLSearchParams(daqui.slice(caminhoDaTela(daqui).length).replace(/^\?/, ""));
+  busca.delete("t");
+  busca.delete("evento");
+  busca.delete("ordem");
+  busca.delete("ate");
+  for (const [chave, v] of Object.entries(extras ?? {})) busca.set(chave, v);
+  busca.set(nome, valor);
+
+  return `${caminhoDaTela(daqui)}?${busca.toString()}`;
+}
+
+/**
  * O perfil de alguém — **e o seu tem endereço próprio**.
  *
  * `/perfil` e `/<handle>` mostram a mesma tela, e quem abre o próprio @ é

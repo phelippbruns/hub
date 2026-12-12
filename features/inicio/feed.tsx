@@ -2,7 +2,7 @@ import { CartaoDoFeed, HotTopicCard } from "@/design/components";
 import { StarIcon } from "@/design/icons";
 import { BotaoDeDispensar } from "./dispensar";
 import type { ItemDoFeedDeDados } from "@/lib/data/inicio";
-import { enderecoDeConversa, enderecoDoEvento, enderecoDoPost } from "@/lib/rotas";
+import { enderecoDeConversaDaqui, enderecoDoPost } from "@/lib/rotas";
 import { blocoDeData, haQuantoTempo } from "@/lib/tempo";
 
 /**
@@ -76,10 +76,25 @@ function rodapeDoEvento(item: Extract<ItemDoFeedDeDados, { tipo: "evento" }>) {
  * O link só deixa de levar a lugar algum — e foi assim que o cartão de
  * encontro compartilhado numa Cabine ficou errado por um PR inteiro.
  */
-function enderecoDoItem(item: ItemDoFeedDeDados): string {
-  if (item.tipo === "evento") return enderecoDoEvento(item.comunidade.slug, item.id);
+function enderecoDoItem(item: ItemDoFeedDeDados, daqui: string): string {
   if (item.tipo === "post") return enderecoDoPost(item.autor.handle, item.postSlug);
-  return enderecoDeConversa(item.comunidade.slug, {
+
+  /*
+    **Tópico e encontro abrem aqui mesmo**, por cima do Início — item 11 do
+    PDF do PO, 11 de dezembro de 2026. `daqui` carrega a busca desta tela,
+    então o filtro escolhido sobrevive ao clique.
+
+    O post continua indo para o perfil de quem escreveu: o modal dele é
+    desenhado pelo perfil, e o blog é uma aba de lá.
+  */
+  if (item.tipo === "evento") {
+    return enderecoDeConversaDaqui(daqui, item.comunidade.slug, {
+      slug: "",
+      eventoId: item.id,
+    });
+  }
+
+  return enderecoDeConversaDaqui(daqui, item.comunidade.slug, {
     slug: item.topicoSlug,
     eventoId: item.eventoId,
   });
@@ -106,7 +121,13 @@ function enderecoDoItem(item: ItemDoFeedDeDados): string {
  * O cartão recebe o **fragmento da última contribuição**: é o que diz **o
  * que** está sendo falado, e não só que há movimento.
  */
-function CartaoDeDestaque({ item }: { item: Extract<ItemDoFeedDeDados, { tipo: "topico" }> }) {
+function CartaoDeDestaque({
+  item,
+  daqui,
+}: {
+  item: Extract<ItemDoFeedDeDados, { tipo: "topico" }>;
+  daqui: string;
+}) {
   /*
     **O × mora dentro do cartão**, no canto do rótulo, como nos outros três
     tipos — pedido do PO em 5 de dezembro de 2026. Ele ficava fora, ao lado
@@ -120,7 +141,7 @@ function CartaoDeDestaque({ item }: { item: Extract<ItemDoFeedDeDados, { tipo: "
   */
   return (
     <HotTopicCard
-      href={enderecoDoItem(item)}
+      href={enderecoDoItem(item, daqui)}
       aoDispensar={dispensador(item, "destaque")}
       topic={item.nome}
       comunidade={item.comunidade.nome}
@@ -151,13 +172,14 @@ function dispensador(item: ItemDoFeedDeDados, tom?: "padrao" | "destaque") {
   return <BotaoDeDispensar tipo={item.tipo} objetoId={item.id} oQue={oQue} tom={tom} />;
 }
 
-function Cartao({ item }: { item: ItemDoFeedDeDados }) {
-  if (item.tipo === "topico" && item.destaque) return <CartaoDeDestaque item={item} />;
+function Cartao({ item, daqui }: { item: ItemDoFeedDeDados; daqui: string }) {
+  if (item.tipo === "topico" && item.destaque)
+    return <CartaoDeDestaque item={item} daqui={daqui} />;
 
   if (item.tipo === "evento") {
     return (
       <CartaoDoFeed
-        href={enderecoDoItem(item)}
+        href={enderecoDoItem(item, daqui)}
         aoDispensar={dispensador(item)}
         tipo="evento"
         comunidade={item.comunidade.nome}
@@ -173,7 +195,7 @@ function Cartao({ item }: { item: ItemDoFeedDeDados }) {
   if (item.tipo === "post") {
     return (
       <CartaoDoFeed
-        href={enderecoDoItem(item)}
+        href={enderecoDoItem(item, daqui)}
         aoDispensar={dispensador(item)}
         tipo="blog"
         autor={{ nome: item.autor.nome, avatarUrl: item.autor.avatarUrl }}
@@ -187,7 +209,7 @@ function Cartao({ item }: { item: ItemDoFeedDeDados }) {
 
   return (
     <CartaoDoFeed
-      href={enderecoDoItem(item)}
+      href={enderecoDoItem(item, daqui)}
       aoDispensar={dispensador(item)}
       tipo="topico"
       comunidade={item.comunidade.nome}
@@ -234,10 +256,10 @@ function ehDestaque(item: ItemDoFeedDeDados) {
  * e a linha explicativa tem de ir com ele. Duas cópias do par cartão+linha
  * divergiriam na primeira correção feita só de um lado.
  */
-function ItemDoFeed({ item }: { item: ItemDoFeedDeDados }) {
+function ItemDoFeed({ item, daqui }: { item: ItemDoFeedDeDados; daqui: string }) {
   return (
     <div className="flex flex-col gap-2">
-      <Cartao item={item} />
+      <Cartao item={item} daqui={daqui} />
       {ehDestaque(item) ? (
         /*
           A linha explicativa, **fora do cartão**: ela explica o cartão, e
@@ -263,7 +285,19 @@ function ItemDoFeed({ item }: { item: ItemDoFeedDeDados }) {
   );
 }
 
-export function Feed({ itens, vistoEm }: { itens: ItemDoFeedDeDados[]; vistoEm: Date | null }) {
+export function Feed({
+  itens,
+  vistoEm,
+  daqui,
+}: {
+  itens: ItemDoFeedDeDados[];
+  vistoEm: Date | null;
+  /**
+   * O endereço do Início, com busca: desde o item 11 o tópico e o encontro
+   * abrem **por cima** do feed, e o filtro escolhido sobrevive ao clique.
+   */
+  daqui: string;
+}) {
   /*
    * **O destaque sai da fila e vai para o topo**, e o resto segue
    * cronológico. Separar aqui, e não na consulta, é o que mantém o item
@@ -288,7 +322,7 @@ export function Feed({ itens, vistoEm }: { itens: ItemDoFeedDeDados[]; vistoEm: 
 
   return (
     <>
-      {destaque ? <ItemDoFeed item={destaque} /> : null}
+      {destaque ? <ItemDoFeed item={destaque} daqui={daqui} /> : null}
       {demais.map((item, i) => (
         <div key={`${item.tipo}-${item.id}`} className="flex flex-col gap-2">
           {i === corte && i > 0 ? (
@@ -298,7 +332,7 @@ export function Feed({ itens, vistoEm }: { itens: ItemDoFeedDeDados[]; vistoEm: 
               <span aria-hidden="true" className="bg-line h-px flex-1" />
             </p>
           ) : null}
-          <ItemDoFeed item={item} />
+          <ItemDoFeed item={item} daqui={daqui} />
         </div>
       ))}
     </>

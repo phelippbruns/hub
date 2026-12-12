@@ -14,7 +14,7 @@ import { getViewer } from "@/lib/auth/session";
 import { RuleViolationError, UnauthenticatedError } from "@/lib/data/errors";
 import { createTopicSchema } from "@/lib/data/validation";
 import { comunidadePorSlug } from "@/lib/data/comunidades";
-import { enderecoDoTopico } from "@/lib/rotas";
+import { caminhoDaTela, enderecoDaComunidade, enderecoDoTopico } from "@/lib/rotas";
 import { guardarImagem } from "@/lib/midia/deposito";
 import { ImagemRecusada, TAMANHO_MAXIMO, TAMANHO_MAXIMO_EM_MB } from "@/lib/midia/imagem";
 
@@ -167,10 +167,22 @@ export async function alternarSeguirTopico(topicId: string, seguindo: boolean, e
 }
 
 /** RN08: apagar o próprio tópico, abaixo do limite de respostas de outros. */
-export async function apagarTopico(topicId: string, comunidadeSlug: string) {
+/**
+ * Apagar leva de volta à tela de onde o modal foi aberto, não à comunidade.
+ *
+ * `voltarPara` é essa tela, **sem o parâmetro da conversa** — quem o monta é
+ * o modal, que é o único que sabe onde está. Era `/c/<slug>` fixo, e desde o
+ * item 11 isso mandava para a comunidade quem apagou um tópico a partir do
+ * Início. A comunidade é revalidada junto porque a lista dela mudou.
+ */
+export async function apagarTopico(topicId: string, comunidadeSlug: string, voltarPara?: string) {
   const viewer = await quemPede();
   await deleteTopic(viewer, topicId);
 
-  revalidatePath(`/c/${comunidadeSlug}`);
-  redirect(`/c/${comunidadeSlug}`);
+  const destino = voltarPara ?? enderecoDaComunidade(comunidadeSlug);
+  revalidatePath(enderecoDaComunidade(comunidadeSlug));
+  if (caminhoDaTela(destino) !== enderecoDaComunidade(comunidadeSlug)) {
+    revalidatePath(caminhoDaTela(destino));
+  }
+  redirect(destino);
 }

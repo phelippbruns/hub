@@ -303,6 +303,13 @@ export function LinhaDeResposta({
             texto={resposta.texto}
             existentes={resposta.marcacoes}
             comunidade={resposta.comunidade}
+            /*
+              O `*tópico` marcado abre **por cima desta conversa**, trocando
+              o `?t=` — item 11. Sem isto ele levava para a comunidade, que
+              é o pulo que o PO pediu para acabar, e no lugar mais visível
+              de todos: dentro de uma conversa.
+            */
+            daqui={daqui}
           />
         </AnswerCard>
       </div>

@@ -113,6 +113,13 @@ test.describe("marcar com @", () => {
       await expect(
         outra.page.getByRole("dialog", { name: /Tópico/ }).getByText("você viu isso?"),
       ).toBeVisible();
+
+      /*
+       * **E sem sair das Notificações** (item 11, 11 de dezembro de 2026).
+       * Até esta data o aviso levava para a comunidade: a pessoa atendia um
+       * aviso e perdia a lista dos outros.
+       */
+      expect(new URL(outra.page.url()).pathname).toBe("/notificacoes");
     } finally {
       await outra.contexto.close();
     }

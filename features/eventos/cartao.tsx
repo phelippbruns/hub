@@ -7,7 +7,7 @@ import { ClockIcon, ConfirmedIcon, GlobeIcon, PlaceIcon } from "@/design/icons";
 import { alternarPresenca } from "./actions";
 import { JanelaDeEntrada, type ParaEntrar } from "@/features/comunidades/janela-de-entrada";
 import type { EventoNaTela } from "@/lib/data/eventos";
-import { enderecoDoEvento } from "@/lib/rotas";
+import { enderecoDeConversaDaqui } from "@/lib/rotas";
 import { blocoDeData } from "@/lib/tempo";
 
 /**
@@ -28,6 +28,7 @@ export function CartaoDoEvento({
   souMembro,
   paraEntrar,
   aberto = false,
+  daqui,
 }: {
   evento: EventoNaTela;
   slug: string;
@@ -42,6 +43,14 @@ export function CartaoDoEvento({
    * clica, nada muda, e ninguém reporta.
    */
   aberto?: boolean;
+  /**
+   * O endereço da tela que desenha este cartão, com busca.
+   *
+   * Desde o item 11 (11 de dezembro de 2026) o encontro abre **por cima**
+   * da tela de onde se clicou, e não na comunidade. No modal ele não é
+   * usado — ali não há link.
+   */
+  daqui: string;
 }) {
   const [pendente, iniciar] = useTransition();
   const [erro, setErro] = useState<string | null>(null);
@@ -84,7 +93,7 @@ export function CartaoDoEvento({
       */}
       {aberto ? null : (
         <Link
-          href={enderecoDoEvento(slug, evento.id)}
+          href={enderecoDeConversaDaqui(daqui, slug, { slug: "", eventoId: evento.id })}
           aria-label={`Abrir o encontro ${evento.titulo}`}
           /*
             A marca que o modal usa para devolver o foco a esta linha ao

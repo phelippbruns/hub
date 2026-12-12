@@ -5,7 +5,7 @@ import { BotaoDeEntrar, FollowButton, LevelMark, TopicName } from "@/design/comp
 import { alternarComunidade, alternarSeguirPessoa } from "./actions";
 import type { ComunidadeNaLista, PessoaNaBusca, TopicoNaBusca } from "@/lib/data/descoberta";
 import Link from "next/link";
-import { enderecoDaComunidade, enderecoDoTopico } from "@/lib/rotas";
+import { enderecoDaComunidade, enderecoDeConversaDaqui } from "@/lib/rotas";
 
 /** Milhares com ponto, como o protótipo mostra: "3.412 membros". */
 function numero(valor: number) {
@@ -128,11 +128,22 @@ export function LinhaComunidade({
   );
 }
 
-/** RN15: tópico mostra pessoas e respostas, nunca um placar. */
-export function LinhaTopico({ topico }: { topico: TopicoNaBusca }) {
+/**
+ * RN15: tópico mostra pessoas e respostas, nunca um placar.
+ *
+ * `daqui` é o endereço da tela que desenha esta linha, com busca — Explorar
+ * ou a busca. Desde o item 11 o tópico abre **por cima** da tela de onde
+ * se clicou, e é por isso que ele é prop: no servidor, só quem desenha sabe
+ * onde está. Sem ele o link levaria a pessoa para a comunidade, em
+ * silêncio, como antes.
+ */
+export function LinhaTopico({ topico, daqui }: { topico: TopicoNaBusca; daqui: string }) {
   return (
     <a
-      href={enderecoDoTopico(topico.comunidade.slug, topico.slug)}
+      href={enderecoDeConversaDaqui(daqui, topico.comunidade.slug, {
+        slug: topico.slug,
+        eventoId: null,
+      })}
       className="bg-paper flex items-center gap-3 rounded-sm p-3"
     >
       <LevelMark level="topic" />

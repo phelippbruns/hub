@@ -67,10 +67,13 @@ const ENCONTRO: EventoNaTela = {
   comentarios: 0,
 };
 
+/** A tela que desenha a coluna: o encontro abre por cima dela (item 11). */
+const DAQUI = "/c/fotografia-de-paisagem";
+
 describe("a coluna da comunidade enquanto a consulta não volta", () => {
   it("sem saber ainda, o bloco do evento não existe", () => {
     // É o que o `<Suspense>` desenha: nenhum dos dois dados foi passado.
-    const html = renderToStaticMarkup(<ResumoDaComunidade comunidade={COMUNIDADE} />);
+    const html = renderToStaticMarkup(<ResumoDaComunidade comunidade={COMUNIDADE} daqui={DAQUI} />);
 
     expect(html, "o espaço reservado afirmou que não há evento").not.toContain("PRÓXIMO EVENTO");
     expect(html).not.toContain("Nenhum evento marcado");
@@ -80,7 +83,7 @@ describe("a coluna da comunidade enquanto a consulta não volta", () => {
 
   it("sabendo que não há, quem modera vê o vazio com o atalho de criar", () => {
     const html = renderToStaticMarkup(
-      <ResumoDaComunidade comunidade={COMUNIDADE} proximoEvento={null} />,
+      <ResumoDaComunidade comunidade={COMUNIDADE} daqui={DAQUI} proximoEvento={null} />,
     );
 
     expect(html).toContain("PRÓXIMO EVENTO");
@@ -89,7 +92,7 @@ describe("a coluna da comunidade enquanto a consulta não volta", () => {
 
   it("e com encontro marcado, o encontro", () => {
     const html = renderToStaticMarkup(
-      <ResumoDaComunidade comunidade={COMUNIDADE} proximoEvento={ENCONTRO} />,
+      <ResumoDaComunidade comunidade={COMUNIDADE} daqui={DAQUI} proximoEvento={ENCONTRO} />,
     );
 
     expect(html).toContain("PRÓXIMO EVENTO");
@@ -101,6 +104,7 @@ describe("a coluna da comunidade enquanto a consulta não volta", () => {
     const html = renderToStaticMarkup(
       <ResumoDaComunidade
         comunidade={{ ...COMUNIDADE, souModerador: false }}
+        daqui={DAQUI}
         proximoEvento={null}
       />,
     );

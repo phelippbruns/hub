@@ -4,6 +4,8 @@ import { TelaDePerfil } from "@/features/perfil/tela";
 import { getViewer } from "@/lib/auth/session";
 import { perfilNaTela } from "@/lib/data/perfil";
 import { NotFoundError } from "@/lib/data/errors";
+import { enderecoDaTela } from "@/lib/rotas";
+import { AbridorDeConversa } from "../abridor-de-conversa";
 
 type Params = Promise<{ handle: string }>;
 
@@ -23,10 +25,18 @@ export default async function PerfilDeOutraPessoaPage({
   searchParams,
 }: {
   params: Params;
-  searchParams: Promise<{ aba?: string; ordem?: string; post?: string }>;
+  searchParams: Promise<{
+    aba?: string;
+    ordem?: string;
+    post?: string;
+    t?: string;
+    evento?: string;
+    ate?: string;
+  }>;
 }) {
   const { handle } = await params;
-  const { aba, ordem, post } = await searchParams;
+  const busca = await searchParams;
+  const { aba, ordem, post, t, evento, ate } = busca;
 
   const viewer = await getViewer();
   try {
@@ -49,5 +59,13 @@ export default async function PerfilDeOutraPessoaPage({
     throw erro;
   }
 
-  return <TelaDePerfil handle={handle} aba={aba} ordem={ordem} post={post} />;
+  // Item 11: o tópico das contribuições abre por cima do perfil.
+  const daqui = enderecoDaTela(`/${handle}`, busca);
+
+  return (
+    <>
+      <TelaDePerfil handle={handle} aba={aba} ordem={ordem} post={post} daqui={daqui} />
+      <AbridorDeConversa daqui={daqui} busca={{ t, evento }} ordem={ordem} ate={ate} />
+    </>
+  );
 }

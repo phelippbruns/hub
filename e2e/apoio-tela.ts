@@ -288,19 +288,27 @@ export async function quemRecebeOClique(page: Page, alvo: Locator) {
 }
 
 /**
- * Espera o tópico estar aberto — **no painel**, que é a única forma
+ * Espera o tópico estar aberto — **no modal**, que é a única forma
  * desde 6 de novembro de 2026.
  *
  * Criar um tópico, clicar num da lista ou abrir um link compartilhado
- * acabam todos em `/c/<comunidade>?t=<topico>`. O endereço com o tópico
- * no caminho continua existindo e **redireciona** para cá — por isso a
- * espera é pelo parâmetro, e não pelo caminho.
+ * acabam todos num `?t=`. O endereço com o tópico no caminho continua
+ * existindo e **redireciona** para cá — por isso a espera é pelo
+ * parâmetro, e não pelo caminho.
+ *
+ * **E o valor tem dois formatos**, desde 11 de dezembro de 2026: dentro de
+ * `/c/<com>` ele é o slug nu; fora dela leva a comunidade junto
+ * (`?t=<com>/<topico>`), porque a conversa abre sobre a tela em que a
+ * pessoa está e ali não há comunidade no caminho. Comparar o valor inteiro
+ * com o slug deixou **três jornadas** esperando 60 segundos por um endereço
+ * que já estava na tela — e a falha dizia "timeout", não "formato".
  */
 export async function esperarTopicoNoPainel(page: Page, slug?: string) {
   await page.waitForURL((url) => {
     const t = url.searchParams.get("t");
     if (t === null) return false;
-    return slug === undefined || t === slug;
+    const corte = t.indexOf("/");
+    return slug === undefined || (corte === -1 ? t : t.slice(corte + 1)) === slug;
   });
 }
 

@@ -16,6 +16,8 @@ import { comunidadesNovas, paraVoce } from "@/lib/data/descoberta";
 import { LinhaComunidade } from "@/features/descoberta/linhas";
 import { FiltrosDoFeed } from "@/features/inicio/filtros";
 import { Feed } from "@/features/inicio/feed";
+import { enderecoDaTela } from "@/lib/rotas";
+import { AbridorDeConversa } from "../abridor-de-conversa";
 import { filtroDoFeed, vazioDoFiltro, VAZIO_DO_FEED } from "@/features/inicio/shared";
 
 export const metadata: Metadata = { title: "Início · Hub" };
@@ -40,10 +42,23 @@ export const metadata: Metadata = { title: "Início · Hub" };
 export default async function InicioPage({
   searchParams,
 }: {
-  searchParams: Promise<{ filtro?: string }>;
+  searchParams: Promise<{
+    filtro?: string;
+    t?: string;
+    evento?: string;
+    ordem?: string;
+    ate?: string;
+  }>;
 }) {
   const viewer = await getViewer();
-  const filtro = filtroDoFeed((await searchParams).filtro);
+  const busca = await searchParams;
+  const filtro = filtroDoFeed(busca.filtro);
+  /*
+   * Item 11: a conversa abre **por cima** do Início, e o endereço desta
+   * tela vai junto com o filtro escolhido — senão abrir um tópico apagaria
+   * o filtro, e fechar devolveria outro feed.
+   */
+  const daqui = enderecoDaTela("/inicio", busca);
 
   /*
    * **A última visita é lida antes de qualquer coisa, e marcada depois.**
@@ -103,7 +118,7 @@ export default async function InicioPage({
         */
         <EmptyState title="Nada neste filtro, por enquanto" description={vazioDoFiltro(filtro)} />
       ) : (
-        <Feed itens={doFiltro} vistoEm={vistoEm} />
+        <Feed itens={doFiltro} vistoEm={vistoEm} daqui={daqui} />
       )}
 
       {/*
@@ -119,6 +134,14 @@ export default async function InicioPage({
       )}
 
       <RecomendacoesDoHub semComunidade={semComunidade} novas={novas} viewer={viewer} />
+
+      {/* Item 11: o tópico e o encontro abrem aqui, sem sair do Início. */}
+      <AbridorDeConversa
+        daqui={daqui}
+        busca={{ t: busca.t, evento: busca.evento }}
+        ordem={busca.ordem}
+        ate={busca.ate}
+      />
     </ContentColumn>
   );
 }
