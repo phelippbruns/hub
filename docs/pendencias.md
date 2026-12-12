@@ -244,18 +244,18 @@ tetos por IP bem mais altos para não punir quem divide uma rede.
 
 Coisas que funcionam, mas que vão cobrar caro se ficarem como estão.
 
-### 4.0.1 Dois painéis laterais parecidos
+### 4.0.1 Dois painéis laterais parecidos — ✅ **fechada em 11 de dezembro de 2026**
 
-O do tópico e o do post. Separados por decisão do PO, para não mexer na
-tela mais usada do Hub na mesma rodada em que o blog nasceu.
+Era o painel do tópico e o do post, separados por decisão do PO para não
+mexer na tela mais usada do Hub na mesma rodada em que o blog nasceu. O do
+post divergia **para melhor**: fechava preservando os parâmetros da URL e
+devolvia o foco para a linha aberta.
 
-Eles **já divergem**, e para melhor: o do post fecha preservando os
-parâmetros da URL e devolve o foco para a linha que estava aberta. O do
-tópico perde a busca e os filtros ao fechar, e larga o foco no topo da
-página.
-
-Unificar leva as duas correções ao tópico. As peças comuns — a alça e a
-conta da largura — já subiram para `design/` e `lib/`.
+Fechou por consequência, e não por alguém ter pago a dívida: o PO trocou os
+dois painéis pelo **modal**, e tópico, encontro e post passaram a usar a
+mesma `Janela`. As duas correções do post valem agora para os três, e a
+alça, os dois cookies e `lib/painel.ts` saíram do Hub. Está no `vacilos.md`,
+seção 33.
 
 ### 4.0.2 Texto rico no resto do Hub — **custo levantado, decisão sua**
 
@@ -759,6 +759,34 @@ O caminho: achar os `setInputFiles` do `e2e/` e conferir o que acontece
 antes de cada um. Onde houver uma interação de cliente no meio (abrir uma
 janela, clicar num botão), a corrida já está resolvida por acidente — vale
 escrever o motivo ao lado, senão alguém "simplifica" e ela volta.
+
+### 4.21 A janela de **criar** ainda descarta texto calado
+
+Saiu da rodada do modal, em 11 de dezembro de 2026. O critério do PO —
+"nenhum texto digitado se perde sem aviso" — foi cumprido onde ele pediu:
+no modal do tópico e do encontro, e no editor de post. **A janela de criar
+tópico, criar comunidade, criar enquete e criar evento continua fechando
+sem perguntar nada**, com `Esc` ou com clique no véu, e levando embora o
+que estava escrito.
+
+É o mesmo defeito, na janela vizinha, e a peça que o resolve já existe:
+`lib/rascunho.tsx`. O trabalho é, em cada uma, criar o registro, embrulhar o
+formulário no `AvisoDeRascunho` e guardar o `fechar()` — o que o editor de
+post já faz, e serve de modelo. **Criar tópico é a mais urgente:** ela abre
+sobre a lista, com a mão no teclado, e um tópico inteiro escrito cabe nela.
+
+### 4.22 Recarregar a aba com rascunho continua perdendo o texto
+
+Irmã da de cima, e **de outra natureza**. O aviso de 11 de dezembro cobre
+fechar o modal, que é navegação dentro do Hub. Recarregar a página, fechar
+a aba ou voltar pelo histórico do navegador não passa por `fechar()` — quem
+avisaria é `beforeunload`, e ele **não dispara em navegação de cliente**,
+que é exatamente como o modal fecha. São dois mecanismos para dois eventos
+diferentes, e ligar o segundo tem custo próprio: o navegador mostra uma
+frase que não é nossa, e algumas jornadas passariam a travar num diálogo
+nativo que o Playwright precisa dispensar à mão.
+
+Vale decidir se queremos, não fazer por simetria.
 
 ## 5. Fila de features
 

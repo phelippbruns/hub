@@ -157,7 +157,7 @@ Rótulo curto, **sem título** — aqui a dica nomeia a ação, não explica reg
 | Texto | De onde saiu |
 | --- | --- |
 | Enviar para uma Cabine, ou copiar o link. | **RN16**, a parte de compartilhar |
-| Fechar o painel. Esc faz o mesmo. | `features/topicos/painel.tsx` |
+| Fechar o painel. Esc faz o mesmo. | `features/topicos/modal.tsx` |
 
 ---
 

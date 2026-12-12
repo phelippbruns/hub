@@ -3,10 +3,11 @@
 import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
-import { Button, Input, Janela, RoundIconButton } from "@/design/components";
+import { Button, ConfirmSheet, Input, Janela, RoundIconButton } from "@/design/components";
 import { CloseIcon, ImageIcon } from "@/design/icons";
 import { enderecoDoPost } from "@/lib/rotas";
 import { problemaNaImagem } from "@/lib/midia/limites";
+import { AvisoDeRascunho, useAvisarDeRascunho, useRegistroDeRascunho } from "@/lib/rascunho";
 import { LIMITE_DO_CORPO, LIMITE_DO_TITULO, MAXIMO_DE_FOTOS } from "./shared";
 import { extensoesDoPost, type DocumentoDoEditor } from "./tiptap";
 import { salvarPost, type EstadoDoEditor } from "./actions";
@@ -58,13 +59,56 @@ export function EditorDePost({
   base: string;
   post?: PostParaEditar | null;
 }) {
+  /*
+   * **Nenhum texto digitado se perde sem aviso** (critério do PO, 11 de
+   * dezembro de 2026). Aqui pesa mais do que no modal do tópico: o que se
+   * perde é um post inteiro, e o editor fecha com `Esc` e com clique no
+   * véu — dois gestos fáceis de acertar sem querer.
+   *
+   * O aviso vale para **desistir**, nunca para publicar: salvar também
+   * fecha a janela, e perguntar ali seria pedir confirmação para descartar
+   * o que acabou de ser gravado. Por isso o formulário tem dois caminhos
+   * de saída, `onFechar` e `onSalvo`.
+   */
+  const rascunho = useRegistroDeRascunho();
+  const [perguntando, setPerguntando] = useState(false);
+
+  function tentarFechar() {
+    if (rascunho.tem()) {
+      setPerguntando(true);
+      return;
+    }
+    onFechar();
+  }
+
   return (
-    <Janela titulo={post ? "Editar post" : "Novo post"} aberta={aberto} onFechar={onFechar}>
+    <Janela titulo={post ? "Editar post" : "Novo post"} aberta={aberto} onFechar={tentarFechar}>
       {/* Montado só quando abre: cada abertura começa limpa, em vez de
           guardar o que foi escrito e desistido na vez anterior. */}
       {aberto ? (
-        <FormularioDePost handle={handle} base={base} post={post} onFechar={onFechar} />
+        <AvisoDeRascunho registro={rascunho}>
+          <FormularioDePost
+            handle={handle}
+            base={base}
+            post={post}
+            onFechar={tentarFechar}
+            onSalvo={onFechar}
+          />
+        </AvisoDeRascunho>
       ) : null}
+
+      <ConfirmSheet
+        open={perguntando}
+        titulo="Descartar o que você escreveu?"
+        descricao="O texto deste post não foi publicado, e sai sem deixar rascunho."
+        confirmar="Descartar"
+        cancelar="Continuar escrevendo"
+        onConfirm={() => {
+          setPerguntando(false);
+          onFechar();
+        }}
+        onCancel={() => setPerguntando(false)}
+      />
     </Janela>
   );
 }
@@ -82,12 +126,22 @@ export function FormularioDePost({
   base,
   post = null,
   onFechar,
+  onSalvo = onFechar,
 }: {
   handle: string;
   base: string;
   /** Preenchido quando a janela abriu para editar um post publicado. */
   post?: PostParaEditar | null;
+  /** Desistir. Quem desenha a janela pode perguntar antes. */
   onFechar: () => void;
+  /**
+   * Publicou. Fecha **sem** perguntar nada.
+   *
+   * Por padrão é o mesmo que `onFechar`, para o menu de criar da barra
+   * lateral — que desenha a própria `Janela` — continuar funcionando sem
+   * saber desta distinção.
+   */
+  onSalvo?: () => void;
 }) {
   const router = useRouter();
   const [titulo, setTitulo] = useState(post?.titulo ?? "");
@@ -104,6 +158,9 @@ export function FormularioDePost({
   const [arquivos, setArquivos] = useState<FotoEscolhida[]>([]);
   const [problemaDasFotos, setProblemaDasFotos] = useState<string | null>(null);
 
+  /** Houve edição no corpo desde que a janela abriu. Ver `onUpdate` abaixo. */
+  const [corpoMexido, setCorpoMexido] = useState(false);
+
   const editor = useEditor({
     extensions: extensoesDoPost,
     /*
@@ -115,6 +172,17 @@ export function FormularioDePost({
       salvar é o que `documentoEnviadoSchema` aceitar, no servidor.
     */
     content: (post?.corpo as typeof DOCUMENTO_VAZIO | undefined) ?? DOCUMENTO_VAZIO,
+    /*
+      **Alguém mexeu no corpo?** É o sinal de rascunho, e `onUpdate` é o
+      único lugar de onde ele pode vir: o conteúdo inicial entra pela opção
+      `content`, que **não** dispara este retorno, então ele só acontece
+      quando uma pessoa edita. Comparar o texto de agora com o do começo
+      exigiria capturar o começo, e o editor nasce um quadro depois da
+      primeira renderização — as duas formas de capturar isso (referência
+      lida ao desenhar, `setState` dentro de efeito) são justamente as que o
+      React 19 proíbe, com razão.
+    */
+    onUpdate: () => setCorpoMexido(true),
     // O Next avisa sobre diferença entre servidor e navegador se o editor
     // tentar desenhar na renderização do servidor.
     immediatelyRender: false,
@@ -143,7 +211,7 @@ export function FormularioDePost({
   const estadoDoEditor = useEditorState({
     editor,
     selector: ({ editor: atual }) => ({
-      caracteres: atual?.getText({ blockSeparator: " " }).trim().length ?? 0,
+      texto: atual?.getText({ blockSeparator: " " }).trim() ?? "",
     }),
   });
 
@@ -154,12 +222,26 @@ export function FormularioDePost({
    */
   useEffect(() => {
     if (!estado.salvo) return;
-    onFechar();
+    onSalvo();
     router.push(enderecoDoPost(base, estado.salvo));
-  }, [estado.salvo, base, onFechar, router]);
+  }, [estado.salvo, base, onSalvo, router]);
 
-  const caracteres = estadoDoEditor?.caracteres ?? 0;
+  const texto = estadoDoEditor?.texto ?? "";
+  const caracteres = texto.length;
   const temTexto = caracteres > 0;
+
+  /*
+   * **Há rascunho?** É a comparação com o que estava escrito ao abrir, e
+   * não "há texto": editar um post publicado começa com o texto dele na
+   * tela, e perguntar ao fechar sem ninguém ter digitado nada seria pedir
+   * confirmação para sair de uma leitura.
+   *
+   * Quem avisa do corpo é `onUpdate`, lá na criação do editor.
+   */
+  useAvisarDeRascunho(
+    "post",
+    titulo !== (post?.titulo ?? "") || arquivos.length > 0 || corpoMexido,
+  );
   /*
     A capa deixou de ser campo em 10 de dezembro de 2026: a primeira imagem
     do texto vira a capa, que já era o que a frase embaixo do campo dizia.

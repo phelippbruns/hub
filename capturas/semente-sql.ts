@@ -40,6 +40,56 @@ import { consultar } from "../e2e/apoio-banco";
 const NA_JANELA_QUE_FECHOU = `hub_ciclo_anterior(now()) + interval '1 minute'`;
 
 /** Um post de blog, para a aba Blog do perfil ter o que mostrar. */
+/**
+ * Um corpo de verdade, e não `{"content":[]}`.
+ *
+ * O post semeado nasceu sem corpo, e o retrato da tela saía com título e
+ * data e **nada embaixo** — uma página de referência que não referencia
+ * coisa alguma. Passou despercebido enquanto o post abria num painel
+ * cortado pela borda da tela; no modal, centrado, a falta ficou à vista.
+ *
+ * Os nós aqui são os que `features/perfil/blog/documento.tsx` sabe
+ * desenhar, e o retrato serve para conferir a escala do post: o `h2`, o
+ * parágrafo e a citação na mesma foto.
+ */
+const CORPO_DE_EXEMPLO = {
+  type: "doc",
+  content: [
+    {
+      type: "paragraph",
+      content: [
+        {
+          type: "text",
+          text: "Vi três vezes no mesmo mês, e na terceira entendi que não era sobre o filme.",
+        },
+      ],
+    },
+    {
+      type: "heading",
+      attrs: { level: 2 },
+      content: [{ type: "text", text: "O que eu não tinha visto" }],
+    },
+    {
+      type: "paragraph",
+      content: [
+        {
+          type: "text",
+          text: "A cena do corredor dura quarenta segundos e não tem corte. Da primeira vez eu estava esperando o que vinha depois; da terceira, só olhei para as mãos dela.",
+        },
+      ],
+    },
+    {
+      type: "blockquote",
+      content: [
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: "Ninguém atravessa o mesmo corredor duas vezes." }],
+        },
+      ],
+    },
+  ],
+};
+
 export async function criarPost(
   handle: string,
   titulo: string,
@@ -49,7 +99,7 @@ export async function criarPost(
 
   await consultar(
     `INSERT INTO posts (author_id, title, body, excerpt, read_minutes, pinned_at, created_at, updated_at)
-     SELECT id, '${titulo}', '{"type":"doc","content":[]}'::jsonb,
+     SELECT id, '${titulo}', '${JSON.stringify(CORPO_DE_EXEMPLO)}'::jsonb,
             '${extras.resumo ?? `Resumo de ${titulo}.`}', 3,
             ${extras.fixado ? quando : "NULL"},
             ${quando}, ${quando}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { enderecoDoEvento } from "@/lib/rotas";
 import { Avatar } from "@/design/components";
 import { ClockIcon, GlobeIcon, PlaceIcon } from "@/design/icons";
 import type { PaginaDaComunidade } from "@/lib/data/comunidades";
@@ -222,7 +223,7 @@ export function ResumoDaComunidade({
             `?evento=` abre o detalhe no centro, com esta coluna ao lado.
           */}
           <Link
-            href={`/c/${comunidade.slug}?aba=eventos&evento=${proximoEvento.id}`}
+            href={enderecoDoEvento(comunidade.slug, proximoEvento.id)}
             className="text-label text-ink min-h-controlSm inline-flex items-center self-start underline underline-offset-2"
           >
             {proximoEvento.euVou ? "Ver evento" : "Confirmar presença"}

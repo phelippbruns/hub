@@ -261,7 +261,7 @@ test.describe("compartilhar", () => {
 
       await page.goto(endereco);
       // O botão vive **no painel** do tópico, não na página.
-      const noTopico = page.getByRole("complementary", { name: /Tópico/ });
+      const noTopico = page.getByRole("dialog", { name: /Tópico/ });
       await noTopico.getByRole("button", { name: /^Compartilhar/ }).click();
 
       const lista = page.getByRole("group", { name: "Pessoas" });
@@ -322,7 +322,7 @@ test.describe("compartilhar", () => {
 
       // E no painel do tópico, que é o terceiro.
       await page.goto(`${comunidade}?t=primeiro-disco`);
-      const painel = page.getByRole("complementary", { name: /Tópico/ });
+      const painel = page.getByRole("dialog", { name: /Tópico/ });
       await painel.getByRole("button", { name: /^Compartilhar/ }).click();
       const noPainel = painel.getByRole("group", { name: "Pessoas" });
       await expect(noPainel.getByRole("button", { name: "Ana Seguidora" })).toBeVisible();
@@ -620,7 +620,17 @@ test.describe("a lista de contribuições", () => {
 test.describe("todo balão termina na direita do botão", () => {
   async function direitasIguais(page: Page, botao: Locator, quem: string) {
     await botao.click();
-    const balao = page.getByRole("dialog");
+
+    /*
+     * O balão é `role="dialog"` com `aria-modal="false"` — e é por aí que
+     * ele se distingue. Era `getByRole("dialog")` nu, e isso bastava
+     * enquanto o tópico abria num `<aside>`: desde 11 de dezembro de 2026
+     * ele abre numa `Janela`, que é `role="dialog"` com `aria-modal="true"`,
+     * e o localizador passou a casar com dois elementos. Quem distingue é a
+     * modalidade, não a ordem nem o nome: o balão interrompe o foco de
+     * ninguém, e é essa a diferença que `aria-modal` declara.
+     */
+    const balao = page.locator('[role="dialog"][aria-modal="false"]');
     await expect(balao, `${quem}: o balão não abriu`).toBeVisible();
 
     const b = (await botao.boundingBox())!;
@@ -647,23 +657,33 @@ test.describe("todo balão termina na direita do botão", () => {
     const { comunidade, texto } = await topicoComUmaContribuicao(page, "Direita");
 
     /*
-     * A capa primeiro, **com o painel fechado**: com ele aberto existem
-     * dois botões "Mais opções" na tela, e um deles é o do painel.
+     * A capa primeiro, **com o modal fechado**: com ele aberto existem
+     * dois botões "Mais opções" na tela, e um deles é o do modal.
      */
     await page.goto(comunidade);
     await direitasIguais(page, page.getByRole("button", { name: "Mais opções" }), "capa");
 
-    // Agora o tópico, que abre o painel e traz os outros três.
+    // Agora o tópico, que abre o modal e traz os outros três.
     await page.goBack();
     await esperarTopicoNoPainel(page, "primeiro-disco");
 
-    const painel = page.locator("aside");
+    /*
+     * **O modal, e não `locator("aside")`.**
+     *
+     * Era o `<aside>` do painel lateral, e desde 11 de dezembro de 2026 o
+     * tópico abre numa `Janela`. A medida importa mais aqui do que em
+     * qualquer outro lugar desta migração: os dois menus moram no
+     * **cabeçalho** do modal, que é a faixa que fica fora do miolo que
+     * rola — justamente para o balão `absolute` não ser recortado pela
+     * borda do que rola e aparecer pela metade, sem nada quebrar.
+     */
+    const modal = page.getByRole("dialog", { name: /^Tópico / });
     await direitasIguais(
       page,
-      painel.getByRole("button", { name: /^Compartilhar / }),
-      "compartilhar do painel",
+      modal.getByRole("button", { name: /^Compartilhar / }),
+      "compartilhar do modal",
     );
-    await direitasIguais(page, painel.getByRole("button", { name: "Mais opções" }), "painel");
+    await direitasIguais(page, modal.getByRole("button", { name: "Mais opções" }), "modal");
 
     const cartao = page.locator("article").filter({ hasText: texto }).first();
     await direitasIguais(page, cartao.getByRole("button", { name: /^Opções/ }), "contribuição");

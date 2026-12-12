@@ -8,6 +8,7 @@ import {
   concluirOnboarding,
   criarTopico,
   esperarTopicoNoPainel,
+  quemRecebeOClique,
   preencherNovaComunidade,
   seguirNoPerfil,
 } from "./apoio-tela";
@@ -312,7 +313,7 @@ test.describe("criar o evento", () => {
  * a coluna que sai, os controles do cartão que continuam funcionando, e o que
  * o painel do encontro **não** tem.
  */
-test.describe("o encontro abre no painel", () => {
+test.describe("o encontro abre no modal", () => {
   /**
    * A coluna da direita, que sai de cena quando o painel abre.
    *
@@ -333,39 +334,45 @@ test.describe("o encontro abre no painel", () => {
   }
 
   /**
-   * Espera o painel **hidratar**, e não só aparecer.
+   * **O ajudante `painelHidratado` deixou de ser necessário, e isto conta
+   * por quê — porque trocá-lo por nada, calado, seria perder a barreira.**
    *
-   * O painel vem no HTML do servidor, então `toBeVisible` fica verde antes de
-   * o JavaScript existir — e aí Esc não fecha nada, porque o ouvinte do
-   * teclado ainda não foi registrado. Na minha máquina a hidratação chega
-   * antes do dedo; na CI não chegou, e a jornada reprovou dizendo que a URL
-   * ainda tinha `evento=`, que parece defeito do fechar.
+   * Ele esperava a coluna de resumo sumir. O painel lateral vinha no HTML do
+   * servidor, então `toBeVisible` ficava verde antes de o JavaScript existir
+   * — e aí Esc não fechava nada, porque o ouvinte do teclado não estava
+   * registrado. O sinal era a coluna sumir, porque quem a escondia era um
+   * `useEffect`, e efeito não roda antes da hidratação.
    *
-   * O sinal é a coluna sumir: quem a esconde é um `useEffect` do painel, que
-   * põe a marca no `<body>`. Efeito não roda antes da hidratação, então
-   * coluna escondida **é** painel hidratado. É o mesmo problema que o
-   * `faustao.md` registra no envio de mensagem da Cabine, com outra tecla.
+   * Desde 11 de dezembro de 2026 o encontro abre numa `Janela`, que é
+   * **portal e só existe depois da hidratação**: ela devolve `null` no
+   * servidor e no primeiro desenho do navegador. Então o diálogo estar
+   * visível **é** o diálogo estar hidratado — a espera passou a ser a
+   * própria asserção que já estava escrita em cada teste.
+   *
+   * E a coluna de resumo não sai mais da tela, então o sinal antigo ficaria
+   * **verde na hora**, sem esperar nada: um ajudante que não espera é pior
+   * do que nenhum, porque dá a impressão de que alguém está olhando.
    */
-  async function painelHidratado(page: Page) {
-    await expect(coluna(page)).toBeHidden();
-  }
 
-  /** O painel do encontro, pelo rótulo que o leitor de tela anuncia. */
+  /** O encontro aberto, pelo nome que o leitor de tela anuncia. */
   function painel(page: Page, titulo: string) {
-    return page.getByRole("complementary", { name: `Encontro ${titulo}` });
+    return page.getByRole("dialog", { name: `Encontro ${titulo}` });
   }
 
   const cartaoDe = (page: Page, texto: string) =>
     page.locator("article").filter({ hasText: texto }).first();
 
-  test("clicar no cartão abre o painel, a lista fica, e a coluna sai", async ({ page }) => {
+  test("clicar no cartão abre o modal por cima, e a página atrás fica inteira", async ({
+    page,
+  }) => {
     await entrarNoApp(page, "painel");
     const comunidade = await minhaComunidade(page, "Com Painel");
     await criarEncontroOnline(page, comunidade, "Leitura coletiva");
     await criarEncontroOnline(page, comunidade, "Mutirão de capa");
 
     await page.goto(`${comunidade}?aba=eventos`);
-    // A coluna está lá antes de abrir: é o positivo que torna o "saiu" medível.
+    // A coluna está lá antes de abrir: é com este estado que o depois é
+    // comparado, e é o positivo que torna qualquer zero medível.
     await colunaAssentada(page);
     await expect(coluna(page)).toBeVisible();
 
@@ -377,9 +384,16 @@ test.describe("o encontro abre no painel", () => {
     // **A lista continua no centro**, e é dela que se pula de um para o outro.
     await expect(page.getByRole("main").getByText("Mutirão de capa")).toBeVisible();
 
-    // **A coluna sai**, igual ao tópico: painel e coluna juntos espremem o
-    // conteúdo em três faixas, que já foi tentado e revertido.
-    await expect(coluna(page)).toBeHidden();
+    /*
+      **A coluna fica**, e isto era o contrário até 11 de dezembro de 2026.
+
+      Ela saía porque o painel lateral dividia a largura com a página, e
+      painel mais coluna mais lista davam três faixas estreitas. Um modal
+      não divide nada: esconder a coluna agora faria a página **atrás do
+      véu** reflowar ao abrir e ao fechar — a pessoa voltaria para uma tela
+      diferente da que deixou, que é o contrário do que o PO pediu.
+    */
+    await expect(coluna(page)).toBeVisible();
 
     /*
       E a terceira forma de abrir conversa não existe mais. O zero vem
@@ -391,9 +405,20 @@ test.describe("o encontro abre no painel", () => {
     await expect(page.getByRole("heading", { name: "Evento", exact: true })).toHaveCount(0);
   });
 
-  test("pular de um encontro para o outro é um clique, como na lista de tópicos", async ({
-    page,
-  }) => {
+  /**
+   * **Pular de um encontro para o outro passa por fechar, e isso é a troca.**
+   *
+   * Com o painel lateral era um clique: a lista ficava ao lado, clicável.
+   * Com o modal há um véu por cima, e véu que escurece é véu que intercepta
+   * o clique — é o preço do "fundo escurecido" que o PO pediu em 11 de
+   * dezembro de 2026, e está no `vacilos.md`.
+   *
+   * O teste mede as duas metades, porque as duas podem errar caladas: que o
+   * véu de fato está por cima da lista (um `pointer-events: none` esquecido
+   * deixaria a lista clicável e o Hub com duas conversas abertas), e que o
+   * caminho de dois passos funciona.
+   */
+  test("pular de um encontro para o outro passa por fechar", async ({ page }) => {
     await entrarNoApp(page, "pular");
     const comunidade = await minhaComunidade(page, "Com Pular");
     await criarEncontroOnline(page, comunidade, "Primeiro encontro");
@@ -403,17 +428,36 @@ test.describe("o encontro abre no painel", () => {
     await cartaoDe(page, "Primeiro encontro").click();
     await expect(painel(page, "Primeiro encontro")).toBeVisible();
 
-    await page
+    const outro = page
       .getByRole("main")
       .locator("article")
       .filter({ hasText: "Segundo encontro" })
-      .first()
-      .click();
-    await expect(painel(page, "Segundo encontro")).toBeVisible();
+      .first();
+
+    // O cartão continua visível atrás — e o clique não chega nele: quem
+    // está no ponto é o véu. `toBeVisible` ficaria verde com a lista
+    // clicável.
+    expect(await quemRecebeOClique(page, outro)).toBe("modal");
+
+    /*
+     * E o caminho de dois passos leva ao outro encontro.
+     *
+     * A espera pela URL sem `evento=` não é zelo. Fechar é navegação de
+     * cliente: o diálogo sai da tela na hora (estado local, para o véu não
+     * ficar preso esperando o servidor), e a navegação continua atrás.
+     * Clicar no segundo cartão nesse meio tempo manda o clique para uma
+     * lista que vai ser substituída — o segundo encontro não abria, e o
+     * teste acusava o cartão.
+     */
+    await page.getByRole("button", { name: "Fechar encontro" }).click();
     await expect(painel(page, "Primeiro encontro")).toHaveCount(0);
+    await expect.poll(() => new URL(page.url()).searchParams.get("evento")).toBeNull();
+
+    await outro.click();
+    await expect(painel(page, "Segundo encontro")).toBeVisible();
   });
 
-  test("o endereço colado abre o painel, e a aba acende sozinha", async ({ page }) => {
+  test("o endereço colado abre o modal, e a aba acende sozinha", async ({ page }) => {
     await entrarNoApp(page, "colado");
     const comunidade = await minhaComunidade(page, "Com Colado");
     await criarEncontroOnline(page, comunidade, "Encontro por link");
@@ -430,7 +474,7 @@ test.describe("o encontro abre no painel", () => {
     );
   });
 
-  test("com `?t=` junto, abre só o painel do encontro", async ({ page }) => {
+  test("com `?t=` junto, abre só o modal do encontro", async ({ page }) => {
     await entrarNoApp(page, "disputa");
     const comunidade = await minhaComunidade(page, "Com Disputa");
     await criarEncontroOnline(page, comunidade, "Mesa de abertura");
@@ -443,10 +487,24 @@ test.describe("o encontro abre no painel", () => {
 
     await expect(painel(page, "Mesa de abertura")).toBeVisible();
     // Um painel, nunca dois.
-    await expect(page.getByRole("complementary", { name: /^Tópico / })).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: /^Tópico / })).toHaveCount(0);
   });
 
-  test("trocar de aba fecha o painel", async ({ page }) => {
+  /**
+   * **Trocar de aba passou a exigir fechar, e isto reescreveu o teste.**
+   *
+   * Com o painel lateral as abas ficavam ao lado e aceitavam clique: dava
+   * para pular para Membros com o encontro aberto, e o painel fechava
+   * junto. O véu do modal cobre **toda** a página — e isso inclui a barra
+   * de abas, a busca e os filtros, não só a lista.
+   *
+   * É a consequência mais larga da troca, e a mais fácil de descobrir por
+   * acidente: a primeira versão deste teste continuou clicando na aba e
+   * **expirou em um minuto**, reprovando com "timeout" em vez de dizer que
+   * havia um véu na frente. Por isso a medida é `elementFromPoint`, e a
+   * jornada afirma as duas metades — fechado, a aba volta a ser uma aba.
+   */
+  test("com o modal aberto a aba não aceita clique; fechado, ela troca", async ({ page }) => {
     await entrarNoApp(page, "troca");
     const comunidade = await minhaComunidade(page, "Com Troca");
     await criarEncontroOnline(page, comunidade, "Encontro que sai da tela");
@@ -455,12 +513,19 @@ test.describe("o encontro abre no painel", () => {
     await page.goto(`${comunidade}?aba=eventos&evento=${evento}`);
     await expect(painel(page, "Encontro que sai da tela")).toBeVisible();
 
-    await page.getByRole("tab", { name: "Membros" }).click();
+    // A aba está na tela, e o clique não chega nela.
+    const abaMembros = page.getByRole("tab", { name: "Membros" });
+    expect(await quemRecebeOClique(page, abaMembros)).toBe("modal");
 
+    // Fechado, ela volta a ser uma aba.
+    await page.getByRole("button", { name: "Fechar encontro" }).click();
+    await expect(painel(page, "Encontro que sai da tela")).toHaveCount(0);
+    await expect.poll(() => new URL(page.url()).searchParams.get("evento")).toBeNull();
+
+    await abaMembros.click();
     // Positivo primeiro: a aba carregada é o sinal de que a navegação acabou.
     await expect(page.getByRole("heading", { name: "Membros" })).toBeVisible();
     await expect(page).not.toHaveURL(/evento=/);
-    await expect(painel(page, "Encontro que sai da tela")).toHaveCount(0);
   });
 
   test("encontro que não existe mostra a lista, não 404", async ({ page }) => {
@@ -480,7 +545,7 @@ test.describe("o encontro abre no painel", () => {
     expect(resposta?.status()).toBe(200);
     await expect(page.getByRole("heading", { name: "Eventos" })).toBeVisible();
     await expect(page.getByText("Encontro de verdade")).toBeVisible();
-    await expect(page.getByRole("complementary", { name: /^Encontro / })).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: /^Encontro / })).toHaveCount(0);
   });
 
   test("fechar e Esc mantêm a aba Eventos", async ({ page }) => {
@@ -491,7 +556,6 @@ test.describe("o encontro abre no painel", () => {
 
     await page.goto(`${comunidade}?aba=eventos&evento=${evento}`);
     await expect(painel(page, "Encontro que fecha")).toBeVisible();
-    await painelHidratado(page);
 
     await page.getByRole("button", { name: "Fechar encontro" }).click();
 
@@ -510,45 +574,25 @@ test.describe("o encontro abre no painel", () => {
     // Esc faz o mesmo.
     await page.goto(`${comunidade}?aba=eventos&evento=${evento}`);
     await expect(painel(page, "Encontro que fecha")).toBeVisible();
-    await painelHidratado(page);
     await page.keyboard.press("Escape");
     await expect.poll(() => new URL(page.url()).search).toContain("aba=eventos");
     await expect.poll(() => new URL(page.url()).search).not.toContain("evento=");
   });
 
-  test("a largura do painel se arrasta, e sobrevive a recarregar", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await entrarNoApp(page, "largura");
-    const comunidade = await minhaComunidade(page, "Com Largura");
-    await criarEncontroOnline(page, comunidade, "Encontro largo");
-    const evento = await idDoEvento("Encontro largo");
-    const endereco = `${comunidade}?aba=eventos&evento=${evento}`;
-
-    await page.goto(endereco);
-    const aside = painel(page, "Encontro largo");
-    await expect(aside).toBeVisible();
-    // Arrastar é JavaScript: sem esperar a hidratação, o arrasto acontece no
-    // vazio e a largura não muda. Mesma corrida do Esc, logo acima.
-    await painelHidratado(page);
-
-    const largura = async () => Math.round((await aside.boundingBox())!.width);
-    const antes = await largura();
-
-    const alca = page.getByRole("separator", { name: "Largura do encontro" });
-    await expect(alca).toBeVisible();
-    const caixa = (await alca.boundingBox())!;
-    await page.mouse.move(caixa.x + caixa.width / 2, caixa.y + 200);
-    await page.mouse.down();
-    await page.mouse.move(caixa.x - 100, caixa.y + 200, { steps: 8 });
-    await page.mouse.up();
-
-    await expect.poll(largura).toBeGreaterThan(antes);
-    const depois = await largura();
-
-    // Não foi só na tela: o cookie é o mesmo do tópico, e recarregar mantém.
-    await page.reload();
-    await expect.poll(largura).toBe(depois);
-  });
+  /**
+   * **A alça do encontro saiu, junto com a do tópico.**
+   *
+   * Aqui havia uma jornada que arrastava a largura do painel e exigia que
+   * ela sobrevivesse a recarregar — o cookie era o mesmo do tópico. Ela
+   * deixou de ter objeto em 11 de dezembro de 2026: o PO trocou o painel
+   * lateral por um modal de largura fixa, e a alça, o cookie e a conta de
+   * largura saíram do Hub.
+   *
+   * O que ela guardava continua guardado, e dizer onde importa porque
+   * apagar barreira sem olhar o que ela segurava é o jeito mais barato de
+   * perder uma: a largura do modal é a do fluxo de criação, medida em
+   * `e2e/janela.spec.ts` ("em 1280 px é cartão centrado").
+   */
 
   test("o painel do encontro não oferece apagar a conversa", async ({ page }) => {
     /*
@@ -663,9 +707,7 @@ test.describe("o cartão abre, e os controles dele não", () => {
     const evento = await idDoEvento("Encontro que conta");
 
     await page.goto(`${comunidade}?aba=eventos&evento=${evento}`);
-    await expect(
-      page.getByRole("complementary", { name: "Encontro Encontro que conta" }),
-    ).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Encontro Encontro que conta" })).toBeVisible();
 
     await campoDeContribuicao(page).fill("Eu levo o café");
     await botaoDeContribuir(page).click();
@@ -710,9 +752,7 @@ test.describe("contribuir no encontro", () => {
     const evento = await idDoEvento("Oficina de roteiro");
 
     await page.goto(`${comunidade}?aba=eventos&evento=${evento}`);
-    await expect(
-      page.getByRole("complementary", { name: "Encontro Oficina de roteiro" }),
-    ).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Encontro Oficina de roteiro" })).toBeVisible();
 
     const texto = `Levo o primeiro ato @${handle}`;
     await campoDeContribuicao(page).fill(texto);
@@ -844,9 +884,7 @@ test.describe("contribuir no encontro", () => {
     expect(await destaque.getAttribute("href")).toContain(`evento=${evento}`);
 
     await destaque.click();
-    await expect(
-      page.getByRole("complementary", { name: "Encontro Mutirão do destaque" }),
-    ).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Encontro Mutirão do destaque" })).toBeVisible();
     await expect(page.getByText("comentario da janela").first()).toBeVisible();
   });
 
@@ -882,9 +920,7 @@ test.describe("contribuir no encontro", () => {
     expect(await destaque.getAttribute("href")).toContain(`evento=${evento}`);
 
     await destaque.click();
-    await expect(
-      page.getByRole("complementary", { name: "Encontro Leitura de madrugada" }),
-    ).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Encontro Leitura de madrugada" })).toBeVisible();
   });
 });
 
@@ -914,7 +950,7 @@ test.describe("compartilhar o encontro", () => {
     await seguirNoPerfil(page, outra.handle);
 
     await page.goto(`${comunidade}?aba=eventos&evento=${evento}`);
-    const painel = page.getByRole("complementary", { name: "Encontro Encontro compartilhado" });
+    const painel = page.getByRole("dialog", { name: "Encontro Encontro compartilhado" });
     await expect(painel).toBeVisible();
 
     await painel.getByRole("button", { name: /^Compartilhar / }).click();
@@ -956,7 +992,7 @@ test.describe("compartilhar o encontro", () => {
 
     await cartao.click();
     await expect(
-      outra.visita.getByRole("complementary", { name: "Encontro Encontro compartilhado" }),
+      outra.visita.getByRole("dialog", { name: "Encontro Encontro compartilhado" }),
     ).toBeVisible();
 
     await outra.contexto.close();

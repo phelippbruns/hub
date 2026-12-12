@@ -5,6 +5,7 @@ import { Avatar, Button, RoundIconButton } from "@/design/components";
 import { GifIcon, ImageIcon, SendIcon } from "@/design/icons";
 import { EscolherGif, type GifEscolhido } from "@/design/components";
 import { acharLink } from "@/lib/texto/links";
+import { useAvisarDeRascunho } from "@/lib/rascunho";
 import { TAMANHO_MAXIMO_EM_MB, problemaNaImagem } from "@/lib/midia/limites";
 import { responder, type EstadoDaResposta } from "./actions";
 import { SugerirMarcacao } from "./sugerir-marcacao";
@@ -101,6 +102,16 @@ export function CampoDeResposta({
    * libera com mídia escolhida, mesmo sem nada escrito.
    */
   const temConteudo = texto.trim().length > 0 || imagem !== null || gif !== null;
+
+  /*
+   * E o mesmo fato avisa o modal que não dá para fechar calado (RN14:
+   * contribuição não se edita, então o que se perde não volta igual).
+   *
+   * É o `temConteudo` de cima, e não só o texto, porque uma imagem ou um
+   * GIF escolhido já é contribuição pronta — perdê-los é perder o mesmo
+   * trabalho. Fora de um modal o aviso não faz nada.
+   */
+  useAvisarDeRascunho("contribuicao", temConteudo);
 
   /*
    * O que falta para enviar, em uma frase.

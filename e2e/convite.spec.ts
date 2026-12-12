@@ -251,9 +251,7 @@ test.describe("RN31: do link ao tópico, passando pelo cadastro", () => {
        * ambiguidade, não por defeito.
        */
       await expect(
-        nova
-          .getByRole("complementary", { name: /Tópico/ })
-          .getByText("a resposta que ele vai ver depois"),
+        nova.getByRole("dialog", { name: /Tópico/ }).getByText("a resposta que ele vai ver depois"),
       ).toBeVisible();
     } finally {
       await deFora.close();

@@ -177,7 +177,7 @@ function texto(no: No): ReactNode {
           principal e do + da barra, e isso é de propósito: a cor que diz
           "isto leva a algum lugar" é uma só no Hub.
 
-          Medido sobre o `paper` do painel do post: 4,95:1 no claro e 12,8:1
+          Medido sobre o `paper` do modal do post: 4,95:1 no claro e 12,8:1
           no escuro, acima do piso de 4,5 dos dois lados. O sublinhado fica
           **além** da cor, nunca no lugar dela — cor sozinha não distingue
           link para quem não a enxerga.

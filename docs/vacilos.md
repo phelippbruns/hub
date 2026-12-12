@@ -1518,3 +1518,61 @@ sempre, porque endereço que já existiu nunca vira 404.
 **Estado:** ⏳ Em aberto até o PO decidir o lugar novo. Registrado em
 `docs/pendencias.md`, e as jornadas afirmam hoje o **contrário** do que
 afirmavam ontem: o menu não existe, e o endereço continua abrindo.
+
+## 33. O painel lateral do tópico foi decidido duas vezes, e a segunda o apagou
+
+**11 de dezembro de 2026.** O PO pediu: "o tópico deve abrir num modal
+centralizado sobre a tela de origem, com o fundo escurecido — a mesma
+experiência do fluxo de criação".
+
+O pedido desfaz **duas** decisões registradas dele mesmo:
+
+- **6 de novembro:** a tela cheia do tópico saiu, e o painel lateral passou
+  a ser a única forma de abrir um tópico. O endereço canônico
+  (`/c/<com>/<topico>`) continuou existindo e passou a redirecionar.
+- **29 de novembro:** o encontro, que tinha ganhado uma terceira forma de
+  abrir conversa, **voltou** para o painel — "deve abrir e se comportar
+  exatamente igual aos tópicos", registrado na seção 23 desta página. A
+  razão era que o Hub tem **uma** forma de abrir conversa.
+
+A razão de 29 de novembro continua valendo, e é por isso que esta rodada
+não é uma reversão da anterior: o Hub continua com uma forma só, e ela
+mudou. Tópico, encontro e post abrem na mesma `Janela`, com as mesmas
+peças, e a dívida de unificar os dois painéis — registrada em 12 de
+novembro, pendência 4.0.1 — **fechou por consequência**.
+
+*O que se perdeu, e o PO soube antes de aprovar:*
+
+1. **A lista de trás deixou de ser clicável.** Com o painel ao lado dava
+   para ler um tópico e clicar no seguinte sem fechar nada; a jornada
+   chamava isso de "o ponto inteiro desta tela". Véu que escurece é véu que
+   intercepta o clique — e isso vale para a lista, a **barra de abas**, a
+   busca, os filtros e a barra lateral, não só para a lista. Pular de um
+   tópico para o outro passa a exigir fechar.
+2. **A alça de arrastar a largura morreu**, com os dois cookies que
+   guardavam a escolha por pessoa. Foi decisão do PO nesta mesma conversa —
+   largura fixa é o que mantém "consistente com o fluxo de criação"
+   verdadeiro.
+3. **Fechar esquece a ordem e a profundidade da leitura** (`?ordem=`,
+   `?ate=`), também por decisão dele: cada conversa começa limpa.
+4. **O `replace` do `LinkDoTopico` virou código morto.** Ele existia para
+   pular de tópico em tópico sem encher o histórico, e esse salto não
+   existe mais. Ficou no arquivo, com o motivo escrito ao lado: a condição
+   é barata, e ela documenta o que se perdeu.
+
+*O que custou, e por que vale registrar:* eu inventariei seis pontos de
+entrada porque o PO listou seis, e **os seis convergem num renderizador
+só**. Varrer por função de endereço antes de planejar transformou "mexer em
+seis telas" em "trocar a casca em um arquivo". A conta oposta também vale:
+no mesmo inventário eu repassei quatro "links errados" do plano **sem
+medi-los**, e dois não existiam.
+
+**Regra:** antes de dimensionar trabalho por quantas telas o pedido cita,
+pergunte quantas **as telas compartilham**. E consequência de véu é
+consequência de produto: ela não aparece em teste nenhum, porque nada
+quebra — a pessoa só deixa de conseguir uma coisa que conseguia.
+
+**Estado:** ✅ Feito. O painel lateral não existe em lugar nenhum do Hub, e
+as jornadas afirmam hoje o contrário do que afirmavam ontem em três
+lugares: a lista fica visível e inerte, a coluna de resumo **não**
+desaparece mais ao abrir, e trocar de aba passa por fechar.

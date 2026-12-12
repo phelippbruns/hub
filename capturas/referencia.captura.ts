@@ -41,7 +41,7 @@ const IMAGENS = join(ATIVOS, "imagens");
 const CONGELAR = new Set([
   "inicio-cheio",
   "comunidade-cheia",
-  "topico-no-painel",
+  "topico-no-modal",
   "perfil-dono-blog",
   "cabine-conversa",
   "design-galeria",
@@ -575,7 +575,9 @@ test.describe.serial("páginas de referência", () => {
       // provar que o caminho existe. Era o que faltava quando esta tela
       // nasceu, e a falta não aparecia em teste nenhum.
       await a.locator("article").filter({ hasText: "Sessão dupla: Kurosawa" }).first().click();
-      await expect(a.getByRole("complementary", { name: /^Encontro / })).toBeVisible({
+      // `dialog` e não `complementary`: desde 11 de dezembro de 2026 o
+      // encontro abre numa `Janela`, sobre a página e não ao lado dela.
+      await expect(a.getByRole("dialog", { name: /^Encontro / })).toBeVisible({
         timeout: 20_000,
       });
     });
@@ -591,7 +593,7 @@ test.describe.serial("páginas de referência", () => {
     });
 
     // ------------------------------------------------------------ tópico
-    await capturar(a, "topico-no-painel", async () => {
+    await capturar(a, "topico-no-modal", async () => {
       await a.goto(`/c/${slug}?t=${topico}`);
       await expect(a.getByRole("textbox", { name: /Contribuir|contribuição/i })).toBeVisible({
         timeout: 20_000,
@@ -606,9 +608,9 @@ test.describe.serial("páginas de referência", () => {
       ).toBeVisible({ timeout: 20_000 });
     });
 
-    await capturar(a, "perfil-post-no-painel", async () => {
+    await capturar(a, "perfil-post-no-modal", async () => {
       await a.goto(`/perfil?post=${cenario.slugDoPost}`);
-      await expect(a.getByRole("complementary").first()).toBeVisible({ timeout: 20_000 });
+      await expect(a.getByRole("dialog", { name: /^Post / })).toBeVisible({ timeout: 20_000 });
     });
 
     await capturar(a, "perfil-editar", async () => {

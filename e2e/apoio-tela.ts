@@ -239,6 +239,55 @@ export function botaoDeContribuir(escopo: Page | Locator) {
 }
 
 /**
+ * Quem recebe o clique no meio deste elemento: o modal ou a página atrás?
+ *
+ * Desde 11 de dezembro de 2026 o tópico e o encontro abrem numa `Janela`,
+ * e o véu dela cobre **toda** a página — a lista, a barra de abas, a busca,
+ * os filtros e a barra lateral. A página atrás continua **visível**, que é
+ * o que sustenta "ela não sai de onde estava", e é por isso que
+ * `toBeVisible` não responde nada aqui: o que mudou é quem recebe o
+ * clique.
+ *
+ * Mora no apoio porque três arquivos precisam da mesma medida, e porque as
+ * duas armadilhas dela já cobraram:
+ *
+ * - **tentar clicar não serve como medida.** O Playwright espera o alvo
+ *   ficar clicável e reprova com "timeout", que não diz o que está na
+ *   frente — e custa um minuto por asserção;
+ * - **o ponto medido é o centro do que está dentro da janela**, não o
+ *   centro do elemento. Com o véu a rolagem está travada, então um cartão
+ *   que desce abaixo da dobra tem o centro fora da janela, e ali
+ *   `elementFromPoint` devolve `null`. Se nada da caixa estiver na janela,
+ *   isto devolve `"fora da janela"` — veredito por ausência é o que não
+ *   pode acontecer;
+ * - **o véu é o pai do diálogo, não um descendente**, então
+ *   `closest('[role="dialog"]')` devolve `null` em cima dele. A pergunta é
+ *   se o ponto caiu no portal da janela, que é o diálogo mais quem o
+ *   envolve.
+ */
+export async function quemRecebeOClique(page: Page, alvo: Locator) {
+  await expect(alvo).toBeVisible();
+  const caixa = (await alvo.boundingBox())!;
+  return page.evaluate(
+    ([esquerda, topo, direita, base]) => {
+      const x1 = Math.max(esquerda, 0);
+      const y1 = Math.max(topo, 0);
+      const x2 = Math.min(direita, innerWidth);
+      const y2 = Math.min(base, innerHeight);
+      if (x2 <= x1 || y2 <= y1) return "fora da janela";
+
+      const el = document.elementFromPoint((x1 + x2) / 2, (y1 + y2) / 2);
+      if (!el) return "nada";
+
+      const dialogo = document.querySelector('[role="dialog"][aria-modal="true"]');
+      if (!dialogo) return "sem diálogo";
+      return el === dialogo.parentElement || dialogo.contains(el) ? "modal" : "pagina";
+    },
+    [caixa.x, caixa.y, caixa.x + caixa.width, caixa.y + caixa.height] as const,
+  );
+}
+
+/**
  * Espera o tópico estar aberto — **no painel**, que é a única forma
  * desde 6 de novembro de 2026.
  *

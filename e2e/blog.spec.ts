@@ -1,12 +1,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { consultar } from "./apoio-banco";
-import { alerta, cadastroConcluido, concluirOnboarding } from "./apoio-tela";
+import { alerta, cadastroConcluido, concluirOnboarding, quemRecebeOClique } from "./apoio-tela";
 
 /**
  * O blog no perfil (RN39).
  *
  * Esta jornada cresce com os blocos: aqui ficam as abas e a Coleção, que é
- * o Bloco 3. A lista, o painel e o editor entram nos blocos seguintes.
+ * o Bloco 3. A lista, o modal e o editor entram nos blocos seguintes.
  */
 
 /** Um PNG de 1×1, o menor arquivo que passa pela conferência de bytes. */
@@ -221,7 +221,7 @@ test.describe("RN39: a lista do blog", () => {
   });
 });
 
-test.describe("o post aberto no painel", () => {
+test.describe("o post aberto no modal", () => {
   test("abrir põe o post na URL e destaca a linha", async ({ page }) => {
     const handle = await entrarNoApp(page, "abrirpost");
     await criarPost(handle, "Uma noite no galpão");
@@ -231,47 +231,69 @@ test.describe("o post aberto no painel", () => {
     await page.getByRole("heading", { name: "Uma noite no galpão" }).click();
 
     await expect(page).toHaveURL(/post=uma-noite-no-galpao/);
-    await expect(page.getByRole("complementary", { name: /^Post / })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: /^Post / })).toBeVisible();
   });
 
-  test("abrir outro troca o conteúdo sem fechar o painel", async ({ page }) => {
+  /**
+   * **Trocar de post passou a exigir fechar.**
+   *
+   * Este teste dizia "abrir outro troca o conteúdo sem fechar o painel", e
+   * era verdade: o painel ficava ao lado da lista, e a lista aceitava
+   * clique. Em 11 de dezembro de 2026 o PO trocou o painel pelo modal, e
+   * véu que escurece é véu que intercepta — a lista continua visível atrás,
+   * e inerte.
+   *
+   * A primeira versão deste teste continuou clicando na linha e **expirou
+   * em um minuto**, reprovando com "timeout" em vez de dizer que havia um
+   * véu na frente. Por isso a medida é `elementFromPoint`, no ajudante de
+   * `apoio-tela.ts`, e a jornada afirma as duas metades.
+   */
+  test("com o modal aberto a lista não recebe clique; fechado, o outro post abre", async ({
+    page,
+  }) => {
     const handle = await entrarNoApp(page, "trocarpost");
     await criarPost(handle, "Primeiro post", { dias: 2 });
     await criarPost(handle, "Segundo post", { dias: 1 });
 
     await page.goto("/perfil?post=primeiro-post");
     await perfilCarregado(page, handle);
-    await expect(page.getByRole("complementary", { name: "Post Primeiro post" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Post Primeiro post" })).toBeVisible();
 
-    await page.getByRole("heading", { name: "Segundo post" }).click();
+    const outro = page.getByRole("heading", { name: "Segundo post" });
+    expect(await quemRecebeOClique(page, outro)).toBe("modal");
 
-    await expect(page.getByRole("complementary", { name: "Post Segundo post" })).toBeVisible();
-    await expect(page.getByRole("complementary", { name: "Post Primeiro post" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Fechar post" }).click();
+    await expect(page.getByRole("dialog", { name: "Post Primeiro post" })).toHaveCount(0);
+    await expect.poll(() => new URL(page.url()).searchParams.get("post")).toBeNull();
+
+    await outro.click();
+    await expect(page.getByRole("dialog", { name: "Post Segundo post" })).toBeVisible();
   });
 
-  test("Esc fecha o painel e o foco volta para a linha que estava aberta", async ({ page }) => {
+  test("Esc fecha o modal e o foco volta para a linha que estava aberta", async ({ page }) => {
     const handle = await entrarNoApp(page, "focovolta");
     await criarPost(handle, "Volta para mim");
 
     await page.goto("/perfil?post=volta-para-mim");
     await perfilCarregado(page, handle);
-    await expect(page.getByRole("complementary", { name: /^Post / })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: /^Post / })).toBeVisible();
 
     await page.keyboard.press("Escape");
 
-    await expect(page.getByRole("complementary", { name: /^Post / })).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: /^Post / })).toHaveCount(0);
     /*
-     * O foco volta para a linha, e não para o topo da página. É o defeito
-     * que o painel do tópico tem e este não herdou: sem a volta, quem usa
-     * teclado precisa tabular a lista inteira de novo.
+     * O foco volta para a linha, e não para o topo da página. Era o defeito
+     * que o painel do tópico tinha e este não herdou; desde 11 de dezembro
+     * de 2026 a `Janela` faz isso para os três (tópico, encontro e post),
+     * pela prop `devolverFocoPara`, e a pendência 4.0.1 fechou.
      */
     /*
      * **Esperar o foco chegar, e não olhá-lo uma vez.**
      *
-     * A volta acontece na **limpeza de um efeito** (`features/perfil/blog/painel.tsx`),
-     * que o React roda durante a desmontagem. O `toHaveCount(0)` acima passa
-     * assim que o painel sai do HTML — e isso pode ser antes de o `focus()`
-     * da limpeza ter rodado. Lendo `activeElement` num instante só, o teste
+     * A volta acontece na **limpeza de um efeito** (hoje dentro de
+     * `design/components/janela.tsx`), que o React roda durante a
+     * desmontagem. O `toHaveCount(0)` acima passa assim que o modal sai do
+     * HTML — e isso pode ser antes de o `focus()` da limpeza ter rodado. Lendo `activeElement` num instante só, o teste
      * media a ordem de dois eventos que não têm ordem garantida.
      *
      * Oscilou três vezes em dois dias na CI, sempre verde na repetição. Uma
@@ -289,15 +311,15 @@ test.describe("o post aberto no painel", () => {
       .toBe("volta-para-mim");
   });
 
-  test("fechar o painel preserva os outros parâmetros da URL", async ({ page }) => {
+  test("fechar o modal preserva os outros parâmetros da URL", async ({ page }) => {
     const handle = await entrarNoApp(page, "fecharparam");
     await criarPost(handle, "Com parâmetro");
 
     // `aba=comunidades` é um parâmetro que a tela usa e que não tem nada a
-    // ver com o painel: fechar o post não pode levá-lo junto.
+    // ver com o modal: fechar o post não pode levá-lo junto.
     await page.goto("/perfil?aba=comunidades&post=com-parametro");
     await perfilCarregado(page, handle);
-    await expect(page.getByRole("complementary", { name: /^Post / })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: /^Post / })).toBeVisible();
 
     await page.getByRole("button", { name: "Fechar post" }).click();
 
@@ -314,10 +336,10 @@ test.describe("o post aberto no painel", () => {
 
     /*
      * **O critério que o PO fixou**: sem `?post=`, o perfil é o de antes.
-     * O painel é irmão da coluna e só nasce quando há post aberto, então
+     * O modal só nasce quando há post aberto, então
      * sem ele não existe `<aside>` nenhum e a coluna fica centrada.
      */
-    await expect(page.getByRole("complementary", { name: /^Post / })).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: /^Post / })).toHaveCount(0);
 
     const centrada = await page.evaluate(() => {
       const titulo = document.querySelector("h1");
@@ -333,16 +355,16 @@ test.describe("o post aberto no painel", () => {
     expect(centrada!).toBeLessThan(90);
   });
 
-  test("o endereço canônico leva ao painel", async ({ page }) => {
+  test("o endereço canônico leva ao modal", async ({ page }) => {
     const handle = await entrarNoApp(page, "canonico");
     await criarPost(handle, "Link de fora");
 
     await page.goto(`/${handle}/link-de-fora`);
 
-    // Redireciona para o perfil com o painel aberto — o endereço canônico
+    // Redireciona para o perfil com o modal aberto — o endereço canônico
     // é o que se compartilha, não uma tela.
     await expect(page).toHaveURL(/post=link-de-fora/);
-    await expect(page.getByRole("complementary", { name: "Post Link de fora" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Post Link de fora" })).toBeVisible();
   });
 
   test("endereço de post que não existe dá 404 de verdade", async ({ page }) => {
@@ -355,7 +377,7 @@ test.describe("o post aberto no painel", () => {
     expect(resposta?.status()).toBe(404);
   });
 
-  test("RN39: o dono fixa pelo painel, e o selo aparece na lista", async ({ page }) => {
+  test("RN39: o dono fixa pelo modal, e o selo aparece na lista", async ({ page }) => {
     const handle = await entrarNoApp(page, "fixarpainel");
     await criarPost(handle, "Vou ser fixado");
 
@@ -367,6 +389,102 @@ test.describe("o post aberto no painel", () => {
 
     await expect(page.getByRole("heading", { name: "Fixados" })).toBeVisible();
     await expect(page.getByText("Fixado", { exact: true })).toBeVisible();
+  });
+
+  /**
+   * **Um `Esc` fecha uma coisa, e aqui há três camadas.**
+   *
+   * Consequência direta da pilha de `design/pilha-de-esc.ts`: o modal do
+   * post, o menu de três pontos dentro dele e o editor por cima de tudo são
+   * três ouvintes da mesma tecla. Até 11 de dezembro de 2026 não havia
+   * pilha nenhuma, e um `Esc` com o editor aberto fechava o editor **e** o
+   * post — levando embora um texto inteiro sem perguntar.
+   *
+   * Cada passo afirma o positivo antes de afirmar o negativo: sem isso,
+   * `toHaveCount(0)` ficaria verde com a tela ainda vazia.
+   */
+  test("Esc fecha uma camada por vez: menu, editor e só então o post", async ({ page }) => {
+    const handle = await entrarNoApp(page, "trescamadas");
+    await criarPost(handle, "Três camadas");
+
+    await page.goto("/perfil?post=tres-camadas");
+    await perfilCarregado(page, handle);
+    const modal = page.getByRole("dialog", { name: "Post Três camadas" });
+    await expect(modal).toBeVisible();
+
+    // 1. O menu: Esc fecha ele, e o post fica.
+    await page.getByRole("button", { name: "Mais opções do post" }).click();
+    const editarPost = page.getByRole("button", { name: "Editar post" });
+    await expect(editarPost).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(editarPost).toHaveCount(0);
+    await expect(modal).toBeVisible();
+
+    // 2. O editor: Esc fecha ele, e o post continua aberto.
+    await page.getByRole("button", { name: "Mais opções do post" }).click();
+    await page.getByRole("button", { name: "Editar post" }).click();
+    const editor = page.getByRole("dialog", { name: "Editar post" });
+    await expect(editor).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(editor).toHaveCount(0);
+    await expect(modal).toBeVisible();
+
+    // 3. E então o post.
+    await page.keyboard.press("Escape");
+    await expect(modal).toHaveCount(0);
+  });
+
+  /**
+   * **Post escrito e não publicado não se perde calado** — critério 6 do
+   * PO. No editor isso pesa mais do que no compositor da conversa: o que se
+   * perde é um texto longo, e o editor fecha com `Esc` e com clique no véu.
+   *
+   * A metade negativa pesa igual: abrir para editar e sair sem digitar nada
+   * **não** pergunta. Perguntar ali seria pedir confirmação para sair de
+   * uma leitura — e é o engano que uma guarda escrita como "há texto?"
+   * cometeria, porque editar começa com o texto do post na tela.
+   */
+  test("sair do editor com texto novo pergunta antes; sem mexer, não", async ({ page }) => {
+    const handle = await entrarNoApp(page, "rascunhodepost");
+    await criarPost(handle, "Já publicado");
+
+    await page.goto("/perfil?post=ja-publicado");
+    await perfilCarregado(page, handle);
+
+    const abrirEditor = async () => {
+      await page.getByRole("button", { name: "Mais opções do post" }).click();
+      await page.getByRole("button", { name: "Editar post" }).click();
+      const editor = page.getByRole("dialog", { name: "Editar post" });
+      await expect(editor).toBeVisible();
+      return editor;
+    };
+    const pergunta = page.getByText("Descartar o que você escreveu?");
+
+    // Sem mexer em nada: fecha direto.
+    const semMexer = await abrirEditor();
+    await page.keyboard.press("Escape");
+    await expect(semMexer).toHaveCount(0);
+    await expect(pergunta).toHaveCount(0);
+
+    // Com uma letra a mais no título: pergunta.
+    const editor = await abrirEditor();
+    // `getByRole("textbox", { name: "Título", exact: true })`, como o
+    // ajudante `titulo()` deste arquivo faz: sem isso, "Título" casa também
+    // com os botões de cabeçalho da barra de formato.
+    const campoDeTitulo = editor.getByRole("textbox", { name: "Título", exact: true });
+    await campoDeTitulo.fill("Já publicado, revisado");
+    await page.keyboard.press("Escape");
+    await expect(pergunta).toBeVisible();
+
+    // "Continuar escrevendo" mantém o que estava escrito.
+    await page.getByRole("button", { name: "Continuar escrevendo" }).click();
+    await expect(campoDeTitulo).toHaveValue("Já publicado, revisado");
+
+    // E "Descartar" fecha o editor — e só ele: o post fica aberto.
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Descartar" }).click();
+    await expect(editor).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "Post Já publicado" })).toBeVisible();
   });
 
   test("RN39: o quarto fixado é recusado com a frase, não em silêncio", async ({ page }) => {
@@ -396,7 +514,7 @@ test.describe("o post aberto no painel", () => {
     await page.goto(`/${dona}?post=o-que-eu-penso`);
     await perfilCarregado(page, dona);
 
-    await expect(page.getByRole("complementary", { name: "Post O que eu penso" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Post O que eu penso" })).toBeVisible();
     await expect(page.getByRole("button", { name: /Conversar com/ })).toBeVisible();
     await expect(page.getByRole("button", { name: "Mais opções do post" })).toHaveCount(0);
   });
@@ -445,7 +563,7 @@ async function desaplicar(page: Page, nome: string) {
 }
 
 test.describe("RN39: escrever um post", () => {
-  test("RN39: escrevo, publico, e o post abre no painel", async ({ page }) => {
+  test("RN39: escrevo, publico, e o post abre no modal", async ({ page }) => {
     const handle = await entrarNoApp(page, "escrever");
     await page.goto("/perfil");
     await perfilCarregado(page, handle);
@@ -469,10 +587,10 @@ test.describe("RN39: escrever um post", () => {
 
     // Vai direto para o post publicado: é a melhor confirmação possível.
     await expect(page).toHaveURL(/post=uma-noite-no-galpao/);
-    const painel = page.getByRole("complementary", { name: "Post Uma noite no galpão" });
-    await expect(painel).toBeVisible();
-    await expect(painel.getByRole("heading", { level: 2, name: "O que funcionou" })).toBeVisible();
-    await expect(painel.getByText("Começar mais lento do que eu queria.")).toBeVisible();
+    const modal = page.getByRole("dialog", { name: "Post Uma noite no galpão" });
+    await expect(modal).toBeVisible();
+    await expect(modal.getByRole("heading", { level: 2, name: "O que funcionou" })).toBeVisible();
+    await expect(modal.getByText("Começar mais lento do que eu queria.")).toBeVisible();
   });
 
   test("o servidor calcula o resumo e o tempo de leitura", async ({ page }) => {
@@ -601,8 +719,8 @@ test.describe("RN39: escrever um post", () => {
     await page.getByRole("button", { name: "Publicar" }).click();
 
     await expect(page).toHaveURL(/post=em-ordem/);
-    const painel = page.getByRole("complementary", { name: "Post Em ordem" });
-    const paragrafos = painel.locator("p");
+    const modal = page.getByRole("dialog", { name: "Post Em ordem" });
+    const paragrafos = modal.locator("p");
     await expect(paragrafos.first()).toContainText("Era o primeiro.");
     await expect(paragrafos.nth(1)).toContainText("Era o segundo.");
   });
@@ -956,13 +1074,13 @@ test.describe("RN39: escrever um post", () => {
      * dentro de um `<strong>` — é exatamente aí que a formatação some
      * quando o editor oferece algo que o desenho não desenha.
      */
-    const painel = page.getByRole("complementary", { name: "Post Com tudo que dá" });
-    await expect(painel.locator("strong", { hasText: "forte" })).toBeVisible();
-    await expect(painel.locator("em", { hasText: "torto" })).toBeVisible();
-    await expect(painel.locator("li", { hasText: "um item" })).toBeVisible();
-    await expect(painel.locator("blockquote", { hasText: "alguém disse" })).toBeVisible();
-    await expect(painel.locator("h2", { hasText: "uma seção" })).toBeVisible();
-    await expect(painel.locator("h3", { hasText: "uma subseção" })).toBeVisible();
+    const modal = page.getByRole("dialog", { name: "Post Com tudo que dá" });
+    await expect(modal.locator("strong", { hasText: "forte" })).toBeVisible();
+    await expect(modal.locator("em", { hasText: "torto" })).toBeVisible();
+    await expect(modal.locator("li", { hasText: "um item" })).toBeVisible();
+    await expect(modal.locator("blockquote", { hasText: "alguém disse" })).toBeVisible();
+    await expect(modal.locator("h2", { hasText: "uma seção" })).toBeVisible();
+    await expect(modal.locator("h3", { hasText: "uma subseção" })).toBeVisible();
   });
 
   test("a barra não oferece o que o desenho não sabe desenhar", async ({ page }) => {
@@ -1022,13 +1140,13 @@ test.describe("RN39: escrever um post", () => {
  * renderiza por requisição. As rotas abertas são cobertas em
  * `design-system.spec.ts`; estas precisam de sessão.
  *
- * O perfil **com o painel aberto** entra aqui porque é a montagem nova: um
+ * O perfil **com o modal aberto** entra aqui porque é a montagem nova: um
  * Server Component dentro de `<Suspense>`, irmão da coluna. Sem nonce, o
  * navegador bloqueia todos os scripts — sem erro no build e sem teste
  * vermelho em lugar nenhum.
  */
 test.describe("nonce nas telas do blog", () => {
-  test("todo script leva nonce, com e sem o painel aberto", async ({ page }) => {
+  test("todo script leva nonce, com e sem o modal aberto", async ({ page }) => {
     const handle = await entrarNoApp(page, "nonceblog");
     await criarPost(handle, "Com nonce");
 
