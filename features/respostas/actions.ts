@@ -20,9 +20,9 @@ import { getViewer } from "@/lib/auth/session";
 import { ForbiddenError, UnauthenticatedError } from "@/lib/data/errors";
 import { acharLink } from "@/lib/texto/links";
 import type { TipoDeMarcacao } from "@/lib/texto/marcacoes";
-import { ImagemRecusada, TAMANHO_MAXIMO, TAMANHO_MAXIMO_EM_MB } from "@/lib/midia/imagem";
+import { ImagemRecusada } from "@/lib/midia/imagem";
 import { MAXIMO_DE_IMAGENS } from "@/lib/midia/limites";
-import { guardarImagem } from "@/lib/midia/deposito";
+import { consumirEnvios, enviarImagem, envioAbertoDemais } from "@/lib/data/envios-de-imagem";
 
 async function quemPede() {
   const viewer = await getViewer();
@@ -40,6 +40,53 @@ export type EstadoDaResposta = {
    * mais precisa do texto de volta.
    */
   enviadas?: number;
+};
+
+/**
+ * **A foto sobe sozinha, na hora em que é escolhida.**
+ *
+ * Até 13 de dezembro de 2026 as três viajavam dentro do envio, e três fotos
+ * de celular estouram o limite de 4,5 MB da plataforma: 413, sem frase
+ * nenhuma na tela. Numa requisição por foto, o teto que manda volta a ser o
+ * nosso, de 4 MB, com a nossa mensagem.
+ *
+ * Devolve o **id do recibo**, nunca o caminho no depósito — ver
+ * `lib/data/envios-de-imagem.ts`.
+ */
+export async function enviarImagemDaContribuicao(
+  _anterior: EstadoDoEnvio,
+  formulario: FormData,
+): Promise<EstadoDoEnvio> {
+  const viewer = await quemPede();
+
+  const arquivo = formulario.get("imagem");
+  if (!(arquivo instanceof File) || arquivo.size === 0) {
+    return { erro: "Escolha uma imagem." };
+  }
+
+  /*
+   * O teto de recibos abertos é o da própria regra, com folga: três é o
+   * máximo por contribuição, e quem escolhe e troca algumas vezes passa
+   * disso sem má intenção. Doze é o que separa "trocou de ideia" de "está
+   * subindo foto num laço".
+   */
+  if (await envioAbertoDemais(viewer, 12)) {
+    return { erro: "Muitas fotos abertas. Publique ou recarregue a página." };
+  }
+
+  try {
+    const bytes = new Uint8Array(await arquivo.arrayBuffer());
+    const envio = await enviarImagem(viewer, bytes, "respostas");
+    return { envio };
+  } catch (erro) {
+    if (erro instanceof ImagemRecusada) return { erro: erro.motivo };
+    throw erro;
+  }
+}
+
+export type EstadoDoEnvio = {
+  erro?: string;
+  envio?: { id: string; largura: number | null; altura: number | null };
 };
 
 /** RN13: resposta de até 240 caracteres, com um GIF ou até 3 imagens. */
@@ -73,16 +120,17 @@ export async function responder(
    */
   const gif = String(formulario.get("gif") ?? "").trim();
   /*
-   * **Todos os campos `imagem`**, e não o primeiro: desde 12 de dezembro de
-   * 2026 a caixa manda até três (RN13). `getAll` devolve vazio quando não há
-   * nenhum, então o caminho de "só texto" não ganhou um `if` a mais.
+   * **Os ids dos recibos**, e não os arquivos: desde 13 de dezembro de 2026
+   * cada foto sobe sozinha, antes do envio. `getAll` devolve vazio quando
+   * não há nenhuma, então o caminho de "só texto" não ganhou um `if` a mais.
    */
-  const arquivos = formulario
-    .getAll("imagem")
-    .filter((valor): valor is File => valor instanceof File && valor.size > 0);
+  const envios = formulario
+    .getAll("envio")
+    .map((valor) => String(valor))
+    .filter((valor) => valor.length > 0);
 
-  if (gif && arquivos.length > 0) return { erro: "Escolha imagens ou um GIF, não os dois." };
-  if (arquivos.length > MAXIMO_DE_IMAGENS) {
+  if (gif && envios.length > 0) return { erro: "Escolha imagens ou um GIF, não os dois." };
+  if (envios.length > MAXIMO_DE_IMAGENS) {
     return { erro: `São no máximo ${MAXIMO_DE_IMAGENS} imagens por contribuição.` };
   }
 
@@ -90,7 +138,7 @@ export async function responder(
    * Decisão do PO: GIF ou imagem **sozinhos** já são resposta. Vazio dos dois
    * lados, não — senão um clique errado publica um cartão em branco.
    */
-  if (!texto && !gif && arquivos.length === 0) {
+  if (!texto && !gif && envios.length === 0) {
     return { erro: "Envie um texto, uma imagem ou um GIF." };
   }
 
@@ -136,31 +184,18 @@ export async function responder(
     return { enviadas: (_anterior.enviadas ?? 0) + 1 };
   }
 
-  const guardadas: { caminho: string; largura: number; altura: number }[] = [];
-
-  for (const arquivo of arquivos) {
-    if (arquivo.size > TAMANHO_MAXIMO)
-      return { erro: `A imagem passa de ${TAMANHO_MAXIMO_EM_MB} MB.` };
-
-    try {
-      const bytes = new Uint8Array(await arquivo.arrayBuffer());
-      /*
-       * As medidas vêm de **quem guardou**, e não do que o navegador disse
-       * nem dos bytes que chegaram.
-       *
-       * Do navegador seria confiar em quem a conferência deveria limitar:
-       * um número mentiroso erraria o espaço reservado na tela de todo
-       * mundo. Dos bytes que chegaram era honesto e passou a ser errado em
-       * 8 de novembro de 2026, quando o depósito começou a reduzir a
-       * imagem — a foto de 4032 px vira 1600, e gravar 4032 reservaria
-       * espaço para um arquivo que não existe mais.
-       */
-      const guardada = await guardarImagem(bytes, "respostas");
-      guardadas.push({ caminho: guardada.caminho, ...guardada.medidas });
-    } catch (erro) {
-      if (erro instanceof ImagemRecusada) return { erro: erro.motivo };
-      throw erro;
-    }
+  /*
+   * As fotos **já estão no depósito**: subiram uma a uma quando foram
+   * escolhidas. O que chega aqui são os ids dos recibos, e quem os troca
+   * pelos caminhos é `consumirEnvios`, que só acha os recibos de quem está
+   * pedindo.
+   */
+  let guardadas: { caminho: string; largura: number | null; altura: number | null }[] = [];
+  try {
+    guardadas = await consumirEnvios(viewer, envios);
+  } catch (erro) {
+    if (erro instanceof ImagemRecusada) return { erro: erro.motivo };
+    throw erro;
   }
 
   try {

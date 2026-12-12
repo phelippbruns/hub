@@ -40,7 +40,36 @@ export const NOS_DO_POST = [
 /** As marcas de texto aceitas. `link` é a exceção da RN41 à RN16. */
 export const MARCAS_DO_POST = ["bold", "italic", "link"] as const;
 
-export const LIMITE_DO_CORPO = 5000;
+/**
+ * O limite do corpo do post: **1.000 caracteres**.
+ *
+ * Decidido pelo PO em 13 de dezembro de 2026, no PDF "Correções entrega":
+ * "o limite de dígitos do post deve ser de 1000 caracteres". Eram 5.000
+ * desde que o blog nasceu.
+ */
+export const LIMITE_DO_CORPO = 1000;
+
+/**
+ * O teto que o schema do servidor nunca deixa passar.
+ *
+ * É o limite antigo, e ele continua existindo por uma razão: o PO escolheu
+ * que **o limite novo vale só para post novo** — um post de 3.200 caracteres
+ * escrito antes continua editável. Sem um teto absoluto isso viraria porta
+ * aberta: bastaria mandar `postId` de um post longo para publicar texto de
+ * qualquer tamanho.
+ */
+export const TETO_DO_CORPO = 5000;
+
+/**
+ * O limite deste post: 1.000, ou o tamanho que ele já tem.
+ *
+ * "Vale só para post novo" (PO, 13 de dezembro de 2026). Post antigo longo
+ * **não perde texto e continua editável** — só não cresce além do que já
+ * era, senão o limite não valeria para ninguém que tivesse um post grande.
+ */
+export function limiteDoCorpo(tamanhoAtual: number): number {
+  return Math.min(Math.max(LIMITE_DO_CORPO, tamanhoAtual), TETO_DO_CORPO);
+}
 
 /** O limite do título. */
 export const LIMITE_DO_TITULO = 100;

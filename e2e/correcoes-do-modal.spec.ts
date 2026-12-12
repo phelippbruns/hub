@@ -373,6 +373,35 @@ test.describe("a caixa de contribuir", () => {
     expect(fundo, "o avião voltou a ter disco").toBe("rgba(0, 0, 0, 0)");
   });
 
+  test("e o avião fica sólido, não só colorido", async ({ page }) => {
+    await entrarNoApp(page);
+    const { modal } = await topicoAberto(page);
+
+    /*
+      **"O botão de enviar deve ser preenchido com a cor correspondente"**
+      (PO, 13 de dezembro de 2026). Perguntado entre o glifo sólido e o
+      disco de volta, ele escolheu o glifo — o disco saiu do Hub inteiro em
+      12 de dezembro.
+
+      O que se mede é o `fill` do desenho, e não a cor do texto: a cor já
+      mudava antes deste pedido, então medir a cor passaria verde com o
+      avião continuando vazado. É a diferença entre o pedido novo e o de
+      anteontem.
+    */
+    const desenho = botaoDeContribuir(modal).locator("svg path");
+    const vazio = await desenho.evaluate((e) => getComputedStyle(e).fill);
+    expect(vazio, "o avião já nascia sólido").toBe("none");
+
+    await campoDeContribuicao(modal).fill("a");
+    await expect(botaoDeContribuir(modal)).toBeEnabled();
+
+    const cheio = await desenho.evaluate((e) => getComputedStyle(e).fill);
+    expect(cheio, "o avião continuou vazado com texto escrito").not.toBe("none");
+    // E o preenchimento é a cor do glifo, que é a da ação.
+    const cor = await botaoDeContribuir(modal).evaluate((e) => getComputedStyle(e).color);
+    expect(cheio, "o avião encheu de outra cor").toBe(cor);
+  });
+
   test("o foco do campo não é branco", async ({ page }) => {
     await entrarNoApp(page);
     const { modal } = await topicoAberto(page);

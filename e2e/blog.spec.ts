@@ -1,3 +1,4 @@
+import sharp from "sharp";
 import { expect, test, type Page } from "@playwright/test";
 import { consultar } from "./apoio-banco";
 import { alerta, cadastroConcluido, concluirOnboarding, quemRecebeOClique } from "./apoio-tela";
@@ -600,7 +601,13 @@ test.describe("RN39: escrever um post", () => {
 
     await page.getByRole("button", { name: "Novo post" }).click();
     await titulo(page).fill("Discos por ano");
-    await escrever(page, "palavra ".repeat(400).trim());
+    /*
+      **125 palavras, 1.000 caracteres** — o limite do post desde 13 de
+      dezembro de 2026. Eram 400 palavras aqui, e com elas esta jornada
+      passou a reprovar no clique: Publicar fica travado acima do limite,
+      que é exatamente o que o PO pediu.
+    */
+    await escrever(page, "palavra ".repeat(125).trim());
     await page.getByRole("button", { name: "Publicar" }).click();
     await expect(page).toHaveURL(/post=discos-por-ano/);
 
@@ -609,8 +616,8 @@ test.describe("RN39: escrever um post", () => {
         WHERE author_id = (SELECT id FROM profiles WHERE handle = '${handle}')`,
     );
 
-    // 400 palavras a 200 por minuto. O resumo para em 200 caracteres.
-    expect(linha?.read_minutes).toBe(2);
+    // 125 palavras a 200 por minuto, arredondado: 1. O resumo para em 200.
+    expect(linha?.read_minutes).toBe(1);
     expect(linha?.excerpt.length).toBeLessThanOrEqual(200);
     expect(linha?.excerpt).toMatch(/…$/);
   });
@@ -1244,6 +1251,99 @@ test.describe("a ordem e as fotos do post", () => {
     expect(primeiraLinha, "as três primeiras deveriam estar na mesma linha").toHaveLength(3);
     expect(caixas[3]!.y, "a quarta deveria descer").toBeGreaterThan(caixas[0]!.y);
     expect(caixas[3]!.x, "a quarta deveria começar na esquerda").toBeCloseTo(caixas[0]!.x, 0);
+  });
+});
+
+/**
+ * Uma foto **grande de verdade**, em torno de 1,9 MB.
+ *
+ * Ruído, e não cor chapada: JPEG comprime cor chapada a quase nada, e um
+ * arquivo de 3 KB não prova nada sobre limite de tamanho.
+ */
+async function fotoGrande(): Promise<Buffer> {
+  const lado = 1200;
+  const bytes = Buffer.alloc(lado * lado * 3);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = (Math.random() * 256) | 0;
+  return sharp(bytes, { raw: { width: lado, height: lado, channels: 3 } })
+    .jpeg({ quality: 100 })
+    .toBuffer();
+}
+
+test.describe("o post com fotos grandes", () => {
+  test("quatro fotos grandes publicam — o 413 morreu", async ({ page }) => {
+    /*
+     * **O defeito que o PO achou em 13 de dezembro de 2026.** Ele pôs quatro
+     * fotos num post e recebeu `413 Content Too Large`: todas viajavam
+     * juntas no envio, e a plataforma corta a requisição em 4,5 MB. Nenhuma
+     * frase na tela, nada no servidor.
+     *
+     * **Esta jornada não teria pegado o defeito sozinha**, e é importante
+     * dizer: o corte de 4,5 MB é da plataforma e não existe no servidor
+     * local. O que ela guarda é o invariante que vale nos dois lugares —
+     * **uma requisição por foto** —, contado abaixo.
+     */
+    const handle = await entrarNoApp(page, "quatrograndes");
+    await page.goto("/perfil");
+    await perfilCarregado(page, handle);
+
+    const posts: string[] = [];
+    page.on("request", (requisicao) => {
+      if (requisicao.method() === "POST") posts.push(requisicao.url());
+    });
+
+    const grandes = await Promise.all([fotoGrande(), fotoGrande(), fotoGrande(), fotoGrande()]);
+    const total = grandes.reduce((soma, foto) => soma + foto.length, 0);
+    expect(total, "as fotos do teste ficaram pequenas demais para provar algo").toBeGreaterThan(
+      4.5 * 1024 * 1024,
+    );
+
+    await page.getByRole("button", { name: "Novo post" }).click();
+    await titulo(page).fill("Quatro fotos grandes");
+    await escrever(page, "e elas são pesadas");
+    await page.setInputFiles(
+      'input[type="file"]',
+      grandes.map((buffer, i) => ({ name: `grande-${i}.jpg`, mimeType: "image/jpeg", buffer })),
+    );
+
+    await expect(
+      page.getByRole("list", { name: "Fotos do post" }).getByRole("listitem"),
+    ).toHaveCount(4);
+
+    /*
+     * Enquanto alguma estiver subindo, Publicar fica travado dizendo isso —
+     * esperar o botão habilitar é esperar os quatro recibos.
+     */
+    const publicar = page.getByRole("button", { name: "Publicar" });
+    await expect(publicar).toBeEnabled({ timeout: 30_000 });
+    await publicar.click();
+    await page.waitForURL(/post=/);
+
+    const modal = page.getByRole("dialog", { name: "Post Quatro fotos grandes" });
+    await expect(modal.getByRole("button", { name: /Abrir a imagem/ })).toHaveCount(4);
+
+    /*
+     * Quatro subidas e uma publicação: cinco requisições, no mínimo. Com as
+     * fotos viajando no envio seriam duas — e é essa a conta que devolvia
+     * 413.
+     */
+    expect(
+      posts.length,
+      "as fotos voltaram a viajar juntas no envio — é o 413 de volta",
+    ).toBeGreaterThanOrEqual(5);
+  });
+
+  test("o limite do post novo é 1.000 caracteres", async ({ page }) => {
+    const handle = await entrarNoApp(page, "millimite");
+    await page.goto("/perfil");
+    await perfilCarregado(page, handle);
+
+    await page.getByRole("button", { name: "Novo post" }).click();
+    await titulo(page).fill("Texto comprido");
+    await escrever(page, "a".repeat(1001));
+
+    // O contador diz o número novo, e Publicar trava.
+    await expect(page.getByText(/de 1.000/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Publicar" })).toBeDisabled();
   });
 });
 

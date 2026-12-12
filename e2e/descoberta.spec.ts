@@ -259,16 +259,18 @@ test.describe("clicar na comunidade abre a comunidade", () => {
       usuário alterar de página. isso possibilita ao usuário clicar na
       comunidade".
 
-      **Dos três, só um estava quebrado**, e isso foi medido antes de
-      consertado. A linha **já** não sumia: medi com a revalidação do
-      Início forçada e ela continuou na tela, porque a resposta da Server
-      Action não re-renderiza a rota atual. O que faltava era o amarelo.
+      **Dos três, dois estavam quebrados** — e eu só descobri no dia
+      seguinte, porque esta jornada passou com o defeito em pé.
 
-      As três asserções ficam assim mesmo. A do amarelo é regressão — ela
-      reprovava antes. As outras duas são **vigilância**: nunca viram o
-      defeito vermelho, e estão aqui porque o PO escreveu as três como
-      requisito e qualquer uma pode se perder numa mudança de caminho do
-      Next sem nada quebrar.
+      Em 12 de dezembro eu escrevi aqui que a linha "já não sumia", medi,
+      apaguei a correção e entreguei. O PO viu a comunidade sumindo em
+      produção no mesmo dia. **A medição é que estava errada**: ela
+      afirmava a linha logo depois da resposta do `POST`, e a árvore nova
+      vem *dentro* dessa resposta — o React ainda não a tinha aplicado. É
+      corrida, e corrida passa verde pela metade das vezes.
+
+      Quem a mantém agora é `app/(app)/inicio/recomendacoes-estaveis.tsx`,
+      e o mecanismo tem teste próprio, que não depende de tempo nenhum.
     */
     /*
       **Esperar a seção, nunca contá-la.** `count()` não espera por nada, e as
@@ -293,9 +295,36 @@ test.describe("clicar na comunidade abre a comunidade", () => {
     await entrar.click();
     await revalidacao;
 
-    // 1. Virou "Membro", e continua na tela depois da revalidação.
+    // 1. Virou "Membro", e continua na tela.
     const comoMembro = page.getByRole("button", { name: /^Membro de / }).first();
     await expect(comoMembro, "a linha sumiu ao entrar").toBeVisible();
+
+    /*
+      **"Fica até o usuário trocar de página"** (PO, 13 de dezembro de
+      2026). Então não basta estar lá no instante seguinte: ela tem de
+      sobreviver a **outro** redesenho do servidor.
+
+      Entrar numa segunda comunidade é o gatilho — é mais uma Server Action,
+      e mais uma árvore nova chegando.
+    */
+    const outra = page.getByRole("button", { name: /^Entrar em / }).first();
+    if ((await outra.count()) > 0) {
+      const segunda = page.waitForResponse(
+        (r) => r.request().method() === "POST" && r.status() < 400,
+      );
+      await outra.click();
+      await segunda;
+      await expect(comoMembro, "a primeira linha sumiu no segundo redesenho").toBeVisible();
+    }
+
+    /*
+      E ela **continua** lá — medida repetida, não uma única. Uma asserção só
+      diz "estava lá naquele instante", que é exatamente o que me enganou.
+    */
+    for (let i = 0; i < 10; i++) {
+      await page.waitForTimeout(300);
+      await expect(comoMembro, `a linha sumiu depois de ${(i + 1) * 300} ms`).toBeVisible();
+    }
 
     // 2. O disco do # ficou amarelo. Mede a cor pintada, nunca a classe.
     const amarelo = await page.evaluate(() => {

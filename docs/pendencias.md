@@ -201,6 +201,9 @@ para não enfraquecer o aviso dela:
 |---|---|---|
 | **Licença do OrbStack** | Grátis para uso pessoal, e é o que o Hub é hoje: sem usuários, sem receita | No lançamento a licença passa a exigir **US$ 8 por mês**. A saída sem custo é o Colima (Apache-2.0), que faz o mesmo trabalho com mais configuração à mão |
 
+| **Foto que subiu e nunca foi publicada** | Fica no depósito e na tabela `media_uploads` | Desde 13 de dezembro de 2026 a foto sobe na hora em que é escolhida, antes de o post existir. Quem desiste e fecha a janela deixa o arquivo lá. Não é risco — o depósito é privado e o recibo é inútil sem dono —, é espaço que cresce devagar. A limpeza pede um `pg_cron` que apague recibo com mais de um dia **e** o arquivo dele |
+| **A separação do cartão de destaque no escuro** | 2,3:1 contra a página, só pela cor | O contorno saiu em 13 de dezembro de 2026, a seu pedido. Se no ar a separação parecer fraca, o caminho é **clarear o cartão** — mexer na cor, não devolver contorno |
+
 O motor de contêiner virou OrbStack em 25 de novembro de 2026, depois de o
 Docker Desktop travar duas vezes no mesmo dia e segurar 29 GB numa máquina
 com 7,5 GB livres. **Vale conferir a cada atualização do CLI do Supabase se o

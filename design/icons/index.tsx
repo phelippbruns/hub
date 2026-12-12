@@ -218,10 +218,23 @@ export function GifIcon(props: IconProps) {
   );
 }
 
-export function SendIcon(props: IconProps) {
+/**
+ * O avião de enviar.
+ *
+ * `preenchida` é o avião **sólido**, e é o que o compositor desenha quando
+ * há o que enviar — PO, 13 de dezembro de 2026: "o botão de enviar deve ser
+ * preenchido com a cor correspondente". A alternativa era devolver o disco
+ * atrás do glifo, e ele perguntado escolheu o glifo: o disco saiu do Hub
+ * inteiro dois dias antes.
+ *
+ * É o mesmo par da `StarIcon` — traço para "ainda não", sólido para "sim" —,
+ * e é de propósito que seja o mesmo: dois jeitos de dizer "cheio" na mesma
+ * tela são dois jeitos de errar.
+ */
+export function SendIcon({ preenchida = false, ...props }: IconProps & { preenchida?: boolean }) {
   return (
     <IconBase {...props}>
-      <path d="M4 12l16-8-6 16-3-7z" />
+      <path d="M4 12l16-8-6 16-3-7z" fill={preenchida ? "currentColor" : "none"} />
     </IconBase>
   );
 }

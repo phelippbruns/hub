@@ -1,19 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  ContentColumn,
-  EmptyState,
-  EndOfList,
-  LinhaDoGrupo,
-  ListaAgrupada,
-  PageTitle,
-  SectionTitle,
-} from "@/design/components";
+import { ContentColumn, EmptyState, EndOfList, PageTitle, SectionTitle } from "@/design/components";
 import { getViewer } from "@/lib/auth/session";
 import { feedDoInicio, marcarInicioComoVisto, quandoVisitouOInicio } from "@/lib/data/inicio";
 import { minhasComunidades } from "@/lib/data/comunidades";
 import { comunidadesNovas, paraVoce } from "@/lib/data/descoberta";
-import { LinhaComunidade } from "@/features/descoberta/linhas";
+import { RecomendacoesEstaveis } from "./recomendacoes-estaveis";
 import { FiltrosDoFeed } from "@/features/inicio/filtros";
 import { Feed } from "@/features/inicio/feed";
 import { enderecoDaTela } from "@/lib/rotas";
@@ -188,13 +180,14 @@ async function RecomendacoesDoHub({
         mais. Em cartões soltos cada uma dizia "eu sou uma coisa"; num bloco
         só, com filete recuado até o texto, elas dizem "corra o olho".
       */}
-      <ListaAgrupada rotulo="Comunidades recomendadas">
-        {lista.map((comunidade) => (
-          <LinhaDoGrupo key={comunidade.id}>
-            <LinhaComunidade comunidade={comunidade} emGrupo destacarEntrada />
-          </LinhaDoGrupo>
-        ))}
-      </ListaAgrupada>
+      {/*
+        **A lista é de cliente, e não encolhe enquanto esta página estiver
+        aberta** — o motivo inteiro está em `recomendacoes-estaveis.tsx`. Em
+        resumo: entrar numa comunidade é Server Action, Server Action
+        redesenha a rota atual, e a consulta daqui exclui quem já é membro,
+        então a linha sumia debaixo do cursor.
+      */}
+      <RecomendacoesEstaveis lista={lista} />
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ehDoGiphy } from "@/lib/midia/limites";
-import { LIMITE_DO_CORPO, MAXIMO_DE_NOS } from "@/features/perfil/blog/shared";
+import { MAXIMO_DE_NOS, TETO_DO_CORPO } from "@/features/perfil/blog/shared";
 
 /**
  * O corpo do post: validar o documento que chega e resolver as mídias dele.
@@ -159,11 +159,20 @@ export const documentoEnviadoSchema = z
       ctx.addIssue({ code: "custom", message: "O post tem blocos demais" });
     }
 
+    /*
+     * **O teto absoluto**, e não o limite do dia.
+     *
+     * O limite é 1.000 desde 13 de dezembro de 2026, mas ele "vale só para
+     * post novo" — decisão do PO: um post de 3.200 caracteres escrito antes
+     * continua editável. Quem sabe o tamanho que o post já tem é a ação, que
+     * tem o `postId`; aqui fica o teto que ninguém passa, para o `postId` de
+     * um post longo não virar porta aberta para texto de qualquer tamanho.
+     */
     const caracteres = textoPuro(documento).length;
-    if (caracteres > LIMITE_DO_CORPO) {
+    if (caracteres > TETO_DO_CORPO) {
       ctx.addIssue({
         code: "custom",
-        message: `O texto passa de ${LIMITE_DO_CORPO.toLocaleString("pt-BR")} caracteres`,
+        message: `O texto passa de ${TETO_DO_CORPO.toLocaleString("pt-BR")} caracteres`,
       });
     }
 

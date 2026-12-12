@@ -21,6 +21,7 @@ import {
 } from "@/lib/data/blog";
 import { documentoEnviadoSchema, midiasPedidas } from "@/lib/data/documento-do-post";
 import { guardarImagem } from "@/lib/midia/deposito";
+import { consumirEnvios, enviarImagem, envioAbertoDemais } from "@/lib/data/envios-de-imagem";
 import { ImagemRecusada, TAMANHO_MAXIMO, TAMANHO_MAXIMO_EM_MB } from "@/lib/midia/imagem";
 
 async function quemPede() {
@@ -86,6 +87,51 @@ export type EstadoDoEditor = { erro?: string; salvo?: string };
  * A validação do que chega acontece **antes** de qualquer upload: nome
  * repetido ou texto vazio não podem custar o tempo de subir três fotos.
  */
+/**
+ * **A foto do post sobe sozinha, na hora em que é escolhida.**
+ *
+ * O PO levou 413 (Content Too Large) com quatro fotos, em 13 de dezembro de
+ * 2026: todas viajavam juntas no envio, e a plataforma corta a requisição em
+ * 4,5 MB. Com uma requisição por foto, o teto que manda volta a ser o nosso,
+ * de 4 MB, com a nossa frase.
+ *
+ * Devolve o **id do recibo**, nunca o caminho no depósito.
+ */
+export async function enviarImagemDoPost(
+  _anterior: EstadoDoEnvioDeFoto,
+  formulario: FormData,
+): Promise<EstadoDoEnvioDeFoto> {
+  const viewer = await quemPede();
+
+  const arquivo = formulario.get("imagem");
+  if (!(arquivo instanceof File) || arquivo.size === 0) {
+    return { erro: "Escolha uma imagem." };
+  }
+
+  /*
+   * Teto de recibos abertos, com folga sobre as 10 fotos da RN39: quem
+   * escolhe e troca algumas vezes passa de 10 sem má intenção. 40 separa
+   * isso de alguém subindo foto num laço.
+   */
+  if (await envioAbertoDemais(viewer, 40)) {
+    return { erro: "Muitas fotos abertas. Publique ou recarregue a página." };
+  }
+
+  try {
+    const bytes = new Uint8Array(await arquivo.arrayBuffer());
+    const envio = await enviarImagem(viewer, bytes, "posts");
+    return { envio };
+  } catch (erro) {
+    if (erro instanceof ImagemRecusada) return { erro: erro.motivo };
+    throw erro;
+  }
+}
+
+export type EstadoDoEnvioDeFoto = {
+  erro?: string;
+  envio?: { id: string; largura: number | null; altura: number | null };
+};
+
 export async function salvarPost(
   _anterior: EstadoDoEditor,
   formulario: FormData,
@@ -142,19 +188,21 @@ export async function salvarPost(
         continue;
       }
 
-      const arquivo = formulario.get(`imagem${pedida.arquivo}`);
-      if (!(arquivo instanceof File) || arquivo.size === 0) {
-        return { erro: "Uma das imagens não chegou. Escolha de novo." };
-      }
-      if (arquivo.size > TAMANHO_MAXIMO) {
-        return { erro: `Uma imagem passa de ${TAMANHO_MAXIMO_EM_MB} MB.` };
-      }
+      /*
+        **A foto já subiu**: o formulário traz o id do recibo, e quem o troca
+        pelo caminho é `consumirEnvios` — que só acha os recibos de quem está
+        salvando. O nó continua levando o índice, nunca um caminho.
+      */
+      const recibo = String(formulario.get(`envio${pedida.arquivo}`) ?? "");
+      if (!recibo) return { erro: "Uma das imagens não chegou. Escolha de novo." };
 
-      const guardada = await guardarImagem(new Uint8Array(await arquivo.arrayBuffer()), "posts");
+      const [enviada] = await consumirEnvios(viewer, [recibo]);
+      if (!enviada) return { erro: "Uma das imagens não chegou. Escolha de novo." };
+
       midias.push({
-        src: guardada.caminho,
-        largura: guardada.medidas.largura,
-        altura: guardada.medidas.altura,
+        src: enviada.caminho,
+        largura: enviada.largura ?? undefined,
+        altura: enviada.altura ?? undefined,
       });
     }
 

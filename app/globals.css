@@ -1429,25 +1429,25 @@ html.escuro .hub-dica {
  * reprovou na primeira tentativa.)
  */
 
-/* O cartão de destaque não vira preto no escuro: fica numa lavanda funda, e
-   contra `surfacePage` sobram 2,3:1. O filete `sun` de 2 px no topo é o que o
-   separa da página — e é o mesmo amarelo do ciclo, no cartão do ciclo. */
 /*
- * **O filete amarelo saiu em 11 de dezembro de 2026**, por decisão do PO:
- * "eliminar esse contorno amarelo de todo o sistema, manter somente a cor".
+ * **O cartão de destaque não tem contorno nenhum** — PO, 13 de dezembro de
+ * 2026, no PDF "Correções entrega": "essa borda branca nos cards de destaque
+ * não é necessária, deixe sem borda, use isso como padrão no sistema".
  *
- * Ele era `inset 0 2px 0 var(--c-sun)` — dois pixels no topo que, nos cantos
- * arredondados, leem como um contorno em volta do cartão inteiro. Existia
- * porque no escuro `destaque` e `surfacePage` ficam a 2,3:1, e sozinha a cor
- * separa pouco.
+ * Foram três coisas no mesmo lugar, nesta ordem: o filete `sun` de 2 px no
+ * topo, que saiu em 11 de dezembro ("eliminar esse contorno amarelo de todo
+ * o sistema, manter somente a cor"); o anel neutro de 1 px
+ * (`inset 0 0 0 1px var(--c-destaqueLine)`), que entrou no lugar dele e é o
+ * que o PO viu no print; e agora nada.
  *
- * O que entra no lugar é a linha neutra que o cartão já usa por dentro
- * (`destaqueLine`): ela separa sem ser bandeira. Se no ar a separação ficar
- * fraca demais, o caminho é clarear o cartão — não trazer o amarelo de volta.
+ * **O que separa o cartão da página passa a ser só a cor**, e ela mede
+ * 2,3:1 contra `surfacePage` no escuro — separação real, mais fraca que com
+ * o anel. Se no ar ficar fraca demais, o caminho é **clarear o cartão**, que
+ * é mexer na cor; trazer contorno de volta é desfazer o pedido.
+ *
+ * `destaqueLine` continua existindo e em uso: ele é o filete **dentro** do
+ * cartão, separando o rodapé, e isso não é borda de cartão.
  */
-html.escuro .hub-destaque {
-  box-shadow: inset 0 0 0 1px var(--c-destaqueLine);
-}
 
 /* A sua contribuição e a dos outros ficam a 1,4:1 no escuro: separação sutil
    de propósito, porque a lista é uma conversa e não uma planilha. Mas sutil

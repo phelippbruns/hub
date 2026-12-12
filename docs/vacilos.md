@@ -1865,3 +1865,76 @@ perfil já tinha perdido a sua em 10 de dezembro.
 o que a pessoa lê sem mudar o DOM, e é a tela que o PO está olhando.
 
 **Estado:** ✅ Feito.
+
+## 44. O limite do post caiu de 5.000 para 1.000 — e só para post novo
+
+**13 de dezembro de 2026.** O PO, no item 5 do PDF "Correções entrega": "o
+limite de dígitos do post deve ser de 1000 caracteres".
+
+Eram 5.000 desde que o blog nasceu, na F18. O número não tinha história: era
+"um texto de autor cabe nisso", escrito sem ninguém ter escrito um post
+longo ainda.
+
+*A pergunta que o número abriu:* e quem já tem post maior que 1.000? Eu
+levei as duas saídas ao PO, com a tela de cada uma, e ele escolheu **"o
+limite vale só para post novo"**.
+
+*Como isso virou regra sem virar buraco:* o limite de um post que já existe
+passa a ser **o tamanho que ele já tem** — ele não perde texto, continua
+editável, e só não cresce. Sem esse teto, bastaria mandar o `postId` de um
+post de 3.200 caracteres para publicar texto de qualquer tamanho, e o limite
+não valeria para ninguém que tivesse um post grande. O teto absoluto de
+5.000 ficou no schema por isso.
+
+**Estado:** ✅ Feito. Três testes de banco: o novo para em 1.000, o antigo
+continua editável, e o antigo não cresce.
+
+## 45. A borda do cartão de destaque saiu — a terceira coisa no mesmo lugar
+
+**13 de dezembro de 2026.** O PO, no item 2: "essa borda branca nos cards de
+destaque não é necessária, deixe sem borda, use isso como padrão no sistema,
+a borda ainda continua".
+
+"Ainda continua" porque **foram três coisas no mesmo lugar**, e eu só tinha
+tirado duas:
+
+1. o filete `sun` de 2 px no topo, que saiu em 11 de dezembro ("eliminar
+   esse contorno amarelo de todo o sistema");
+2. o anel neutro de 1 px que **entrou no lugar dele** naquele mesmo dia —
+   e é o que ele viu no print;
+3. agora, nada.
+
+*O que isso custa, medido:* o cartão escuro contra a página dá **2,3:1** no
+escuro. É separação real, mais fraca que com o anel. Se no ar ficar fraca
+demais, o caminho é **clarear o cartão** — mexer na cor, não devolver
+contorno.
+
+*A lição, que não é de código:* substituir um sinal que o PO mandou tirar
+por outro sinal no mesmo lugar é não ter tirado. O pedido era sobre o
+contorno, não sobre a cor dele.
+
+**Estado:** ✅ Feito. A jornada do tema afirma `box-shadow: none` no escuro,
+onde antes afirmava a presença da borda.
+
+## 46. O avião de enviar ficou sólido, não ganhou disco de volta
+
+**13 de dezembro de 2026.** O PO, no item 3: "o botão de enviar deve ser
+preenchido com a cor correspondente".
+
+A frase tinha duas leituras, e elas dão telas diferentes: o **glifo** sólido,
+ou o **disco** de volta atrás dele. Perguntei com as duas desenhadas, e ele
+escolheu o glifo.
+
+*Por que a pergunta valia a interrupção:* o disco saiu do Hub inteiro em 12
+de dezembro, a pedido dele — e a ressalva daquele pedido era "quando não é
+necessário destacar os botões". Enviar é a ação principal da caixa, então o
+disco de volta ali seria coerente com a ressalva. Era uma decisão de
+produto, não de implementação.
+
+*O que ficou:* traço para "ainda não", sólido para "sim", que é o mesmo par
+da estrela. Dois jeitos de dizer "cheio" na mesma tela seriam dois jeitos de
+errar.
+
+**Estado:** ✅ Feito. A jornada mede o `fill` do desenho, e não a cor — a
+cor já mudava antes deste pedido, então medir a cor passaria verde com o
+avião continuando vazado.

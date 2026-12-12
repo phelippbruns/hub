@@ -7,7 +7,7 @@ import { EscolherGif, type GifEscolhido } from "@/design/components";
 import { acharLink } from "@/lib/texto/links";
 import { useAvisarDeRascunho } from "@/lib/rascunho";
 import { MAXIMO_DE_IMAGENS, TAMANHO_MAXIMO_EM_MB, problemaNaImagem } from "@/lib/midia/limites";
-import { responder, type EstadoDaResposta } from "./actions";
+import { enviarImagemDaContribuicao, responder, type EstadoDaResposta } from "./actions";
 import { SugerirMarcacao } from "./sugerir-marcacao";
 import { JanelaDeEntrada, type ParaEntrar } from "@/features/comunidades/janela-de-entrada";
 
@@ -53,13 +53,16 @@ export function CampoDeResposta({
   /*
    * **Até três imagens** (RN13), e a ordem é a de escolha.
    *
-   * O estado é a lista, e o `<input type="file">` é sincronizado a partir
-   * dela por `DataTransfer` — nunca o contrário. Ler o `input.files` como
-   * fonte da verdade impediria tirar a segunda de três: `FileList` é só de
-   * leitura, então a única saída seria mandar as três e deixar o servidor
-   * decidir, que é o oposto de "o botão diz o que falta".
+   * Cada uma **já subiu** quando aparece aqui: desde 13 de dezembro de 2026
+   * a foto vai ao depósito na hora da escolha, numa requisição só dela, e o
+   * que fica guardado na tela é o id do recibo. Três fotos juntas no envio
+   * estouravam o limite de 4,5 MB da plataforma e devolviam 413 sem frase
+   * nenhuma.
+   *
+   * `subindo` é o estado entre escolher e o recibo chegar: a miniatura já
+   * aparece (ela vem do arquivo local), e o envio fica travado com o motivo.
    */
-  const [imagens, setImagens] = useState<File[]>([]);
+  const [imagens, setImagens] = useState<ImagemEscolhida[]>([]);
   const [problemaDaImagem, setProblemaDaImagem] = useState<string | null>(null);
   const [gif, setGif] = useState<GifEscolhido | null>(null);
   const [escolhendoGif, setEscolhendoGif] = useState(false);
@@ -106,6 +109,42 @@ export function CampoDeResposta({
     el.style.height = `${el.scrollHeight}px`;
   }, [texto]);
 
+  /**
+   * Uma foto escolhida: o arquivo (que desenha a miniatura) e o recibo.
+   *
+   * `id` nulo quer dizer **subindo**. Guardar o arquivo depois do envio não
+   * é desperdício: é dele que sai a miniatura, e trocá-la pelo endereço
+   * assinado do depósito custaria uma volta à rede para mostrar o que já
+   * está na máquina de quem escolheu.
+   */
+  type ImagemEscolhida = { chave: string; arquivo: File; id: string | null };
+
+  /** Manda uma foto para o depósito e guarda o recibo dela. */
+  async function subir(escolhida: ImagemEscolhida) {
+    const dados = new FormData();
+    dados.set("imagem", escolhida.arquivo);
+
+    const resultado = await enviarImagemDaContribuicao({}, dados);
+    const recibo = resultado.envio;
+
+    if (!recibo) {
+      /*
+       * Falhou: a miniatura sai, e o motivo fica. Deixá-la na tela sem
+       * recibo seria mostrar uma foto que não vai junto — e a pessoa só
+       * descobriria depois de publicar.
+       */
+      setProblemaDaImagem(resultado.erro ?? "Não foi possível enviar a imagem.");
+      setImagens((atual) => atual.filter((imagem) => imagem.chave !== escolhida.chave));
+      return;
+    }
+
+    setImagens((atual) =>
+      atual.map((imagem) =>
+        imagem.chave === escolhida.chave ? { ...imagem, id: recibo.id } : imagem,
+      ),
+    );
+  }
+
   /*
    * As miniaturas do compositor (item 8 do PDF: "as imagens devem carregar
    * em thumb"). Era o **nome do arquivo** até 12 de dezembro de 2026 —
@@ -119,30 +158,13 @@ export function CampoDeResposta({
    * megabytes sem nenhum sinal.
    */
   const miniaturas = useMemo(
-    () => imagens.map((arquivo) => URL.createObjectURL(arquivo)),
+    () => imagens.map((imagem) => URL.createObjectURL(imagem.arquivo)),
     [imagens],
   );
   useEffect(
     () => () => miniaturas.forEach((endereco) => URL.revokeObjectURL(endereco)),
     [miniaturas],
   );
-
-  /*
-   * O campo de arquivo recebe a lista de volta.
-   *
-   * `DataTransfer` é o único caminho para escrever num `input.files`, e é
-   * ele que faz o formulário nativo mandar exatamente as imagens que estão
-   * na tela. Sem isto, tirar uma miniatura apagaria a prévia e enviaria a
-   * foto de qualquer jeito.
-   */
-  function guardarImagens(lista: File[]) {
-    setImagens(lista);
-    const campoDeArquivo = arquivoRef.current;
-    if (!campoDeArquivo || typeof DataTransfer === "undefined") return;
-    const transporte = new DataTransfer();
-    lista.forEach((arquivo) => transporte.items.add(arquivo));
-    campoDeArquivo.files = transporte.files;
-  }
 
   // Derivado na renderização: função pura do que está escrito.
   const link = texto.trim() ? acharLink(texto) : null;
@@ -177,13 +199,15 @@ export function CampoDeResposta({
    */
   const oQueFalta =
     problemaDaImagem ??
-    (longoDemais
-      ? `A resposta passa de ${LIMITE} caracteres.`
-      : link
-        ? "Tire o endereço da contribuição."
-        : !temConteudo
-          ? "Escreva algo, ou escolha uma imagem ou um GIF."
-          : null);
+    (imagens.some((imagem) => imagem.id === null)
+      ? "Espere a foto terminar de subir."
+      : longoDemais
+        ? `A resposta passa de ${LIMITE} caracteres.`
+        : link
+          ? "Tire o endereço da contribuição."
+          : !temConteudo
+            ? "Escreva algo, ou escolha uma imagem ou um GIF."
+            : null);
 
   /*
    * Limpa quando o servidor **aceitou**, nunca no clique.
@@ -333,7 +357,7 @@ export function CampoDeResposta({
           */}
           {texto.length >= LIMITE ? (
             <span className="text-caption text-error self-end" aria-live="polite">
-              {LIMITE} de {LIMITE} — o limite
+              {LIMITE} de {LIMITE}
             </span>
           ) : null}
 
@@ -352,8 +376,8 @@ export function CampoDeResposta({
           */}
           {imagens.length > 0 ? (
             <ul className="flex flex-wrap items-center gap-1">
-              {imagens.map((arquivo, indice) => (
-                <li key={`${arquivo.name}-${arquivo.lastModified}`} className="relative">
+              {imagens.map((imagem, indice) => (
+                <li key={imagem.chave} className="relative">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={miniaturas.at(indice) ?? ""}
@@ -366,7 +390,7 @@ export function CampoDeResposta({
                       sobreMiniatura
                       onClick={() => {
                         setProblemaDaImagem(null);
-                        guardarImagens(imagens.filter((_, outro) => outro !== indice));
+                        setImagens((atual) => atual.filter((_, outro) => outro !== indice));
                       }}
                     >
                       <CloseIcon decorative className="size-iconSm" />
@@ -398,6 +422,12 @@ export function CampoDeResposta({
               key={enviadas}
               ref={arquivoRef}
               type="file"
+              /*
+                O nome continua `imagem` porque é por ele que as jornadas
+                acham o campo — mas ele **não viaja mais no envio**: o
+                `onChange` o esvazia, e o que o formulário manda são os
+                recibos abaixo.
+              */
               name="imagem"
               multiple
               accept="image/jpeg,image/png,image/webp"
@@ -415,26 +445,38 @@ export function CampoDeResposta({
                  * apagar a primeira sem avisar.
                  */
                 const escolhidas = [...(evento.target.files ?? [])];
-                const problema = escolhidas.map(problemaNaImagem).find((aviso) => aviso !== null);
-                const juntas = [...imagens, ...escolhidas];
+                // O campo se esvazia na hora: ele é só o seletor, e o que
+                // viaja no envio são os recibos.
+                evento.target.value = "";
 
+                const problema = escolhidas.map(problemaNaImagem).find((aviso) => aviso !== null);
                 if (problema) {
-                  setProblemaDaImagem(problema);
                   // A ruim não entra, e as que já estavam ficam.
-                  guardarImagens(imagens);
+                  setProblemaDaImagem(problema);
                   return;
                 }
 
-                if (juntas.length > MAXIMO_DE_IMAGENS) {
+                if (imagens.length + escolhidas.length > MAXIMO_DE_IMAGENS) {
                   setProblemaDaImagem(
                     `São no máximo ${MAXIMO_DE_IMAGENS} imagens por contribuição.`,
                   );
-                  guardarImagens(imagens);
                   return;
                 }
 
                 setProblemaDaImagem(null);
-                guardarImagens(juntas);
+
+                /*
+                 * **Cada uma sobe sozinha, agora.** A miniatura aparece na
+                 * hora, do arquivo local, e o recibo chega depois — é isso
+                 * que faz três fotos grandes caberem onde antes davam 413.
+                 */
+                const novas = escolhidas.map((arquivo) => ({
+                  chave: `${arquivo.name}-${arquivo.lastModified}-${crypto.randomUUID()}`,
+                  arquivo,
+                  id: null,
+                }));
+                setImagens((atual) => [...atual, ...novas]);
+                novas.forEach((nova) => void subir(nova));
               }}
             />
 
@@ -503,7 +545,12 @@ export function CampoDeResposta({
               */
                 acao={temConteudo}
               >
-                <SendIcon decorative className="size-icon" />
+                {/*
+                  **Sólido quando há o que enviar** (PO, 13 de dezembro de
+                  2026). O traço continua sendo o estado vazio: a cor já
+                  mudava, e agora o peso muda junto — dois sinais, não um.
+                */}
+                <SendIcon preenchida={temConteudo} decorative className="size-icon" />
               </RoundIconButton>
             </span>
           </div>
@@ -558,6 +605,18 @@ export function CampoDeResposta({
         confere os dois endereços contra o domínio do GIPHY — formulário
         é entrada, não fonte de verdade.
       */}
+      {/*
+        **Os recibos das fotos que já subiram.** O navegador nunca manda um
+        caminho do depósito: ele manda o id, e o servidor resolve o caminho
+        para o dono dele. Foto ainda subindo não tem recibo, e o envio fica
+        travado até ter — ver `oQueFalta`.
+      */}
+      {imagens.map((imagem) =>
+        imagem.id ? (
+          <input key={imagem.chave} type="hidden" name="envio" value={imagem.id} />
+        ) : null,
+      )}
+
       {gif ? (
         <>
           <input type="hidden" name="gif" value={gif.url} />

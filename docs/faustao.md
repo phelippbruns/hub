@@ -4389,6 +4389,77 @@ endereço que já existiu nunca vira 404. A decisão anterior está desfeita no
 que afirmava ontem — "mudar o título não muda o endereço" —, e a jornada
 confere que o `?post=` continua o mesmo depois de publicar.
 
+### Apaguei a correção certa porque a jornada passava — e ela passava por corrida
+
+**13 de dezembro de 2026.** O PO olhou o Hub no ar e devolveu o mesmo
+pedido do dia anterior, com uma frase a mais: "isso ainda não está ok, a
+comunidade segue sumindo ao tornar-se membro".
+
+**O que aconteceu.** Em 12 de dezembro eu planejei congelar a lista de
+Recomendações do Início, escrevi o componente, e então **medi**: a jornada
+passava com e sem ele. Concluí que a linha já não sumia, apaguei o
+componente, reescrevi o comentário do teste dizendo que "a resposta da
+Server Action não re-renderiza a rota atual" e entreguei. **Isso é falso**
+— toda Server Action redesenha a rota atual no App Router, e a árvore nova
+vem dentro da resposta do próprio `POST`.
+
+*Por que passou:* a jornada afirmava a linha visível **logo depois** de
+`waitForResponse`, e nesse instante o React ainda não tinha aplicado a
+árvore que acabara de chegar. É corrida — passa verde em metade das
+rodadas, e passou nas duas que eu rodei.
+
+*O que torna isto pior que um defeito comum:* eu havia escrito, **no mesmo
+dia e neste arquivo**, a regra "antes de confiar numa jornada nova, tire a
+correção e veja ela ficar vermelha". Eu não a apliquei na jornada seguinte.
+Regra escrita não é regra aplicada.
+
+**A correção, e as duas barreiras.** O componente voltou
+(`app/(app)/inicio/recomendacoes-estaveis.tsx`), e desta vez:
+
+1. o **mecanismo** tem teste próprio, que não depende de tempo nenhum —
+   `juntar()` recebe uma lista sem o item e tem de devolvê-lo mesmo assim.
+   Quebrando a função, dois testes ficam vermelhos. Medido;
+2. a **jornada** afirma a linha ao longo do tempo, e depois de um **segundo**
+   redesenho do servidor. Com a correção removida, ela reprova com "a linha
+   sumiu depois de X ms". Medido também.
+
+A regra que fica: **asserção única logo depois de uma resposta não mede
+permanência.** "Continua na tela" é afirmação sobre o tempo, e precisa ser
+medida no tempo — ou no mecanismo, que não tem tempo nenhum.
+
+### O 413 que o servidor local não tem como mostrar
+
+**13 de dezembro de 2026.** O PO pôs quatro fotos num post e recebeu `413
+Content Too Large`. Nenhuma frase na tela, nada no servidor, nada em teste
+nenhum.
+
+**O que aconteceu.** Todas as fotos viajavam dentro do envio do post — e,
+desde o dia anterior, as três da contribuição também. A plataforma onde o
+Hub roda corta a requisição em **4,5 MB**, e o nosso limite por foto é 4 MB:
+**duas fotos já estouravam**. O defeito estava na contribuição desde que ela
+ganhou três fotos, e ninguém tinha esbarrado nele.
+
+*Por que passou:* **o corte é da plataforma, e o servidor local não o tem.**
+Jornada local com fotos grandes publica normalmente. Era um defeito que
+nenhuma rodada verde podia pegar, porque o ambiente que o produz não existe
+na máquina de quem desenvolve nem na CI.
+
+**A correção:** cada foto sobe sozinha, na hora em que é escolhida, numa
+requisição só dela — e o navegador guarda o **id do recibo**, nunca o
+caminho no depósito (`lib/data/envios-de-imagem.ts`). O limite de 4,5 MB
+passa a valer por foto, e aí quem recusa é a regra do Hub, com a frase do
+Hub.
+
+**A barreira, e o que ela consegue:** as jornadas contam **requisições**,
+não bytes — "quatro fotos, cinco `POST`s". É o invariante que vale nos dois
+ambientes. (Medir bytes não dá: o Playwright devolve `null` em
+`postDataBuffer()` quando o corpo tem arquivo, e uma medida que volta zero
+passaria sem medir nada.)
+
+A regra que fica: **limite de plataforma é uma classe de defeito que só
+produção mostra.** Para esses, a barreira não pode ser o sintoma — tem de
+ser a forma. Aqui: quantas requisições, e não quão grandes.
+
 ## 7. Placar
 
 Dos erros registrados, os que **não podem voltar** são os que ganharam

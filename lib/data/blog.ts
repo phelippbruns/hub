@@ -11,7 +11,13 @@ import {
 import { tituloDoPostSchema } from "./validation";
 import { enderecosDeMidia } from "@/lib/midia/deposito";
 import { ehDoGiphy } from "@/lib/midia/limites";
-import { ForbiddenError, NotFoundError, translateDatabaseError } from "./errors";
+import {
+  ForbiddenError,
+  NotFoundError,
+  RuleViolationError,
+  translateDatabaseError,
+} from "./errors";
+import { LIMITE_DO_CORPO, limiteDoCorpo } from "@/features/perfil/blog/shared";
 import { requireProfileId, viewerProfileId, type Viewer } from "./viewer";
 
 /**
@@ -376,6 +382,18 @@ export async function criarPost(viewer: Viewer, entrada: PostParaSalvar) {
 
   const texto = textoPuro(documento);
 
+  /*
+   * **RN39: 1.000 caracteres.** Eram 5.000 até 13 de dezembro de 2026,
+   * quando o PO mudou. Post novo não tem passado, então aqui o limite é o
+   * número, sem conversa — quem tem passado é `editarPost`.
+   */
+  if (texto.length > LIMITE_DO_CORPO) {
+    throw new RuleViolationError(
+      "RN39",
+      `O texto passa de ${LIMITE_DO_CORPO.toLocaleString("pt-BR")} caracteres`,
+    );
+  }
+
   try {
     return await prisma.post.create({
       data: {
@@ -414,12 +432,28 @@ export async function editarPost(viewer: Viewer, postId: string, entrada: PostPa
 
   const post = await prisma.post.findFirst({
     where: { id: postId, deletedAt: null },
-    select: { authorId: true },
+    select: { authorId: true, body: true },
   });
   if (!post) throw new NotFoundError("Post");
   if (post.authorId !== me) throw new ForbiddenError("Este post não é seu");
 
   const texto = textoPuro(documento);
+
+  /*
+   * **O limite vale só para post novo** — decisão do PO em 13 de dezembro de
+   * 2026, perguntado sobre o que fazer com os posts que já passavam de
+   * 1.000. Um post de 3.200 caracteres continua editável e **não perde
+   * texto**; o que ele não faz é crescer. Sem esse teto, mandar o `postId`
+   * de um post longo publicaria texto de qualquer tamanho.
+   */
+  const corpoAtual = documentoEnviadoSchema.safeParse(post.body);
+  const limite = limiteDoCorpo(corpoAtual.success ? textoPuro(corpoAtual.data).length : 0);
+  if (texto.length > limite) {
+    throw new RuleViolationError(
+      "RN39",
+      `O texto passa de ${limite.toLocaleString("pt-BR")} caracteres`,
+    );
+  }
 
   try {
     return await prisma.post.update({
