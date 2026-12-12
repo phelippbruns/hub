@@ -1752,3 +1752,39 @@ fileira de botões, com folga entre as duas.
 **Estado:** ✅ Feito. Teto em token próprio (`composeContribuicao`, 88 px) e
 não no `composeMax` da Cabine, que continua valendo 6 linhas: um token para
 duas regras diverge na primeira vez que uma delas muda.
+
+---
+
+## 40. O empate de estrelas trocou de lado de novo — e desta vez só metade
+
+**12 de dezembro de 2026.** O PO, no item 6 do PDF "Correções global":
+"havendo empate em estrelas se organiza pelo mais recente primeiro. Uma
+contribuição sem estrelas fica abaixo das que têm estrelas, organizadas por
+ordem de envio".
+
+A primeira frase desfaz o **vacilo 34**, de um dia antes, que tinha levado o
+empate para a mais antiga. A segunda **mantém** o motivo daquela decisão:
+a contribuição que a pessoa acabou de escrever nasce sem estrela, e entre as
+sem estrela quem chega por último fica por último.
+
+*Por que as duas convivem:* elas governam metades diferentes da lista. A de
+11 de dezembro foi pedida olhando **a própria contribuição recém-enviada**,
+que aparecia no topo; a de 12 foi pedida olhando **duas contribuições
+estreladas há uma semana e há um dia**, com a antiga em cima. Nos dois casos
+o pedido é "o que é mais novo entre iguais fica mais perto de mim" — e para a
+sua própria, "mais perto" é o fim da lista, onde você estava olhando.
+
+*O que custou implementar:* o `orderBy` do Prisma ordena por campo e
+direção, e isto são **duas direções de tempo na mesma lista**. A ordenação
+desceu para SQL — uma expressão só, que nega o instante quando há estrela —
+e os ids ordenados voltam para o Prisma buscar o conteúdo.
+
+*A parte que erraria calada:* `WHERE id IN (...)` **não promete ordem**. O
+banco devolveria contribuições de verdade, numa ordem qualquer, e nada
+quebraria. Por isso a ordem decidida no SQL é reaplicada em memória, em vez
+de confiada ao `IN`.
+
+**Estado:** ✅ Feito, com dois testes de banco que afirmam as duas metades —
+e um terceiro, que já existia, cujo **título dizia "mais recente" enquanto
+afirmava "mais antiga"** desde a virada de 11 de dezembro. Os dois voltaram a
+concordar.

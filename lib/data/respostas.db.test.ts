@@ -8,6 +8,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { db, makeProfile, makeUniverse, resetDatabase } from "./testing/db";
 import {
+  alternarEstrela,
   createAnswer,
   createTopic,
   deleteAnswer,
@@ -339,6 +340,82 @@ describe("a ordem das respostas", () => {
       estava olhando — decisão do PO, no `vacilos.md`.
     */
     expect(tela.answers?.map((r) => r.text)).toEqual(["primeira", "segunda"]);
+  });
+
+  it("com estrela, o empate cai na mais recente — e sem estrela, na mais antiga", async () => {
+    const { lia, jo, topico, comunidade } = await cenario();
+
+    /*
+      **A ordem que o PO descreveu em 12 de dezembro de 2026**, no PDF
+      "Correções global", item 6: "com mais estrelas em cima (...) havendo
+      empate em estrelas se organiza pelo mais recente primeiro. Uma
+      contribuição sem estrelas fica abaixo das que têm estrelas,
+      organizadas por ordem de envio".
+
+      São duas direções de tempo na mesma lista, e é por isso que a
+      ordenação desceu para SQL — `orderBy` do Prisma ordena por campo e
+      direção, nunca por expressão.
+
+      **E as duas metades andam juntas de propósito.** Só a primeira
+      passaria verde com a lista inteira invertida, e só a segunda passaria
+      verde com o código de antes: o teste que afirma "a sua contribuição é
+      a última" continua valendo nas duas versões, porque a sua nasce sem
+      estrela.
+    */
+    const antiga = await createAnswer(viewerFor(lia.id), {
+      topicId: topico.id,
+      text: "estrelada antiga",
+      media: null,
+    });
+    const nova = await createAnswer(viewerFor(jo.id), {
+      topicId: topico.id,
+      text: "estrelada nova",
+      media: null,
+    });
+    await createAnswer(viewerFor(lia.id), {
+      topicId: topico.id,
+      text: "sem estrela antiga",
+      media: null,
+    });
+    await createAnswer(viewerFor(jo.id), {
+      topicId: topico.id,
+      text: "sem estrela nova",
+      media: null,
+    });
+
+    // Uma estrela em cada: elas empatam, e o empate é o que está em jogo.
+    await alternarEstrela(viewerFor(lia.id), antiga!.id);
+    await alternarEstrela(viewerFor(jo.id), nova!.id);
+
+    const tela = await topicoPorEndereco(viewerFor(lia.id), comunidade.slug, topico.slug);
+    expect(tela.answers?.map((r) => r.text)).toEqual([
+      "estrelada nova",
+      "estrelada antiga",
+      "sem estrela antiga",
+      "sem estrela nova",
+    ]);
+  });
+
+  it("mais estrelas vence a idade", async () => {
+    const { lia, jo, topico, comunidade } = await cenario();
+
+    const duas = await createAnswer(viewerFor(lia.id), {
+      topicId: topico.id,
+      text: "duas estrelas",
+      media: null,
+    });
+    const uma = await createAnswer(viewerFor(jo.id), {
+      topicId: topico.id,
+      text: "uma estrela",
+      media: null,
+    });
+
+    await alternarEstrela(viewerFor(lia.id), duas!.id);
+    await alternarEstrela(viewerFor(jo.id), duas!.id);
+    await alternarEstrela(viewerFor(lia.id), uma!.id);
+
+    const tela = await topicoPorEndereco(viewerFor(lia.id), comunidade.slug, topico.slug);
+    expect(tela.answers?.map((r) => r.text)).toEqual(["duas estrelas", "uma estrela"]);
   });
 
   it("dá para ler como conversa, da primeira para a última", async () => {

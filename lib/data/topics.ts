@@ -466,38 +466,83 @@ async function listAnswers(
   const hidden = new Set(blocked.flatMap((b) => [b.blockerId, b.blockedId]));
   hidden.delete(me);
 
+  /*
+   * **A ordem por estrela não cabe num `orderBy` do Prisma**, e é por isso
+   * que ela desce para SQL.
+   *
+   * O PO a descreveu em 12 de dezembro de 2026, no PDF "Correções global":
+   * "com mais estrelas em cima (...) havendo empate em estrelas se organiza
+   * pelo mais recente primeiro. Uma contribuição sem estrelas fica abaixo
+   * das que têm estrelas, organizadas por ordem de envio".
+   *
+   * São **duas direções de tempo na mesma lista**: as estreladas empatam na
+   * mais recente, as sem estrela leem da mais antiga para a mais nova. O
+   * Prisma ordena por campo e direção, nunca por expressão.
+   *
+   * **E as duas direções não se contradizem.** Em 11 de dezembro o PO pediu
+   * que a contribuição recém-enviada fosse a última do grid, e é o que a
+   * segunda metade continua fazendo: a sua nasce sem estrela, e entre as sem
+   * estrela quem chega por último fica por último. A primeira metade só
+   * governa quem já recebeu apreço.
+   *
+   * Os ids saem ordenados daqui e o conteúdo vem do Prisma logo abaixo: a
+   * conferência de permissão, as inclusões e a assinatura das imagens
+   * continuam num lugar só.
+   */
+  const porEstrelas =
+    ordem !== "estrelas"
+      ? null
+      : (
+          await prisma.$queryRaw<{ id: string }[]>`
+            SELECT a.id
+              FROM answers a
+             WHERE a.topic_id = ${topicId}::uuid
+               AND a.deleted_at IS NULL
+               -- Mesma semântica do notIn do Prisma, inclusive para
+               -- contribuição de conta apagada: com a lista vazia o ANY é
+               -- falso e nada é filtrado.
+               AND NOT (a.author_id = ANY (${[...hidden]}::uuid[]))
+             ORDER BY
+               a.star_count DESC,
+               -- Uma expressão só, porque a direção depende da linha: negar
+               -- o instante inverte a ordem das estreladas sem inverter a
+               -- das outras.
+               CASE
+                 WHEN a.star_count > 0 THEN -EXTRACT(EPOCH FROM a.created_at)
+                 ELSE EXTRACT(EPOCH FROM a.created_at)
+               END ASC
+             -- LIMIT NULL é o Postgres para "sem limite", e é o que faz o
+             -- parâmetro opcional não virar um segundo caminho de código.
+             LIMIT ${quantas ?? null}
+          `
+        ).map((linha) => linha.id);
+
   const respostas = await prisma.answer.findMany({
     where: {
       topicId,
       deletedAt: null,
       ...(hidden.size > 0 ? { authorId: { notIn: [...hidden] } } : {}),
+      ...(porEstrelas === null ? {} : { id: { in: porEstrelas } }),
     },
     /*
-      A ordem padrão é por estrelas (item 5.2), e **o empate cai na mais
-      antiga** — por isso são dois campos.
-
-      O empate era na mais recente até 11 de dezembro de 2026, e o PO o
-      virou olhando o tópico no ar: "ao efetuar uma contribuição ela deve ser
-      a última do grid". Enviar uma contribuição punha ela acima de todas as
-      outras sem estrela, inclusive de uma de seis dias atrás — e logo abaixo
-      vinha "Você chegou ao fim das contribuições", que passava a mentir. Com
-      o empate pela mais antiga, quem tem o mesmo apreço lê na ordem em que
-      falou, que é como conversa se lê. Está no `vacilos.md`.
-
-      O índice do banco é `(topic_id, star_count DESC, created_at DESC)` e
-      **continua servindo**: o Postgres percorre um índice de trás para
-      frente sem custo, e a ordenação por estrelas, que é a cara, não mudou.
+      **Por tempo, o Prisma resolve; por estrela, quem ordena é o SQL
+      acima**, e aí esta consulta só precisa não desordenar.
 
       A ordem é calculada **aqui**, no servidor, a cada carga da página. É
       o que faz a lista não pular quando alguém dá estrela: a ação da
       estrela não revalida nada, então nada reordena no meio do clique
       (item 5.5).
+
+      O índice do banco é `(topic_id, star_count DESC, created_at DESC)` e
+      continua servindo as duas metades: o Postgres percorre um índice de
+      trás para frente sem custo.
     */
-    orderBy:
-      ordem === "estrelas"
-        ? [{ starCount: "desc" as const }, { createdAt: "asc" as const }]
-        : [{ createdAt: ordem === "antigas" ? ("asc" as const) : ("desc" as const) }],
-    ...(quantas === undefined ? {} : { take: quantas }),
+    ...(porEstrelas === null
+      ? {
+          orderBy: [{ createdAt: ordem === "antigas" ? ("asc" as const) : ("desc" as const) }],
+          ...(quantas === undefined ? {} : { take: quantas }),
+        }
+      : {}),
     include: {
       author: { select: { id: true, name: true, handle: true, avatarUrl: true } },
       /*
@@ -510,6 +555,20 @@ async function listAnswers(
       stars: { where: { profileId: me }, select: { profileId: true } },
     },
   });
+
+  /*
+   * **`IN` não promete ordem nenhuma**, e esta é a parte que erraria calada:
+   * a lista voltaria numa ordem qualquer do Postgres, que costuma ser a
+   * física, e numa tabela pequena ela até parece a de inserção. Nada
+   * quebraria — a tela desenharia contribuições de verdade, na ordem errada.
+   *
+   * Por isso a ordem decidida lá em cima é aplicada aqui, e não confiada ao
+   * banco.
+   */
+  if (porEstrelas !== null) {
+    const posicao = new Map(porEstrelas.map((id, i) => [id, i]));
+    respostas.sort((a, b) => (posicao.get(a.id) ?? 0) - (posicao.get(b.id) ?? 0));
+  }
 
   // GIF guarda a URL do GIPHY; imagem guarda o caminho no depósito.
   const enderecos = await enderecosDeMidia(respostas.map((r) => r.mediaUrl));
