@@ -815,10 +815,25 @@ com o cartão já pronto. Ele sai com busca, com "Seguindo" e com "Com
 novidades", porque nesses três a pessoa escolheu excluir algo; "Em alta" e
 "Recentes" são ordenação, não exclusão.
 
-**A mídia da contribuição é 213 × 213, e o espaço existe antes dela.**
-`answers` guarda `media_width`, `media_height` e, só para GIF,
-`media_still_url`. Sem as medidas a lista **pula** quando a imagem
-chega: o cartão nasce sem altura e ganha duzentos pixels de uma vez. A
+**A contribuição aceita até 3 imagens, e elas moram numa tabela filha.**
+A RN13 mudou em 12 de dezembro de 2026: era uma imagem, e `answers`
+guardava a mídia nas próprias colunas. Hoje `answer_media` guarda uma
+linha por imagem, com `posicao` — e a ordem é a de escolha, porque três
+fotos de uma sequência contam outra história embaralhadas. **`media_kind`
+continua coluna de `answers`**, e é isso que sustenta o `CHECK` contra
+cartão em branco: a contribuição tem **um** tipo, GIF ou imagem, nunca os
+dois, e o GIF é um só. Quem garante a invariante é o Zod
+(`createAnswerSchema`), e quem a usa é o banco.
+
+Na tela, três por linha, pela `GradeDeImagens` — o **mesmo** componente do
+post, porque foi um pedido só escrito em dois itens do mesmo PDF. Uma
+imagem sozinha continua sendo a miniatura de 213 px de sempre; da segunda
+em diante ela passa a `preencher` o terço da coluna.
+
+**E o espaço existe antes da imagem.** `answer_media` guarda `width`,
+`height` e, só para GIF, `still_url`. Sem as medidas a lista **pula**
+quando a imagem chega: o cartão nasce sem altura e ganha duzentos pixels
+de uma vez. A
 imagem é medida **pelos bytes**, no servidor (`dimensoesDaImagem`) —
 confiar no número que o navegador manda deixaria qualquer pessoa errar
 o espaço reservado na tela de todo mundo. O GIF vem medido do GIPHY, e
@@ -1084,7 +1099,41 @@ pessoa", e é isso que um índice diz. Os tipos e limites moram em
 [lib/status.ts](lib/status.ts), sem `"use client"` e sem import, porque a
 pílula é cliente e componente de cliente não importa `lib/data/`.
 
-**Controle redondo mede 44 px, e é um tamanho só.** Decidido pelo PO em 11
+**Controle redondo mede 44 px, e não tem disco.** O tamanho é um só desde
+11 de dezembro de 2026; o **disco atrás do ícone saiu do Hub inteiro** em 12,
+no PDF "Correções global" — "não é necessário esse círculo em volta dos
+ícones (...) e também para todo o sistema". As duas decisões são do PO e não
+se contradizem: os botões **nunca** estiveram grandes, e a jornada que mede a
+caixa pintada de sete controles já passava. O que fazia um parecer maior que
+o outro era o fundo — vidro em uns, amarelo cheio no olho de seguir, contorno
+branco de 2 px no olho do cartão escuro.
+
+Tirar o disco é o que resolve sem encolher o alvo de toque. Encolher o
+círculo para 36 px chegou a ser planejado e **teria posto o Hub abaixo da
+norma por um problema que não era de tamanho**; está no `faustao.md`.
+
+Cada sinal que o disco carregava foi para o **glifo**, e nenhum sumiu calado:
+menu aberto e avião com texto vestem a cor da ação, desativado fica em
+`inkMuted`, seguir e não seguir trocam a cor do olho. `aria-expanded` e
+`aria-pressed` continuam carregando os estados.
+
+**Duas exceções, pela ressalva do próprio pedido** ("quando não é necessário
+destacar os botões"): o botão de seguir do perfil e o `+` da barra, onde o
+disco **é** o botão e é a ação principal da tela. E **um** lugar precisa de
+substituto: sobre a capa da comunidade o véu é transparente no topo, então o
+ícone fica sobre a foto crua — ali ele leva `sobreFoto`, que é `onVeu` com a
+auréola `glifoSobreFoto`. O contraste que passa a importar é **glifo contra
+auréola**, 18,6:1, e não glifo contra uma imagem que ninguém controla.
+
+**E botão não desenha anel de foco**, pela mesma decisão. O contorno que o PO
+marcou em dois prints era o anel, aparecendo **com o mouse** porque o botão
+recebe o foco de volta ao fechar o seletor de arquivo ou o menu. O custo está
+escrito no `vacilos.md` e volta como dívida da F21: campo de texto, link,
+caixa de seleção e deslizante **continuam** com o anel, e a jornada de
+`e2e/correcoes-do-modal.spec.ts` mede as duas metades — sem a segunda, ela
+passaria verde com o sistema de foco inteiro apagado.
+
+**O tamanho continua sendo um só.** Decidido pelo PO em 11
 de dezembro de 2026 — "devemos seguir o padrão de tamanho do botão de enviar
 imagem e gif, precisamos de padrão". Eram quatro medidas para a mesma coisa
 (44 na imagem e no GIF, 40 no enviar e no ordenar, 40 no olho de seguir, 48

@@ -51,7 +51,7 @@ async function cenario() {
   const contribuicao = await createAnswer(viewerFor(jo.id), {
     topicId: topico.id,
     text: "Foi num galpão em Curitiba.",
-    media: null,
+    midias: null,
   });
 
   return { lia, jo, comunidade, topico, contribuicao };
@@ -218,17 +218,17 @@ describe("RN15: apagar e ordenar", () => {
     const antiga = await createAnswer(viewerFor(jo.id), {
       topicId: topico.id,
       text: "a antiga, empatada",
-      media: null,
+      midias: null,
     });
     const recente = await createAnswer(viewerFor(rui.id), {
       topicId: topico.id,
       text: "a recente, empatada",
-      media: null,
+      midias: null,
     });
     const campea = await createAnswer(viewerFor(lia.id), {
       topicId: topico.id,
       text: "a campeã",
-      media: null,
+      midias: null,
     });
 
     // Duas estrelas na campeã, uma em cada empatada.
@@ -242,12 +242,22 @@ describe("RN15: apagar e ordenar", () => {
 
     expect(textos[0]).toBe("a campeã");
     /*
-      **Empate em 1: a mais antiga fica acima** — decisão do PO em 11 de
-      dezembro de 2026 ("ao efetuar uma contribuição ela deve ser a última
-      do grid"), que desfaz o item 5.2 do protótipo. Está no `vacilos.md`.
+      **Empate em 1: a mais recente fica acima** — decisão do PO em 12 de
+      dezembro de 2026, no item 6 do PDF "Correções global": "havendo empate
+      em estrelas se organiza pelo mais recente primeiro".
+
+      Ela desfaz a de 11 de dezembro ("ao efetuar uma contribuição ela deve
+      ser a última do grid"), **mas só para quem tem estrela**: as sem
+      estrela continuam em ordem de envio, e é isso que faz a contribuição
+      recém-escrita seguir caindo no fim. As duas convivem, e as duas estão
+      no `vacilos.md`.
+
+      Até aqui este teste se chamava "o empate cai na mais recente" e
+      afirmava o contrário — o título ficou para trás na virada de 11 de
+      dezembro. Hoje os dois voltaram a dizer a mesma coisa.
     */
-    expect(textos[1]).toBe("a antiga, empatada");
-    expect(textos[2]).toBe("a recente, empatada");
+    expect(textos[1]).toBe("a recente, empatada");
+    expect(textos[2]).toBe("a antiga, empatada");
   });
 
   it("RN15: o relógio ignora as estrelas", async () => {
@@ -256,7 +266,7 @@ describe("RN15: apagar e ordenar", () => {
     const segunda = await createAnswer(viewerFor(jo.id), {
       topicId: topico.id,
       text: "a segunda, sem estrela",
-      media: null,
+      midias: null,
     });
     void segunda;
 

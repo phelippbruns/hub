@@ -123,45 +123,81 @@ test.describe("o padrão de controle do tópico", () => {
     expect(caixaDaEstrela.largura).toBeGreaterThanOrEqual(CONTROLE);
   });
 
-  test("abrir um menu não acende botão amarelo", async ({ page }) => {
+  test("nenhum botão do tópico tem disco atrás do ícone", async ({ page }) => {
     await entrarNoApp(page);
     const { modal } = await topicoAberto(page);
 
+    /*
+      **O disco saiu do Hub inteiro** — PO, 12 de dezembro de 2026: "não é
+      necessário esse círculo em volta dos ícones (...) e também para todo o
+      sistema".
+
+      Mede o fundo **pintado**, e não a classe: a classe some de um jeito e
+      volta de outro, e o que a pessoa vê é a cor. Com o menu aberto, porque
+      era aí que o disco mais aparecia — ele chegou a ser amarelo.
+    */
     const compartilhar = modal.getByRole("button", { name: /^Compartilhar/ });
 
-    // Primeiro o positivo: o menu abriu de verdade. `toHaveCount(0)` e a
-    // leitura de uma cor são satisfeitas pelo nada.
+    // Primeiro o positivo: o menu abriu de verdade. Ler uma cor é satisfeito
+    // pelo nada, e nada é o estado inicial de qualquer página.
     await compartilhar.click();
     await expect(compartilhar).toHaveAttribute("aria-expanded", "true");
 
-    const fundo = await compartilhar.evaluate((e) => getComputedStyle(e).backgroundColor);
-    const amarelo = await page.evaluate(() =>
-      getComputedStyle(document.documentElement).getPropertyValue("--c-sun").trim(),
-    );
+    const botoes = [
+      ["compartilhar, com o menu aberto", compartilhar],
+      ["fechar", modal.getByRole("button", { name: "Fechar tópico" })],
+      ["mais opções", modal.getByRole("button", { name: "Mais opções" })],
+      ["adicionar imagem", modal.getByRole("button", { name: "Adicionar imagem" })],
+      ["seguir o tópico", modal.getByRole("button", { name: /Seguir o tópico/ })],
+    ] as const;
 
-    // O token vem em hex; a cor computada, em rgb(). Comparar as duas pede
-    // a mesma forma, e o navegador já sabe converter.
-    const amareloEmRgb = await page.evaluate((cor) => {
-      const alvo = document.createElement("span");
-      alvo.style.backgroundColor = cor;
-      document.body.append(alvo);
-      const lido = getComputedStyle(alvo).backgroundColor;
-      alvo.remove();
-      return lido;
-    }, amarelo);
-
-    expect(fundo, "o botão de menu aberto voltou a ser amarelo").not.toBe(amareloEmRgb);
+    for (const [nome, alvo] of botoes) {
+      const fundo = await alvo.evaluate((e) => getComputedStyle(e).backgroundColor);
+      expect(fundo, `${nome}: voltou a ter disco`).toBe("rgba(0, 0, 0, 0)");
+    }
   });
 
-  test("o anel de foco não desenha um círculo maior que o botão", async ({ page }) => {
+  test("botão não desenha anel de foco, e campo de texto ainda desenha", async ({ page }) => {
     await entrarNoApp(page);
     const { modal } = await topicoAberto(page);
 
+    /*
+      **Botão não mostra anel de foco** — PO, 12 de dezembro de 2026:
+      "contorno dos botões não é necessário, elimine do sistema". O que ele
+      viu em dois prints era este anel aparecendo **com o mouse**: o botão
+      recebe o foco de volta quando o seletor de arquivo ou o menu fecham.
+
+      O custo está registrado no `vacilos.md` — quem navega por teclado perde
+      a pista — e é decisão dele.
+
+      **As duas metades andam juntas de propósito.** Sem a segunda, este teste
+      passaria verde com o sistema de foco inteiro apagado, e aí não seria uma
+      decisão de produto: seria um defeito.
+    */
     const fechar = modal.getByRole("button", { name: "Fechar tópico" });
     await fechar.focus();
+    await expect(fechar).toBeFocused();
+    await expect(fechar).toHaveCSS("outline-style", "none");
 
-    const folga = await fechar.evaluate((e) => getComputedStyle(e).outlineOffset);
-    expect(folga, "o anel voltou a flutuar longe do botão redondo").toBe("0px");
+    const campo = campoDeContribuicao(modal);
+    await campo.focus();
+    await expect(campo).toBeFocused();
+    const anel = await campo.evaluate((e) => {
+      // O sinal do campo é a borda do embrulho, na cor da ação (PO, 11/12).
+      const caixa = e.closest("div");
+      return caixa ? getComputedStyle(caixa).borderColor : null;
+    });
+    const corDaAcao = await page.evaluate(() => {
+      const alvo = document.createElement("span");
+      alvo.style.color = getComputedStyle(document.documentElement)
+        .getPropertyValue("--c-acao")
+        .trim();
+      document.body.append(alvo);
+      const lido = getComputedStyle(alvo).color;
+      alvo.remove();
+      return lido;
+    });
+    expect(anel, "o campo de texto perdeu o sinal de foco junto com os botões").toBe(corDaAcao);
   });
 
   test("o olho de seguir fica a 16 px das bordas do cartão", async ({ page }) => {
@@ -250,36 +286,56 @@ test.describe("o cabeçalho e o cartão da pergunta", () => {
 });
 
 test.describe("a caixa de contribuir", () => {
-  test("o contador fica abaixo da caixa, e não na fileira", async ({ page }) => {
+  test("o aviso de limite fica entre a caixa e os botões, e só em 240", async ({ page }) => {
     await entrarNoApp(page);
     const { modal } = await topicoAberto(page);
 
+    /*
+      **O contador permanente saiu** — PO, 12 de dezembro de 2026: "eliminar
+      o contador de dígitos". O que ficou avisa no limite, e ele disse onde:
+      "não pode ficar embaixo do botão de enviar onde é hoje, ele deve ficar
+      embaixo da caixa de texto, deve haver espaço compatível (...) entre os
+      botões de envio e caixa de texto".
+
+      São três asserções porque são três pedidos diferentes, e cada um erra
+      calado sozinho: ele pode voltar a existir sempre, pode voltar para a
+      linha dos botões, e a folga pode sumir numa troca de `gap`.
+    */
     const campo = campoDeContribuicao(modal);
-    const contador = modal.getByText(/^\d+ de 240$/);
+    const aviso = modal.getByText(/ de 240/);
 
-    await expect(contador).toBeVisible();
+    await campo.fill("a".repeat(239));
+    await expect(aviso, "o contador permanente voltou").toHaveCount(0);
+
+    await campo.fill("a".repeat(240));
+    await expect(aviso).toBeVisible();
+
     const caixaDoCampo = (await campo.boundingBox())!;
-    const caixaDoContador = (await contador.boundingBox())!;
+    const caixaDoAviso = (await aviso.boundingBox())!;
+    const fileira = (await modal.getByRole("button", { name: "Adicionar imagem" }).boundingBox())!;
 
-    expect(caixaDoContador.y, "o contador voltou para a linha dos botões").toBeGreaterThanOrEqual(
+    expect(caixaDoAviso.y, "o aviso não está abaixo da caixa de texto").toBeGreaterThanOrEqual(
       caixaDoCampo.y + caixaDoCampo.height,
     );
+    expect(caixaDoAviso.y, "o aviso desceu para a linha dos botões").toBeLessThan(fileira.y);
+    expect(
+      fileira.y - (caixaDoCampo.y + caixaDoCampo.height),
+      "sumiu a folga entre a caixa e os botões",
+    ).toBeGreaterThanOrEqual(8);
   });
 
-  test("a caixa nasce com espaço para 240 caracteres, e os mostra sem rolar", async ({ page }) => {
+  test("a caixa nasce com uma linha e cresce até quatro", async ({ page }) => {
     await entrarNoApp(page);
     const { modal } = await topicoAberto(page);
 
     const campo = campoDeContribuicao(modal);
     const vazia = (await campo.boundingBox())!;
-    expect(vazia.height, "a caixa voltou a nascer com duas linhas").toBeGreaterThanOrEqual(80);
+    expect(vazia.height, "a caixa voltou a nascer com quatro linhas").toBeLessThanOrEqual(40);
 
     await campo.fill("a".repeat(240));
-
-    const rola = await campo.evaluate(
-      (e) => (e as HTMLTextAreaElement).scrollHeight > (e as HTMLTextAreaElement).clientHeight + 1,
-    );
-    expect(rola, "240 caracteres não couberam sem rolagem").toBe(false);
+    const cheia = (await campo.boundingBox())!;
+    expect(cheia.height, "a caixa não cresceu com o texto").toBeGreaterThan(vazia.height);
+    expect(cheia.height, "a caixa passou de quatro linhas").toBeLessThanOrEqual(92);
   });
 
   test("escrever acende o avião com a cor da ação", async ({ page }) => {
@@ -298,14 +354,23 @@ test.describe("a caixa de contribuir", () => {
       return lido;
     });
 
-    const apagado = await aviao.evaluate((e) => getComputedStyle(e).backgroundColor);
+    /*
+      **A cor é do glifo, não de um disco** — o disco saiu de todo botão de
+      ícone em 12 de dezembro de 2026. A decisão do PO sobre a *cor*, de 11
+      de dezembro, continua de pé: mudou quem a veste.
+    */
+    const apagado = await aviao.evaluate((e) => getComputedStyle(e).color);
     expect(apagado, "o avião já nascia com a cor da ação").not.toBe(corDaAcao);
 
     await campoDeContribuicao(modal).fill("a");
     await expect(aviao).toBeEnabled();
 
-    const aceso = await aviao.evaluate((e) => getComputedStyle(e).backgroundColor);
+    const aceso = await aviao.evaluate((e) => getComputedStyle(e).color);
     expect(aceso, "um caractere não acendeu o avião").toBe(corDaAcao);
+
+    // E não ganhou disco no caminho: nenhum botão de ícone tem fundo.
+    const fundo = await aviao.evaluate((e) => getComputedStyle(e).backgroundColor);
+    expect(fundo, "o avião voltou a ter disco").toBe("rgba(0, 0, 0, 0)");
   });
 
   test("o foco do campo não é branco", async ({ page }) => {

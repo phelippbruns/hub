@@ -435,7 +435,7 @@ describe("RN38: comentar num encontro", () => {
     await createAnswer(viewerFor(jo.id), {
       topicId: conversa.id,
       text: "Levo três peças.",
-      media: null,
+      midias: null,
     });
 
     const depois = await conversaDoEvento(viewerFor(lia.id), evento.id);
@@ -454,7 +454,7 @@ describe("RN38: comentar num encontro", () => {
       createAnswer(viewerFor(jo.id), {
         topicId: conversa.id,
         text: "entra aqui https://exemplo.com",
-        media: null,
+        midias: null,
       }),
       "o encontro virou o canto do Hub onde link passa",
     ).rejects.toThrow();
@@ -469,7 +469,7 @@ describe("RN38: comentar num encontro", () => {
       createAnswer(viewerFor(estranho.id), {
         topicId: conversa.id,
         text: "oi",
-        media: null,
+        midias: null,
       }),
       "a área de comentários do encontro ignorou a participação na comunidade",
     ).rejects.toThrow();
@@ -483,7 +483,7 @@ describe("RN38: comentar num encontro", () => {
     await createAnswer(viewerFor(jo.id), {
       topicId: conversa.id,
       text: "combinado",
-      media: null,
+      midias: null,
     });
 
     const lista = await topicosDaComunidade(viewerFor(lia.id), comunidade.id, {
@@ -517,8 +517,8 @@ describe("RN38: comentar num encontro", () => {
     const antes = await eventosDaComunidade(viewerFor(lia.id), comunidade.id);
     expect(antes.find((e) => e.id === evento.id)?.comentarios).toBe(0);
 
-    await createAnswer(viewerFor(jo.id), { topicId: conversa.id, text: "eu vou", media: null });
-    await createAnswer(viewerFor(lia.id), { topicId: conversa.id, text: "ótimo", media: null });
+    await createAnswer(viewerFor(jo.id), { topicId: conversa.id, text: "eu vou", midias: null });
+    await createAnswer(viewerFor(lia.id), { topicId: conversa.id, text: "ótimo", midias: null });
 
     const depois = await eventosDaComunidade(viewerFor(lia.id), comunidade.id);
     expect(depois.find((e) => e.id === evento.id)?.comentarios).toBe(2);
@@ -528,7 +528,7 @@ describe("RN38: comentar num encontro", () => {
     const { lia, jo, comunidade, evento } = await cenario();
     const conversa = await conversaDoEvento(viewerFor(lia.id), evento.id);
 
-    await createAnswer(viewerFor(jo.id), { topicId: conversa.id, text: "some", media: null });
+    await createAnswer(viewerFor(jo.id), { topicId: conversa.id, text: "some", midias: null });
     await db.answer.updateMany({
       where: { topicId: conversa.id },
       data: { deletedAt: new Date() },

@@ -1672,3 +1672,196 @@ recebe `searchParams`, e duas varreduras guardam a parte que erra calada. Seis
 jornadas, uma por ponto de entrada.
 
 **Estado:** ✅ Feito.
+
+---
+
+## 38. O disco dos botões, e o anel de foco que foi junto
+
+**12 de dezembro de 2026.** O PO mandou o PDF "Correções global" e escreveu
+o mesmo pedido em três lugares: "os botões estão muito grandes" (item 2),
+"contorno dos botões não é necessário, elimine do sistema" (item 3) e "não é
+necessário esse círculo em volta dos ícones (...) e também para todo o
+sistema" (item 8).
+
+*E os botões não estavam grandes.* Fechar, compartilhar, imagem, GIF,
+enviar, ordenar, estrela e o olho mediam **todos 44 px**, e a jornada que
+mede isso passava — eu a escrevi no dia anterior. O que fazia um parecer
+maior que o outro era o **disco atrás dele**: vidro translúcido na maioria,
+amarelo cheio no olho seguindo, contorno branco de 2 px no olho do cartão
+escuro. A medida estava certa e media a coisa errada.
+
+*O que isso evitou:* o plano do dia anterior ia encolher o círculo de 44
+para 36 px, decisão que o PO havia tomado com a informação que eu tinha
+dado. Tirar o disco resolve os três itens **sem** encolher o alvo de toque —
+o Hub teria ido para baixo da norma de acessibilidade por um problema que
+não era de tamanho.
+
+*A parte que custa:* o item 3 fala de contorno, e o contorno que aparecia
+nos dois prints dele **era o anel de foco**. Ele aparece com o mouse porque
+o botão recebe o foco de volta quando o seletor de arquivo ou o menu fecham.
+Eu levantei o custo — quem navega por teclado perde a única pista de onde
+está — e ele escolheu eliminar mesmo assim.
+
+**O que ficou:** nenhum botão de ícone tem disco, e nenhum botão desenha
+anel de foco. **Campo de texto, link, caixa de seleção e deslizante
+continuam com o anel**, e o campo de contribuição mantém a borda na cor da
+ação que o próprio PO pediu em 11 de dezembro — a decisão dele e os dois
+prints são sobre botões.
+
+Duas exceções ao disco, pela ressalva que ele mesmo escreveu ("quando não é
+necessário destacar os botões"): o botão de seguir do perfil e o `+` da
+barra. Nos dois o disco **é** o botão, e é a ação principal da tela.
+
+E o que o disco dizia foi para o glifo, nenhum sinal sumiu calado: menu
+aberto e avião com texto vestem a cor da ação, desativado fica em
+`inkMuted`, seguir e não seguir trocam a cor do olho. `aria-expanded` e
+`aria-pressed` continuam carregando os estados para quem não vê cor nenhuma.
+
+**Estado:** ✅ Feito. A dívida do anel de foco volta na F21, junto com o
+alvo de toque.
+
+---
+
+## 39. A caixa de contribuição mudou de altura três vezes em cinco semanas
+
+**12 de dezembro de 2026.** O PO, no PDF "Correções global", item 7: "a
+caixa de texto deve ter o tamanho padrão de 1 linha, conforme o usuário
+digita a caixa expande, podendo chegar ao tamanho máximo de 4 linhas".
+
+É a **terceira** altura para a mesma caixa: 2 linhas no protótipo v6, 4
+fixas em 11 de dezembro ("tamanho compatível com 240 caracteres e permitir a
+visualização de todo o texto"), e agora 1 que cresce até 4.
+
+*Por que as três são a mesma intuição:* ele quer que a caixa seja do tamanho
+do que está escrito nela. Em 11 de dezembro o que estava na frente era o
+texto longo sendo cortado; hoje é a caixa vazia ocupando um quarto da área
+de leitura numa tela em que a conversa é o assunto. As duas estão certas, e
+o que faltava era a caixa **crescer** — que é exatamente o que ele pediu
+agora.
+
+*E o item 5 vem junto:* "eliminar o contador de dígitos". Ele também foi
+decidido em 11 de dezembro — "0 de 240 deve ficar logo abaixo da caixa de
+texto" —, e os dois pedidos são um só: a caixa vazia era quatro linhas mais
+um contador dizendo zero.
+
+*O que custa:* com uma linha, 240 caracteres **não** cabem sem rolar, que
+era justamente o motivo das quatro. Perguntado, o PO escolheu que o aviso
+apareça **ao chegar em 240**, e disse onde: embaixo da caixa e acima da
+fileira de botões, com folga entre as duas.
+
+**Estado:** ✅ Feito. Teto em token próprio (`composeContribuicao`, 88 px) e
+não no `composeMax` da Cabine, que continua valendo 6 linhas: um token para
+duas regras diverge na primeira vez que uma delas muda.
+
+---
+
+## 40. O empate de estrelas trocou de lado de novo — e desta vez só metade
+
+**12 de dezembro de 2026.** O PO, no item 6 do PDF "Correções global":
+"havendo empate em estrelas se organiza pelo mais recente primeiro. Uma
+contribuição sem estrelas fica abaixo das que têm estrelas, organizadas por
+ordem de envio".
+
+A primeira frase desfaz o **vacilo 34**, de um dia antes, que tinha levado o
+empate para a mais antiga. A segunda **mantém** o motivo daquela decisão:
+a contribuição que a pessoa acabou de escrever nasce sem estrela, e entre as
+sem estrela quem chega por último fica por último.
+
+*Por que as duas convivem:* elas governam metades diferentes da lista. A de
+11 de dezembro foi pedida olhando **a própria contribuição recém-enviada**,
+que aparecia no topo; a de 12 foi pedida olhando **duas contribuições
+estreladas há uma semana e há um dia**, com a antiga em cima. Nos dois casos
+o pedido é "o que é mais novo entre iguais fica mais perto de mim" — e para a
+sua própria, "mais perto" é o fim da lista, onde você estava olhando.
+
+*O que custou implementar:* o `orderBy` do Prisma ordena por campo e
+direção, e isto são **duas direções de tempo na mesma lista**. A ordenação
+desceu para SQL — uma expressão só, que nega o instante quando há estrela —
+e os ids ordenados voltam para o Prisma buscar o conteúdo.
+
+*A parte que erraria calada:* `WHERE id IN (...)` **não promete ordem**. O
+banco devolveria contribuições de verdade, numa ordem qualquer, e nada
+quebraria. Por isso a ordem decidida no SQL é reaplicada em memória, em vez
+de confiada ao `IN`.
+
+**Estado:** ✅ Feito, com dois testes de banco que afirmam as duas metades —
+e um terceiro, que já existia, cujo **título dizia "mais recente" enquanto
+afirmava "mais antiga"** desde a virada de 11 de dezembro. Os dois voltaram a
+concordar.
+
+---
+
+## 41. "Membro" em lista virou amarelo — numa lista só
+
+**12 de dezembro de 2026.** O PO, no item 1 do PDF "Correções global": "o
+ícone de entrar deve ser alterado para membro, o roxo deve se tornar o
+amarelo".
+
+Isso desfaz a decisão de **30 de novembro de 2026**, registrada no próprio
+`botao-de-entrar.tsx`: em lista, o membro é discreto, porque quem é membro
+de seis comunidades numa lista de dez veria seis amarelos e o amarelo
+deixaria de significar "olhe aqui" — a regra de **um `sun` por tela**.
+
+*Como as duas convivem:* o amarelo entrou como prop, e quem a passa é só a
+lista de **Recomendações do Hub**. Ali a consulta traz exclusivamente
+comunidades de que a pessoa **não** é membro, então o amarelo nunca marca
+"você é membro": marca "você acabou de entrar nesta". Um por tela, por
+construção, e não por disciplina. Em Explorar e na Busca, onde membro e não
+membro convivem na mesma rolagem, nada muda.
+
+*E dois terços do item já funcionavam.* "O ícone deve ser alterado para
+membro" e "ela não deve sumir" já eram verdade — medi antes de mexer, e
+está no `faustao.md` porque eu havia escrito a causa errada no plano.
+
+**Estado:** ✅ Feito. Três asserções na jornada: uma de regressão (o
+amarelo) e duas de vigilância, que nunca viram o defeito vermelho.
+
+## 42. A RN13 passou de 1 para 3 imagens, e a mídia saiu das colunas
+
+**12 de dezembro de 2026.** O PO, no item 8 do PDF "Correções global": "é
+permitido enviar até 3 imagens, similar ao post no perfil".
+
+A RN13 dizia "com GIF ou 1 imagem" desde o escopo original. É a primeira
+mudança de regra de negócio desta rodada — as outras oito eram desenho — e
+a única com migration.
+
+*O que ela custou por baixo:* a mídia da contribuição morava nas colunas de
+`answers` (`media_url`, `media_width`, `media_height`, `media_still_url`),
+e uma coluna só guarda uma imagem. Virou `answer_media`, uma linha por
+imagem, com `posicao` — a ordem é a de escolha, porque três fotos de uma
+sequência contam outra história embaralhadas. A migration transporta o que
+existia na mesma transação, e um teste de banco vigia o invariante que
+sobra: `media_kind` preenchido e nenhuma linha filha é imagem perdida.
+
+*O que não mudou, de propósito:* **GIF e imagem continuam excludentes, e o
+GIF é um só.** Não foi pedido, e três movimentos competindo entre si é o
+que o Princípio 3 recusa. O post do perfil aceita 10 porque lá a foto é
+parte de um texto de autor; na contribuição ela é uma fala.
+
+*E `media_kind` continuou coluna de `answers`.* É ela que sustenta o
+`CHECK` contra cartão em branco. Passá-la para a tabela filha transformaria
+"a contribuição tem um tipo" em algo que o banco não consegue afirmar.
+
+**Estado:** ✅ Feito. Três imagens na ordem, a quarta recusada nas duas
+barreiras — a tela e `createAnswer` —, e as três por linha medidas por
+posição, não por visibilidade.
+
+## 43. O tempo de leitura saiu da tela, e a data foi para o fim
+
+**12 de dezembro de 2026.** O PO, no item 9 do mesmo PDF: "não é necessário
+o tempo de leitura, a ordem deve ser Titulo, texto do post, data".
+
+A linha de contexto — "há 2 dias · 4 min de leitura" — ficava **acima** do
+título desde que o post nasceu, e com ela o leitor encontrava o contexto
+antes de saber do que se tratava. O tempo de leitura em si era promessa de
+blog: útil numa lista de muitos posts, não dentro do que a pessoa já abriu.
+
+*O que ficou:* a coluna `read_minutes` e o cálculo. Apagar coluna por um
+texto que saiu da tela é migration por nada, e ela é a base de qualquer
+prévia futura. Este era o **único** lugar que a mostrava — a lista do
+perfil já tinha perdido a sua em 10 de dezembro.
+
+*E a ordem se mede pela posição, não pelo HTML.* Um `order` do CSS mudaria
+o que a pessoa lê sem mudar o DOM, e é a tela que o PO está olhando.
+
+**Estado:** ✅ Feito.

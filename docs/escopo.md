@@ -135,7 +135,7 @@ Quando a contribuição do fragmento é só mídia, o cartão mostra a etiqueta 
 ### Participação
 
 1. Página do tópico: descrição em destaque, separada das respostas, pessoas e respostas, ícone de olho para seguir e salvar o tópico, e botão de compartilhar.
-2. Responder com até 240 caracteres, GIF ou 1 imagem. O autor pode apagar a própria resposta; não há edição.
+2. Responder com até 240 caracteres, um GIF ou até 3 imagens. O autor pode apagar a própria resposta; não há edição.
 3. Criar tópico com nome, descrição, GIF ou 1 imagem. O autor pode apagar o tópico enquanto ele tiver menos de 5 respostas de outras pessoas.
 
 ### Afinidade e Cabine
@@ -214,7 +214,7 @@ São 38 regras. Elas substituem integralmente as RN01 a RN23 do escopo anterior.
 | RN10 | O tópico em destaque de um ciclo não pode vencer o ciclo seguinte. Com a janela de 4 horas, o impedimento dura **uma janela**, não um dia: o mesmo tópico pode voltar ao destaque na terceira. | Ciclo |
 | RN11 | Tópico ativo é o tópico com ao menos uma resposta nas últimas 24 horas. | Ciclo |
 | RN12 | Os demais tópicos aparecem por número de respostas por padrão. O usuário pode trocar para ordem cronológica. | Tópicos |
-| RN13 | A resposta tem até 240 caracteres, com GIF ou 1 imagem. O texto é opcional quando há GIF ou imagem — mídia sozinha já é resposta; vazia dos dois lados, não. Não existem respostas dentro de respostas. | Respostas |
+| RN13 | A resposta tem até 240 caracteres, com um GIF ou até 3 imagens. GIF e imagem são excludentes, e o GIF é um só. O texto é opcional quando há GIF ou imagem — mídia sozinha já é resposta; vazia dos dois lados, não. Não existem respostas dentro de respostas. | Respostas |
 | RN14 | A resposta não pode ser editada. Para corrigir, o autor apaga e responde de novo. O autor pode apagar a própria resposta a qualquer momento. | Respostas |
 | RN15 | **A estrela**, e onde ela para. Cada pessoa dá no máximo **uma estrela por contribuição**, inclusive na própria; dar de novo retira. O número aparece no cartão da contribuição e ordena a lista. **Não existe lista de quem deu**, não há soma de estrelas no perfil, e a estrela **não** entra no ciclo — o destaque continua sendo o tópico com mais pessoas diferentes respondendo. **A estrela não gera notificação**: receber "fulano deu estrela" transformaria o apreço num placar que persegue quem escreveu. Apagar a contribuição apaga as estrelas dela. Todo tópico mostra o número de pessoas e de contribuições. | Respostas |
 | RN16 | Links são bloqueados em todo texto, inclusive endereços digitados por extenso. **A única exceção é o campo Links do perfil** (RN27), com até 3 endereços http ou https; o título de cada um continua sendo texto, e também não aceita link. Compartilhar comunidades e tópicos é permitido: o botão de compartilhar envia para uma Cabine ou gera um link que abre o Hub. Quem abre o link sem conta vê a comunidade, os membros e o tópico; as respostas só aparecem depois do cadastro. | Todas |

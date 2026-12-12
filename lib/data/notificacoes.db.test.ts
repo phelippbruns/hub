@@ -156,7 +156,7 @@ describe("marcar com @", () => {
     await createAnswer(viewerFor(lia.id), {
       topicId: topico.id,
       text: "@jo você estava lá?",
-      media: null,
+      midias: null,
     });
 
     expect(await avisosDe(jo.id, "mention")).toHaveLength(1);
@@ -168,7 +168,7 @@ describe("marcar com @", () => {
     await createAnswer(viewerFor(lia.id), {
       topicId: topico.id,
       text: "@jo, olha isso @jo",
-      media: null,
+      midias: null,
     });
 
     expect(await avisosDe(jo.id, "mention")).toHaveLength(1);
@@ -180,7 +180,7 @@ describe("marcar com @", () => {
     await createAnswer(viewerFor(lia.id), {
       topicId: topico.id,
       text: "@dani vem ver",
-      media: null,
+      midias: null,
     });
 
     // Item 7: marcar é convite, não intromissão. Quem está de fora nem fica
@@ -198,7 +198,7 @@ describe("marcar com @", () => {
     await createAnswer(viewerFor(lia.id), {
       topicId: topico.id,
       text: "@jo e @rafa",
-      media: null,
+      midias: null,
     });
 
     expect(await avisosDe(jo.id, "mention"), "quem me bloqueou").toHaveLength(0);
@@ -212,7 +212,7 @@ describe("marcar com @", () => {
     await createAnswer(viewerFor(lia.id), {
       topicId: topico.id,
       text: "@jo olha",
-      media: null,
+      midias: null,
     });
 
     expect(await avisosDe(jo.id, "mention")).toHaveLength(0);
@@ -238,7 +238,7 @@ describe("marcar com @", () => {
     const resposta = await createAnswer(viewerFor(lia.id), {
       topicId: topico.id,
       text: "@ninguem existe aqui",
-      media: null,
+      midias: null,
     });
 
     expect(resposta.id).toBeTruthy();
@@ -334,7 +334,7 @@ describe("a central", () => {
     await createAnswer(viewerFor(lia.id), {
       topicId: topico.id,
       text: "@jo olha isso",
-      media: null,
+      midias: null,
     });
 
     const [aviso] = await listarNotificacoes(viewerFor(jo.id));

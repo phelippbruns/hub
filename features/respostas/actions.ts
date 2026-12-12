@@ -21,6 +21,7 @@ import { ForbiddenError, UnauthenticatedError } from "@/lib/data/errors";
 import { acharLink } from "@/lib/texto/links";
 import type { TipoDeMarcacao } from "@/lib/texto/marcacoes";
 import { ImagemRecusada, TAMANHO_MAXIMO, TAMANHO_MAXIMO_EM_MB } from "@/lib/midia/imagem";
+import { MAXIMO_DE_IMAGENS } from "@/lib/midia/limites";
 import { guardarImagem } from "@/lib/midia/deposito";
 
 async function quemPede() {
@@ -41,7 +42,7 @@ export type EstadoDaResposta = {
   enviadas?: number;
 };
 
-/** RN13: resposta de até 240 caracteres, com uma imagem. */
+/** RN13: resposta de até 240 caracteres, com um GIF ou até 3 imagens. */
 export async function responder(
   _anterior: EstadoDaResposta,
   formulario: FormData,
@@ -71,16 +72,25 @@ export async function responder(
    * já impede, e aqui é a regra.
    */
   const gif = String(formulario.get("gif") ?? "").trim();
-  const arquivo = formulario.get("imagem");
-  const temArquivo = arquivo instanceof File && arquivo.size > 0;
+  /*
+   * **Todos os campos `imagem`**, e não o primeiro: desde 12 de dezembro de
+   * 2026 a caixa manda até três (RN13). `getAll` devolve vazio quando não há
+   * nenhum, então o caminho de "só texto" não ganhou um `if` a mais.
+   */
+  const arquivos = formulario
+    .getAll("imagem")
+    .filter((valor): valor is File => valor instanceof File && valor.size > 0);
 
-  if (gif && temArquivo) return { erro: "Escolha uma imagem ou um GIF, não os dois." };
+  if (gif && arquivos.length > 0) return { erro: "Escolha imagens ou um GIF, não os dois." };
+  if (arquivos.length > MAXIMO_DE_IMAGENS) {
+    return { erro: `São no máximo ${MAXIMO_DE_IMAGENS} imagens por contribuição.` };
+  }
 
   /*
    * Decisão do PO: GIF ou imagem **sozinhos** já são resposta. Vazio dos dois
    * lados, não — senão um clique errado publica um cartão em branco.
    */
-  if (!texto && !gif && !temArquivo) {
+  if (!texto && !gif && arquivos.length === 0) {
     return { erro: "Envie um texto, uma imagem ou um GIF." };
   }
 
@@ -103,15 +113,18 @@ export async function responder(
       await createAnswer(viewer, {
         topicId,
         text: texto,
-        media: {
-          caminho: gif,
-          kind: "gif" as const,
-          // Medidas do GIPHY. Um número estranho no formulário cai em
-          // `null` pelo Zod, e a tela desenha sem reservar espaço.
-          largura: medidaDoFormulario(formulario, "gifLargura"),
-          altura: medidaDoFormulario(formulario, "gifAltura"),
-          parado: paradoValido,
-        },
+        // O GIF é um só (RN13), então a lista tem um item.
+        midias: [
+          {
+            caminho: gif,
+            kind: "gif" as const,
+            // Medidas do GIPHY. Um número estranho no formulário cai em
+            // `null` pelo Zod, e a tela desenha sem reservar espaço.
+            largura: medidaDoFormulario(formulario, "gifLargura"),
+            altura: medidaDoFormulario(formulario, "gifAltura"),
+            parado: paradoValido,
+          },
+        ],
       });
     } catch (erro) {
       const recusa = comoRecusa(erro);
@@ -123,10 +136,9 @@ export async function responder(
     return { enviadas: (_anterior.enviadas ?? 0) + 1 };
   }
 
-  let caminho: string | null = null;
-  let medidas: { largura: number; altura: number } | null = null;
+  const guardadas: { caminho: string; largura: number; altura: number }[] = [];
 
-  if (temArquivo) {
+  for (const arquivo of arquivos) {
     if (arquivo.size > TAMANHO_MAXIMO)
       return { erro: `A imagem passa de ${TAMANHO_MAXIMO_EM_MB} MB.` };
 
@@ -144,8 +156,7 @@ export async function responder(
        * espaço para um arquivo que não existe mais.
        */
       const guardada = await guardarImagem(bytes, "respostas");
-      caminho = guardada.caminho;
-      medidas = guardada.medidas;
+      guardadas.push({ caminho: guardada.caminho, ...guardada.medidas });
     } catch (erro) {
       if (erro instanceof ImagemRecusada) return { erro: erro.motivo };
       throw erro;
@@ -156,14 +167,21 @@ export async function responder(
     await createAnswer(viewer, {
       topicId,
       text: texto,
-      media: caminho
-        ? {
-            caminho,
-            kind: "image" as const,
-            largura: medidas?.largura ?? null,
-            altura: medidas?.altura ?? null,
-          }
-        : null,
+      /*
+        A ordem da lista é a ordem em que a pessoa escolheu, e é a ordem em
+        que a grade desenha. `guardadas` é preenchida em sequência de
+        propósito: guardar em paralelo embaralharia isso para ganhar
+        milissegundos num envio que já espera a rede.
+      */
+      midias:
+        guardadas.length > 0
+          ? guardadas.map((guardada) => ({
+              caminho: guardada.caminho,
+              kind: "image" as const,
+              largura: guardada.largura,
+              altura: guardada.altura,
+            }))
+          : null,
     });
   } catch (erro) {
     const recusa = comoRecusa(erro);

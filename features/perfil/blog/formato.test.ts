@@ -20,11 +20,25 @@ import { MARCAS_DO_POST, NOS_DO_POST } from "./shared";
 const raiz = join(import.meta.dirname, "..", "..", "..");
 const ler = (...caminho: string[]) => readFileSync(join(raiz, ...caminho), "utf8");
 
-/** Os `case "x":` do `switch` de `desenhar()`. */
+/**
+ * Os nós que o desenho sabe desenhar: os `case "x":` do `switch` de
+ * `desenhar()` **mais** os que `filhos()` desvia antes de chegar lá.
+ *
+ * O desvio existe desde 12 de dezembro de 2026: imagens vizinhas se juntam
+ * numa grade de três por linha, e um nó não vê os vizinhos dele, então quem
+ * as desenha é `grade()` — o `case "image"` saiu do `switch`. Lendo só o
+ * `switch`, esta varredura passou a acusar `image` como nó sem desenho, o
+ * que é o contrário da verdade. A saída é ela conhecer os dois caminhos:
+ * fingir que a imagem ainda está no `switch` seria pedir código morto para
+ * satisfazer um teste.
+ */
 function nosQueODesenhoFaz(): Set<string> {
   const fonte = ler("features", "perfil", "blog", "documento.tsx");
   const miolo = fonte.slice(fonte.indexOf("switch (no.type)"));
-  return new Set([...miolo.matchAll(/case "([A-Za-z]+)":/g)].map((achado) => achado[1]!));
+  return new Set([
+    ...[...miolo.matchAll(/case "([A-Za-z]+)":/g)].map((achado) => achado[1]!),
+    ...[...fonte.matchAll(/filho\.type === "([A-Za-z]+)"/g)].map((achado) => achado[1]!),
+  ]);
 }
 
 /** Os `nomes.has("x")` e o `m.type === "x"` do aplicador de marcas. */

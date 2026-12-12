@@ -1166,6 +1166,88 @@ test.describe("nonce nas telas do blog", () => {
 });
 
 /**
+ * **O post do PDF "Correções global"**, item 9 (PO, 12 de dezembro de 2026):
+ * "não é necessário o tempo de leitura, a ordem deve ser Titulo, texto do
+ * post, data. As imagens devem ser organizadas lado a lado ocupando todo o
+ * quadro do post, chegando ao limite pode ir para baixo, deve ser possível
+ * encaixar 3 thumbs por linha".
+ */
+test.describe("a ordem e as fotos do post", () => {
+  test("título, texto e data, sem tempo de leitura", async ({ page }) => {
+    const handle = await entrarNoApp(page, "ordempost");
+    await page.goto("/perfil");
+    await perfilCarregado(page, handle);
+
+    await page.getByRole("button", { name: "Novo post" }).click();
+    await titulo(page).fill("A ordem certa");
+    await escrever(page, "o corpo do post fica no meio");
+    await page.getByRole("button", { name: "Publicar" }).click();
+    await page.waitForURL(/post=/);
+
+    const modal = page.getByRole("dialog", { name: "Post A ordem certa" });
+    await expect(modal.getByRole("heading", { name: "A ordem certa" })).toBeVisible();
+
+    // O tempo de leitura sai da **tela**; a coluna no banco fica.
+    await expect(modal.getByText(/min de leitura/)).toHaveCount(0);
+
+    /*
+     * A ordem é medida pela posição vertical, não pela ordem do HTML: um
+     * `order` do CSS mudaria o que a pessoa lê sem mudar o DOM, e é a tela
+     * que o PO está olhando.
+     */
+    const titulos = (await modal.getByRole("heading", { name: "A ordem certa" }).boundingBox())!;
+    const corpo = (await modal.getByText("o corpo do post fica no meio").boundingBox())!;
+    const data = (await modal
+      .getByText(/há |agora/)
+      .first()
+      .boundingBox())!;
+
+    expect(titulos.y, "o título deveria vir antes do texto").toBeLessThan(corpo.y);
+    expect(corpo.y, "a data deveria vir depois do texto").toBeLessThan(data.y);
+  });
+
+  test("quatro fotos: três por linha, e a quarta desce", async ({ page }) => {
+    const handle = await entrarNoApp(page, "gradepost");
+    await page.goto("/perfil");
+    await perfilCarregado(page, handle);
+
+    await page.getByRole("button", { name: "Novo post" }).click();
+    await titulo(page).fill("Quatro retratos");
+    await escrever(page, "e as fotos embaixo");
+    await page.setInputFiles(
+      'input[type="file"]',
+      [1, 2, 3, 4].map((n) => ({
+        name: `foto-${n}.png`,
+        mimeType: "image/png",
+        buffer: PNG_DE_UM_PIXEL,
+      })),
+    );
+    await expect(
+      page.getByRole("list", { name: "Fotos do post" }).getByRole("listitem"),
+    ).toHaveCount(4);
+    await page.getByRole("button", { name: "Publicar" }).click();
+    await page.waitForURL(/post=/);
+
+    const modal = page.getByRole("dialog", { name: "Post Quatro retratos" });
+    const fotos = modal.getByRole("button", { name: /Abrir a imagem/ });
+    await expect(fotos).toHaveCount(4);
+
+    /*
+     * **Três por linha** é afirmação sobre a posição, e é por isso que ela
+     * se mede: `toBeVisible` nas quatro passa com elas empilhadas, que é
+     * exatamente o desenho de antes.
+     */
+    const caixas = await fotos.evaluateAll((elementos) =>
+      elementos.map((el) => el.getBoundingClientRect()).map((r) => ({ x: r.x, y: r.y })),
+    );
+    const primeiraLinha = caixas.filter((c) => Math.abs(c.y - caixas[0]!.y) < 4);
+    expect(primeiraLinha, "as três primeiras deveriam estar na mesma linha").toHaveLength(3);
+    expect(caixas[3]!.y, "a quarta deveria descer").toBeGreaterThan(caixas[0]!.y);
+    expect(caixas[3]!.x, "a quarta deveria começar na esquerda").toBeCloseTo(caixas[0]!.x, 0);
+  });
+});
+
+/**
  * **As fotos de um post que já existe** — o recado do PO de 11 de dezembro
  * de 2026: "ao editar um post que já tem foto, elas não abrem em thumb e não
  * é possível remover as fotos. Após enviar uma foto ela deve manter-se em

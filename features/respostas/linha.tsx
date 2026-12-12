@@ -9,7 +9,8 @@ import {
   Button,
   ConfirmSheet,
   MenuSuspenso,
-  MidiaDaContribuicao,
+  GradeDeImagens,
+  type ImagemDaGrade,
   RoundIconButton,
   StarButton,
 } from "@/design/components";
@@ -33,13 +34,15 @@ export type RespostaNaTela = {
   estrelas: number;
   /** RN15: se **eu** dei estrela nela. */
   estrelada: boolean;
-  imagem: string | null;
-  /** Imagem enviada ou GIF: muda o alternativo e o comportamento. */
-  tipoDaMidia: "image" | "gif" | null;
-  /** Só GIF: o quadro parado, para ele não tocar sozinho na lista. */
-  midiaParada: string | null;
-  /** Medidas gravadas no envio, para a lista não pular. */
-  medidasDaMidia: { largura: number | null; altura: number | null } | null;
+  /**
+   * RN13: até **três** imagens, na ordem em que foram escolhidas — ou um
+   * GIF, que é sempre um só. Lista vazia quando a contribuição é só texto.
+   *
+   * Era uma mídia solta até 12 de dezembro de 2026. Virou lista, e não uma
+   * mídia mais duas opcionais, porque "a primeira é especial" é a forma que
+   * obriga toda tela a escolher entre dois caminhos.
+   */
+  imagens: ImagemDaGrade[];
   autor: { nome: string; handle: string; avatarUrl: string | null } | null;
 };
 
@@ -203,7 +206,6 @@ export function LinhaDeResposta({
         }
         ativo={aberto === "menu"}
         controla={idDoMenu}
-        nu
         onClick={() => setAberto((a) => (a === "menu" ? "nenhum" : "menu"))}
       >
         <MoreOptionsIcon decorative className="size-icon" />
@@ -287,17 +289,7 @@ export function LinhaDeResposta({
             if (evento.detail === 2 && emAreaLivre(evento)) evento.preventDefault();
           }}
           avatar={autor ? <Link href={`/${handle}`}>{avatar}</Link> : avatar}
-          media={
-            resposta.imagem ? (
-              <MidiaDaContribuicao
-                url={resposta.imagem}
-                parado={resposta.midiaParada}
-                tipo={resposta.tipoDaMidia ?? "image"}
-                medidas={resposta.medidasDaMidia ?? undefined}
-                autor={nome}
-              />
-            ) : null
-          }
+          media={<GradeDeImagens imagens={resposta.imagens} autor={nome} />}
         >
           <TextoMarcado
             texto={resposta.texto}

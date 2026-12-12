@@ -68,7 +68,7 @@ async function cenario() {
   await createAnswer(viewerFor(jo.id), {
     topicId: topico.id,
     text: "respondendo com foto no perfil",
-    media: null,
+    midias: null,
   });
 
   return { lia, jo, comunidade, topico };

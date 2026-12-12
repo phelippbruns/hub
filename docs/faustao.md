@@ -50,6 +50,82 @@ página no navegador**.
 👁 **Atenção** — o verificador existe, mas ninguém me obriga a rodá-lo. Vira 🔒
 quando entrar como passo da CI contra o deploy de preview.
 
+### Merge verde não é app no ar, e o verificador não pegava
+
+**12 de dezembro de 2026.** A Entrega 2 foi mergeada no `main`, a CI passou
+nos seis jobs, e **a Vercel não disparou o build**. Produção continuou
+servindo o commit anterior por quase quatro horas. Quem notou foi o PO,
+olhando a tela: "ainda clicar no tópico está levando à página da
+comunidade" — que era exatamente a feature que não tinha subido.
+
+*Por que passou:* o `verificar:deploy` acima confere que o site
+**responde**, nunca que responde **com o seu código**. Contra o build do dia
+anterior ele é verde do mesmo jeito. É o mesmo erro da entrada anterior um
+degrau adiante: eu troquei "compila" por "está no ar" na F01, e aqui troquei
+"está no ar" por "é o meu código que está no ar".
+
+*E eu culpei a feature antes de medir.* A primeira coisa que fiz foi
+procurar o defeito no código que acabara de escrever. O que respondeu foi a
+API de deployments do GitHub: o commit do merge tinha **zero** deployments.
+
+*Como resolvi:* `next.config.ts` manda `x-hub-commit` com o sha do build, e
+`npm run verificar:deploy -- <url> --commit <sha>` reprova nomeando os dois.
+
+**Regra:** "mergeado" e "no ar" são dois estados, e só um deles a pessoa que
+usa o Hub consegue ver. Depois de todo merge, rodar o verificador **com o
+sha**.
+
+### Eu padronizei o tamanho dos botões, e o problema era o disco
+
+**12 de dezembro de 2026.** Em 11 de dezembro o PO pediu "um padrão de
+tamanho para os botões". Eu unifiquei tudo em 44 px, escrevi uma jornada que
+mede a caixa pintada de sete controles, e ela passou. No dia seguinte ele
+voltou com a **mesma frase**: "os botões estão muito grandes" — e escreveu o
+pedido em três itens diferentes do mesmo PDF.
+
+*Por que passou:* a jornada media a caixa, e a caixa estava certa. O que a
+pessoa vê não é a caixa: é o **disco** atrás do ícone — vidro em uns,
+amarelo cheio no olho de seguir, contorno branco de 2 px no olho do cartão
+escuro. Sete botões do mesmo tamanho com cinco fundos diferentes não parecem
+sete botões do mesmo tamanho.
+
+*E quase piorou.* O plano do dia 12 ia encolher o círculo de 44 para 36 px —
+decisão que o PO tomou com a informação que eu dei. Teria posto o Hub abaixo
+do alvo de toque mínimo por um problema que não era de tamanho.
+
+*Como resolvi:* o disco saiu de todo botão de ícone, e os 44 px ficaram. A
+varredura nova em `components.test.tsx` mede o **fundo pintado** de cada
+variante, não a classe.
+
+**Regra:** quando alguém repete uma queixa que a sua medida diz estar
+resolvida, a medida está medindo outra coisa. Pergunte o que a tela mostra
+antes de defender o número.
+
+### Escrevi a causa no plano e ela não sobrevivia a um teste
+
+**12 de dezembro de 2026.** O item 1 do PDF do PO tem três frases: o botão
+vira "Membro", o roxo vira amarelo, e "ela não deve sumir, somente após o
+usuário alterar de página". Eu li a terceira como relato de defeito,
+encontrei uma explicação que fechava — toda Server Action invalida a rota, e
+a consulta de recomendações exclui quem já é membro — e **escrevi isso no
+plano como causa**, com um componente para resolver.
+
+*O que a medida disse:* a linha nunca sumia. Escrevi a jornada, ela passou;
+tirei o componente, ela passou igual; **forcei** a revalidação do Início e
+ela passou de novo. A resposta de uma Server Action não re-renderiza a rota
+em que foi chamada, e o componente que eu tinha acabado de escrever não
+mudava nada que alguém pudesse ver.
+
+*O que custou:* um componente, uma jornada desenhada em volta de um defeito
+que não existe, e um plano aprovado com uma causa errada dentro. O que não
+custou foi tempo de produção, porque a ordem foi: escreveu, mediu, apagou.
+
+**Regra:** a mesma que o `wrap-anywhere` já tinha cobrado — **causa entra
+depois da medida**. E uma nova: barreira que passa com a correção removida
+não é barreira. Antes de confiar numa jornada nova, tire a correção e veja
+ela ficar vermelha; se ficar verde, ou o defeito não existe ou o teste mede
+outra coisa.
+
 ### Migrations não sobem junto com o código
 
 Duas vezes — F02 e F04 — mergeei uma feature com migration e deixei o banco

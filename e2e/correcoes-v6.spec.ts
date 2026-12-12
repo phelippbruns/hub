@@ -171,28 +171,36 @@ test.describe("o menu da contribuição abre em balão", () => {
 });
 
 test.describe("a caixa de contribuição", () => {
-  test("abre com 2 linhas e cresce até 6", async ({ page }) => {
+  test("abre com 1 linha e cresce até 4", async ({ page }) => {
     await entrarNoApp(page, "duas");
     await topicoComUmaContribuicao(page, "Duas");
 
     const campo = campoDeContribuicao(page);
     /*
-     * Esperar a caixa existir antes de medir: ela chega dentro do painel,
+     * Esperar a caixa existir antes de medir: ela chega dentro do modal,
      * e `boundingBox()` não espera por nada — devolve `null` e o teste
      * reprova com "Cannot read properties of null".
      */
     await expect(campo).toBeVisible();
     const altura = async () => (await campo.boundingBox())!.height;
 
+    /*
+      **Uma linha, até quatro** — PO, 12 de dezembro de 2026. Foram três
+      decisões em cinco semanas: 2 linhas no protótipo v6, 4 fixas em 11 de
+      dezembro, e agora 1 que cresce até 4. O `vacilos.md` guarda as três.
+
+      O teto é `composeContribuicao`, token próprio — o `composeMax` da
+      Cabine continua valendo 6 linhas, e são regras diferentes.
+    */
     const vazia = await altura();
-    // 2 linhas de 22 px, mais a folga do campo. Uma linha daria metade.
-    expect(vazia).toBeGreaterThan(40);
+    // 1 linha de 22 px, mais a folga do campo. Duas passariam de 40.
+    expect(vazia, "a caixa voltou a nascer com mais de uma linha").toBeLessThanOrEqual(40);
 
     await campo.fill("linha\n".repeat(8));
     const cheia = await altura();
     expect(cheia).toBeGreaterThan(vazia);
-    // O teto é 6 linhas (`max-h-composeMax`, 132 px); 8 linhas rolam.
-    expect(cheia).toBeLessThanOrEqual(140);
+    // 4 linhas de 22 são 88 px; 8 linhas rolam dentro desse teto.
+    expect(cheia, "a caixa passou de quatro linhas").toBeLessThanOrEqual(92);
   });
 
   test("o que falta sai da tela, e continua sendo anunciado", async ({ page }) => {
@@ -454,7 +462,8 @@ test.describe("a mídia da contribuição", () => {
     await campoDeImagemDaContribuicao(page).setInputFiles("public/icons/icon-512.png");
     await botaoDeContribuir(page).click();
     await esperarNoBanco(
-      `SELECT 1 FROM answers WHERE text = '${comFoto}' AND media_url IS NOT NULL`,
+      `SELECT 1 FROM answers a JOIN answer_media m ON m.answer_id = a.id
+         WHERE a.text = '${comFoto}'`,
     );
 
     /*
@@ -463,8 +472,9 @@ test.describe("a mídia da contribuição", () => {
      * que o navegador disse.
      */
     const [medida] = await consultar<{ w: string; h: string }>(
-      `SELECT media_width::text AS w, media_height::text AS h
-         FROM answers WHERE text = '${comFoto}'`,
+      `SELECT m.width::text AS w, m.height::text AS h
+         FROM answers a JOIN answer_media m ON m.answer_id = a.id AND m.posicao = 0
+        WHERE a.text = '${comFoto}'`,
     );
     expect(medida).toEqual({ w: "512", h: "512" });
 
@@ -504,7 +514,8 @@ test.describe("a mídia da contribuição", () => {
     await campoDeImagemDaContribuicao(page).setInputFiles("public/icons/icon-512.png");
     await botaoDeContribuir(page).click();
     await esperarNoBanco(
-      `SELECT 1 FROM answers WHERE text = 'para ampliar' AND media_url IS NOT NULL`,
+      `SELECT 1 FROM answers a JOIN answer_media m ON m.answer_id = a.id
+         WHERE a.text = 'para ampliar'`,
     );
     await page.goto(endereco);
 

@@ -271,7 +271,7 @@ describe("a lista de tópicos da comunidade", () => {
     await createAnswer(viewerFor(jo.id), {
       topicId: topico.id,
       text: "A minha foi num porão em 2009.",
-      media: null,
+      midias: null,
     });
 
     const [naLista] = await topicosDaComunidade(viewerFor(jo.id), comunidade.id);
@@ -314,12 +314,12 @@ describe("a lista de tópicos da comunidade", () => {
     await createAnswer(viewerFor(jo.id), {
       topicId: topico.id,
       text: "Cheguei agora.",
-      media: null,
+      midias: null,
     });
     await createAnswer(viewerFor(lia.id), {
       topicId: topico.id,
       text: "Essa é minha, não conta.",
-      media: null,
+      midias: null,
     });
 
     const [naLista] = await topicosDaComunidade(viewerFor(lia.id), comunidade.id);
@@ -332,7 +332,7 @@ describe("a lista de tópicos da comunidade", () => {
     await createAnswer(viewerFor(jo.id), {
       topicId: topico.id,
       text: "Oi.",
-      media: null,
+      midias: null,
     });
 
     const [naLista] = await topicosDaComunidade(viewerFor(lia.id), comunidade.id);

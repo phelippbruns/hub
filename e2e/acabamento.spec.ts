@@ -206,11 +206,14 @@ test.describe("ordem das respostas", () => {
           .allInnerTexts();
 
       /*
-       * A ordem padrão virou **estrelas** no protótipo v6 (RN15). Com
-       * ninguém estrelado, as duas empatam em zero — e desde 11 de dezembro
-       * de 2026 o empate cai na **mais antiga**, por decisão do PO: "ao
-       * efetuar uma contribuição ela deve ser a última do grid". Era o
-       * contrário, e está desfeito no `vacilos.md`.
+       * A ordem padrão virou **estrelas** no protótipo v6 (RN15). Aqui
+       * ninguém foi estrelado, e **contribuição sem estrela lê em ordem de
+       * envio** — da mais antiga para a mais nova.
+       *
+       * Isso vem de 11 de dezembro de 2026 ("ao efetuar uma contribuição ela
+       * deve ser a última do grid") e **sobreviveu** à virada de 12, que
+       * passou o empate das estreladas para a mais recente: são duas metades
+       * da mesma lista, e só a de cima mudou. As duas estão no `vacilos.md`.
        */
       /*
        * **Esperar as duas aparecerem antes de ler a ordem.**

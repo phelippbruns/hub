@@ -23,6 +23,29 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
 ];
 
+/**
+ * **Qual código está no ar**, num cabeçalho — `x-hub-commit`.
+ *
+ * Nasceu de um merge verde que a Vercel não publicou: o `main` tinha a
+ * feature, a CI estava verde nos seis jobs, e produção continuava servindo o
+ * build do dia anterior. O `verificar:deploy` passava, porque ele conferia
+ * que o site **responde**, nunca que responde **com o seu código** — contra
+ * um build de ontem ele é verde do mesmo jeito.
+ *
+ * É cabeçalho e não rota: rota nova de primeiro nível exigiria `@` reservado
+ * e entraria na varredura de `lib/data/rotas.test.ts`, por um dado que não é
+ * conteúdo.
+ *
+ * Não vaza nada (regra de segurança 10): é o sha de um commit do
+ * repositório, que já é público para quem tem acesso a ele, e nenhum dado de
+ * pessoa. Fora da Vercel a variável não existe e o cabeçalho não é enviado —
+ * em desenvolvimento ele não teria o que afirmar.
+ */
+function cabecalhoDoCommit() {
+  const sha = process.env.VERCEL_GIT_COMMIT_SHA;
+  return sha ? [{ key: "x-hub-commit", value: sha }] : [];
+}
+
 const nextConfig: NextConfig = {
   /*
    * Enviar imagem é uma Server Action, e o Next recusa corpo acima de **1 MB**
@@ -43,7 +66,7 @@ const nextConfig: NextConfig = {
   },
 
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [{ source: "/:path*", headers: [...securityHeaders, ...cabecalhoDoCommit()] }];
   },
 };
 

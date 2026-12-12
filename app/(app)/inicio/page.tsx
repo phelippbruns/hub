@@ -191,7 +191,7 @@ async function RecomendacoesDoHub({
       <ListaAgrupada rotulo="Comunidades recomendadas">
         {lista.map((comunidade) => (
           <LinhaDoGrupo key={comunidade.id}>
-            <LinhaComunidade comunidade={comunidade} emGrupo />
+            <LinhaComunidade comunidade={comunidade} emGrupo destacarEntrada />
           </LinhaDoGrupo>
         ))}
       </ListaAgrupada>

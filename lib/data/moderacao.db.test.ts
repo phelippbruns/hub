@@ -53,7 +53,7 @@ async function cenario() {
   const resposta = await createAnswer(viewerFor(jo.id), {
     topicId: topico.id,
     text: "resposta que vai ser denunciada",
-    media: null,
+    midias: null,
   });
 
   return { lia, jo, rafa, dani, comunidade, topico, resposta };
@@ -270,7 +270,7 @@ describe("remover e banir membro", () => {
     await removerMembro(viewerFor(lia.id), comunidade.id, rafa.id, true);
 
     await expect(
-      createAnswer(viewerFor(rafa.id), { topicId: topico.id, text: "ainda aqui?", media: null }),
+      createAnswer(viewerFor(rafa.id), { topicId: topico.id, text: "ainda aqui?", midias: null }),
     ).rejects.toThrow();
   });
 
@@ -441,7 +441,7 @@ describe("banir pela fila", () => {
     });
     expect(membro.bannedAt).not.toBeNull();
     await expect(
-      createAnswer(viewerFor(jo.id), { topicId: topico.id, text: "de volta", media: null }),
+      createAnswer(viewerFor(jo.id), { topicId: topico.id, text: "de volta", midias: null }),
     ).rejects.toThrow();
   });
 

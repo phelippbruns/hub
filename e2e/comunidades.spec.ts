@@ -1018,7 +1018,7 @@ test.describe("acabamento: foco, teclado e alvo de toque", () => {
     expect(aba!.height).toBeGreaterThanOrEqual(44);
   });
 
-  test("dá para chegar às abas e à porta pelo teclado, com foco visível", async ({ page }) => {
+  test("dá para chegar às abas e à porta pelo teclado", async ({ page }) => {
     await entrarNoApp(page, "teclado");
     await preencherNova(page, novoNome("Com Teclado"));
     await page.waitForURL(/\/c\//);
@@ -1027,9 +1027,18 @@ test.describe("acabamento: foco, teclado e alvo de toque", () => {
     await porta.focus();
     await expect(porta).toBeFocused();
 
-    // O contorno de foco é do `:focus-visible` global, em ink e 3 px.
-    const contorno = await porta.evaluate((el) => getComputedStyle(el).outlineWidth);
-    expect(contorno).not.toBe("0px");
+    /*
+      **O anel de foco saiu dos botões** em 12 de dezembro de 2026, por
+      decisão do PO ("contorno dos botões não é necessário, elimine do
+      sistema"). Este teste afirmava o contrário, e o que sobra dele é o que
+      continua verdade: o foco **chega** à porta e às abas.
+
+      O custo — quem navega por teclado perde a pista de onde está — está no
+      `vacilos.md` e volta como dívida da F21. Ele não é apagado aqui: a
+      jornada de `correcoes-do-modal.spec.ts` mede as duas metades, que o
+      botão não desenha anel e que o campo de texto ainda desenha.
+    */
+    await expect(porta).toHaveCSS("outline-style", "none");
 
     const aba = page.getByRole("tab", { name: "Membros" });
     await aba.focus();

@@ -627,8 +627,8 @@ model Topic {
   @@map("topics")
 }
 
-/// RN13: até 240 caracteres, com GIF ou 1 imagem. Não existem respostas dentro
-/// de respostas. A estrela (RN15) conta por **contribuição** e vive em
+/// RN13: até 240 caracteres, com GIF ou até 3 imagens. Não existem respostas
+/// dentro de respostas. A estrela (RN15) conta por **contribuição** e vive em
 /// `AnswerStar`; aqui em cima nunca entra — o cabeçalho mede participação.
 model Answer {
   id        String     @id @default(uuid()) @db.Uuid
@@ -638,23 +638,14 @@ model Answer {
   /// resposta (decisão do PO). CHECK `answers_texto_ou_midia` garante que não
   /// existe resposta vazia dos dois lados.
   text      String     @db.VarChar(240)
-  mediaUrl  String?    @map("media_url")
+
+  /// O tipo da mídia desta contribuição: GIF ou imagem, nunca os dois (RN13).
+  ///
+  /// Fica **aqui** e não em `AnswerMedia` porque é da contribuição, não de
+  /// cada arquivo — e é o que permite o CHECK `answers_texto_ou_midia`
+  /// continuar sendo um CHECK. Na tabela filha, "tem mídia?" viraria um
+  /// EXISTS, que não cabe numa restrição.
   mediaKind MediaKind? @map("media_kind")
-
-  /// Medidas da mídia, gravadas no envio.
-  ///
-  /// Sem elas a tela não sabe quanto espaço reservar, e a lista **pula**
-  /// enquanto a imagem carrega. A imagem enviada é medida pelos bytes
-  /// (`dimensoesDaImagem`); o GIF vem medido do GIPHY.
-  mediaWidth  Int? @map("media_width")
-  mediaHeight Int? @map("media_height")
-
-  /// O primeiro quadro do GIF, servido pelo GIPHY.
-  ///
-  /// Na lista o GIF fica **parado** e só toca no hover (item 9.4): uma
-  /// `<img>` com GIF não tem pausa, então a lista mostra esta versão e
-  /// troca para a animada quando o ponteiro chega. Nulo em imagem.
-  mediaStillUrl String? @map("media_still_url")
 
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   /// RN14: a resposta não pode ser editada, só apagada pelo autor.
@@ -668,15 +659,54 @@ model Answer {
   /// é por ele — contar linha a linha em cada carga seria caro à toa.
   starCount Int @default(0) @map("star_count")
 
-  topic  Topic        @relation(fields: [topicId], references: [id], onDelete: Cascade)
-  author Profile?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  topic  Topic         @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  author Profile?      @relation(fields: [authorId], references: [id], onDelete: SetNull)
   stars  AnswerStar[]
+  media  AnswerMedia[]
 
   @@index([topicId, createdAt])
   @@index([authorId, createdAt])
   /// A ordem padrão da tela do tópico: mais estrelas, empate na mais recente.
   @@index([topicId, starCount(sort: Desc), createdAt(sort: Desc)])
   @@map("answers")
+}
+
+/// RN13: as imagens de uma contribuição — até três, em ordem.
+///
+/// Eram colunas de `Answer` até 12 de dezembro de 2026, quando o PO pediu
+/// três no lugar de uma. Três jogos de colunas na mesma linha fariam toda
+/// leitura escolher entre três caminhos, e a quarta imagem pediria migration
+/// de novo.
+///
+/// O **tipo** não mora aqui: ele é da contribuição (`Answer.mediaKind`), e
+/// GIF continua sendo um só.
+model AnswerMedia {
+  id       String @id @default(uuid()) @db.Uuid
+  answerId String @map("answer_id") @db.Uuid
+  /// 0, 1, 2 — a ordem em que a pessoa escolheu, que é a ordem da grade.
+  posicao  Int
+  /// Caminho no depósito, para imagem; endereço do GIPHY, para GIF.
+  url      String
+
+  /// Medidas da imagem **já reduzida**, gravadas no envio.
+  ///
+  /// Sem elas a tela não sabe quanto espaço reservar, e a lista **pula**
+  /// enquanto a imagem carrega. A imagem enviada é medida pelos bytes
+  /// (`dimensoesDaImagem`); o GIF vem medido do GIPHY.
+  width  Int?
+  height Int?
+
+  /// O primeiro quadro do GIF, servido pelo GIPHY.
+  ///
+  /// Na lista o GIF fica **parado** e só toca no hover (item 9.4): uma
+  /// `<img>` com GIF não tem pausa. Nulo em imagem.
+  stillUrl String? @map("still_url")
+
+  answer Answer @relation(fields: [answerId], references: [id], onDelete: Cascade)
+
+  @@unique([answerId, posicao])
+  @@index([answerId, posicao])
+  @@map("answer_media")
 }
 
 /// RN15: a estrela de uma contribuição.

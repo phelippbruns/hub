@@ -253,7 +253,7 @@ describe("RN06: quem herda a moderação", () => {
     await createAnswer(viewerFor(ativa.id), {
       topicId: topico!.id,
       text: "respondi aqui",
-      media: null,
+      midias: null,
     });
 
     expect(await escolherHerdeiroDaModeracao(prisma, comunidade.id)).toBe(ativa.id);
@@ -335,7 +335,7 @@ describe("os tópicos da comunidade", () => {
       await createAnswer(viewerFor(quem.id), {
         topicId: antigo!.id,
         text: `resposta de ${quem.id}`,
-        media: null,
+        midias: null,
       });
     }
 
@@ -390,7 +390,7 @@ describe("os tópicos da comunidade", () => {
     await createAnswer(viewerFor(dona.id), {
       topicId: antigo.id,
       text: "foi numa feira de vinil em Curitiba",
-      media: null,
+      midias: null,
     });
 
     /*
@@ -414,7 +414,7 @@ describe("os tópicos da comunidade", () => {
     await createAnswer(viewerFor(dona.id), {
       topicId: antigo.id,
       text: "tocava música eletrônica a noite toda",
-      media: null,
+      midias: null,
     });
 
     const lista = await topicosDaComunidade(viewerFor(dona.id), comunidade.id, {
@@ -435,7 +435,7 @@ describe("os tópicos da comunidade", () => {
       await createAnswer(viewerFor(dona.id), {
         topicId: antigo.id,
         text: `menção número ${i} a Curitiba`,
-        media: null,
+        midias: null,
       });
     }
 
@@ -451,7 +451,7 @@ describe("os tópicos da comunidade", () => {
     await createAnswer(viewerFor(dona.id), {
       topicId: antigo.id,
       text: "qualquer coisa",
-      media: null,
+      midias: null,
     });
 
     const lista = await topicosDaComunidade(viewerFor(dona.id), comunidade.id);
@@ -470,7 +470,7 @@ describe("os tópicos da comunidade", () => {
     await createAnswer(viewerFor(dona.id), {
       topicId: novo.id,
       text: "a música que me marcou foi num porão",
-      media: null,
+      midias: null,
     });
 
     const lista = await topicosDaComunidade(viewerFor(dona.id), comunidade.id, {
@@ -578,7 +578,7 @@ describe("Minhas Comunidades", () => {
     const antes = await minhasComunidades(viewerFor(eu.id));
     expect(antes[0]?.topicosAtivos).toBe(0);
 
-    await createAnswer(viewerFor(eu.id), { topicId: topico!.id, text: "oi", media: null });
+    await createAnswer(viewerFor(eu.id), { topicId: topico!.id, text: "oi", midias: null });
 
     const depois = await minhasComunidades(viewerFor(eu.id));
     expect(depois[0]?.topicosAtivos).toBe(1);

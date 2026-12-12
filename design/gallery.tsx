@@ -653,17 +653,19 @@ export function DesignGallery() {
               name="Música Eletrônica"
               coverUrl={null}
               esquerda={
-                <RoundIconButton label="Voltar">
+                <RoundIconButton label="Voltar" sobreFoto>
                   <BackIcon decorative className="size-icon" />
                 </RoundIconButton>
               }
               direita={
                 <>
-                  <RoundIconButton label="Compartilhar">
+                  <RoundIconButton label="Compartilhar" sobreFoto>
                     <ShareIcon decorative className="size-icon" />
                   </RoundIconButton>
-                  {/* Amarelo é o estado "a folha que eu abri está aberta". */}
-                  <RoundIconButton label="Mais opções" ativo controla="exemplo">
+                  {/* Sobre a foto o glifo é onVeu com auréola: ali não há disco
+                      para separá-lo da imagem, e o véu da capa é transparente
+                      no topo. */}
+                  <RoundIconButton label="Mais opções" sobreFoto ativo controla="exemplo">
                     <MoreOptionsIcon decorative className="size-icon" />
                   </RoundIconButton>
                 </>

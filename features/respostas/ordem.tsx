@@ -80,7 +80,7 @@ export function OrdemDasRespostas({
         dica="Contribuições com mais estrelas primeiro."
         onClick={() => ir("estrelas")}
       >
-        <StarIcon decorative className="size-iconTool" />
+        <StarIcon decorative className="size-icon" />
       </Opcao>
 
       <Opcao
@@ -90,7 +90,7 @@ export function OrdemDasRespostas({
         // Primeiro clique: mais novas. Depois, alterna.
         onClick={() => ir(atual === "novas" ? "antigas" : "novas")}
       >
-        <ChronologicalIcon decorative className="size-iconTool" />
+        <ChronologicalIcon decorative className="size-icon" />
       </Opcao>
     </div>
   );
@@ -123,9 +123,19 @@ function Opcao({
         44 px, o tamanho único dos controles redondos — decisão do PO em 11
         de dezembro de 2026. Eram 40, e a pílula de ordenar aparecia na lista
         dos botões "desproporcionais" junto com a estrela e o avião.
+
+        **E sem disco**, como o resto do Hub desde 12 de dezembro. A escolhida
+        era `bg-fillPrimary` — um círculo branco cheio, que é o que o PO
+        circulou no primeiro recorte do PDF "Correções global". Com os discos
+        fora de todo lugar, ele seria o único círculo da tela.
+
+        A escolhida passa a ser a **cor da ação**, e quem carrega o estado sem
+        depender de cor é o `aria-pressed` de cada opção, que já existia. A
+        pílula em volta fica: ela é o **grupo**, não um disco atrás de um
+        ícone — é ela que diz que as duas opções são a mesma pergunta.
       */
       className={`size-btnRound rounded-pill grid cursor-pointer place-items-center ${
-        ativo ? "bg-fillPrimary text-onPrimary" : "text-inkMuted hover:bg-lavenderSoft"
+        ativo ? "text-acao" : "text-inkMuted hover:text-acao"
       }`}
     >
       {children}

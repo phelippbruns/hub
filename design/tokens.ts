@@ -450,6 +450,8 @@ export const size = {
   barraDeAbas: "61px",
   /** Altura máxima do campo de escrever da Cabine: depois disso ele rola em vez de crescer. */
   composeMax: "132px",
+  /** Altura máxima da caixa de contribuição: 4 linhas de 22, e depois ela rola. Token próprio e não o composeMax da Cabine, que vale 6 linhas: o PO pediu as duas alturas em datas diferentes e por motivos diferentes, e um token para duas regras diverge na primeira vez que uma delas muda. A caixa NASCE com uma linha e cresce até aqui — decisão do PO em 12 de dezembro de 2026, que desfaz a de 11, quando ela passou a nascer com as 4 de uma vez. */
+  composeContribuicao: "88px",
   /** Coluna da lista de Cabines, ao lado da conversa. */
   cabinList: "340px",
   /** Foto de perfil pequena: a pilha do cabeçalho da Cabine e a do lado do balão. */
@@ -502,6 +504,9 @@ export const shadow = {
   anelProprio: "inset 0 0 0 1px rgb(166 156 251 / 0.4)",
   /** No escuro, o filete interno que separa a Dica da tela. O fundo dela é #3A3456 e ela flutua sobre superfícies de #14111F a #332D55 — sobre a mais clara sobra 1,2:1, e a dica se dissolveria. Interno para o princípio 4 continuar valendo: é separação, não elevação. */
   fileteDaDica: "inset 0 0 0 1px rgb(255 255 255 / 0.08)",
+  /** A auréola do ícone que fica SOBRE A FOTO da capa, no lugar do disco que ele tinha. O disco saiu do Hub inteiro por decisão do PO em 12 de dezembro de 2026, e no topo da capa isso é o único lugar que dói: o véu da capa é transparente acima de 55%, então ali o ícone fica sobre a foto crua, que pode ser branca. A auréola resolve sem depender da foto — o glifo é onVeu (#FFFFFF, fixo nos dois temas) e a auréola é escura, então o contraste que importa é glifo contra auréola, 18,6:1 (medido), e não glifo contra uma imagem que ninguém controla. É filter e não box-shadow: box-shadow segue a caixa do botão e desenharia de novo o disco que saiu. */
+  glifoSobreFoto:
+    "drop-shadow(0 0 1px rgb(20 17 31 / 0.95)) drop-shadow(0 1px 3px rgb(20 17 31 / 0.7))",
 } as const;
 
 /** A fonte de quem escreve: contribuição, cartão, tópico, rótulo. */

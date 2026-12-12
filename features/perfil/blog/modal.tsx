@@ -122,7 +122,6 @@ export function ModalDoPost({
         <div className="relative inline-block" ref={grupoDoMenu}>
           <RoundIconButton
             label="Mais opções do post"
-            nu
             ativo={aberto === "menu"}
             controla={idDoMenu}
             onClick={() => setAberto((a) => (a === "menu" ? "nenhum" : "menu"))}

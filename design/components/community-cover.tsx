@@ -170,7 +170,7 @@ export function RoundIconButton({
   disabledHint,
   type = "button",
   descrito,
-  nu = false,
+  sobreFoto = false,
   acao = false,
   sobreMiniatura = false,
   children,
@@ -199,14 +199,19 @@ export function RoundIconButton({
   /** Id de um texto que explica o estado, para o `aria-describedby`. */
   descrito?: string;
   /**
-   * `nu` tira o círculo de fundo, deixando só o glifo.
+   * **O botão fica sobre a foto da capa**, e por isso o glifo ganha auréola.
    *
-   * É o padrão do sistema para o "..." dentro de um cartão (pedido do
-   * PO, 7 de novembro): ali o botão não compete com foto nenhuma, e o
-   * círculo branco repetido em cada contribuição pesava mais que o
-   * conteúdo. Sobre a capa, onde há foto atrás, o fundo continua.
+   * Nenhum botão de ícone do Hub tem disco desde 12 de dezembro de 2026
+   * (ver a nota da classe abaixo). O topo da capa é o único lugar em que
+   * isso dói: o véu da capa é transparente acima de 55% da altura, então
+   * ali o ícone fica sobre a foto crua — que pode ser branca.
+   *
+   * A saída não é devolver o disco: é o glifo ficar `onVeu` com a auréola
+   * `glifoSobreFoto`. O contraste que passa a importar é **glifo contra
+   * auréola**, 18,6:1 medido, e não glifo contra uma imagem que ninguém
+   * controla.
    */
-  nu?: boolean;
+  sobreFoto?: boolean;
   /**
    * Veste a cor da ação: roxo no claro, amarelo da logo no escuro.
    *
@@ -217,7 +222,12 @@ export function RoundIconButton({
    *
    * O token é o mesmo do Publicar e do `+` da barra (`acao`), e não uma cor
    * nova: duas decisões iguais com nomes diferentes divergem na primeira vez
-   * que uma delas muda. `onAcao` troca de lado junto com o tema.
+   * que uma delas muda.
+   *
+   * **Quem veste a cor é o glifo, não um disco.** Era `bg-acao` num círculo
+   * cheio de 44 px até 12 de dezembro de 2026, quando o PO tirou o disco do
+   * sistema inteiro. A decisão dele sobre a *cor* é de 11 de dezembro e
+   * continua de pé — mudou o que a recebe.
    *
    * Não vale nada quando o botão está desativado — ali quem manda é o estado
    * vazado, que é o que diz "este botão não age".
@@ -253,61 +263,43 @@ export function RoundIconButton({
       className={cn(
         "rounded-pill grid place-items-center",
         /*
-          **Um tamanho só, e são 44 px** — decisão do PO em 11 de dezembro
-          de 2026, olhando o modal do tópico no ar: "devemos seguir o padrão
-          de tamanho do botão de enviar imagem e gif".
+          **Nenhum botão de ícone do Hub tem disco** — decisão do PO em 12 de
+          dezembro de 2026, no PDF "Correções global": "não é necessário esse
+          círculo em volta dos ícones (...) e também para todo o sistema".
 
-          Havia quatro medidas para a mesma coisa na mesma tela: 44 aqui, 40
-          no enviar e no ordenar, 48 na estrela. A prop `tamanho="sm"` era o
-          que permitia isso, e por isso ela saiu em vez de ganhar um padrão
-          novo — segunda medida ao lado do padrão é a divergência de volta.
+          É o mesmo pedido que ele escreveu três vezes no mesmo PDF — "os
+          botões estão muito grandes" (item 2), "contorno dos botões não é
+          necessário" (item 3) e o círculo do item 8. E os botões **não
+          estavam grandes**: fechar, compartilhar, imagem, GIF, enviar,
+          ordenar e estrela mediam todos 44 px, e a jornada que mede isso
+          passava. O que fazia um parecer maior que o outro era o disco
+          atrás dele — vidro em uns, amarelo cheio no olho de seguir.
 
-          44 px é também o alvo de toque mínimo, o mesmo de `navItem`.
+          **O tamanho continua 44 px**, que é o alvo de toque mínimo. Tirar o
+          disco deixa o botão com cara de ícone sem encolher o que a mão
+          acerta — ao contrário de encolher o círculo, que foi a saída
+          considerada no dia anterior e deixaria o Hub abaixo da norma.
+
+          Cada sinal que o disco carregava foi para o glifo, nenhum sumiu:
+          menu aberto e envio com conteúdo vestem a cor da ação, desativado
+          fica em `inkMuted`, e o hover acende a cor da ação.
         */
         sobreMiniatura ? "size-controlXs" : "size-btnRound",
         disabled
-          ? cn("text-inkMuted cursor-not-allowed", !nu && "bg-line")
-          : acao
-            ? "bg-acao text-onAcao cursor-pointer"
+          ? "text-inkMuted cursor-not-allowed"
+          : sobreFoto
+            ? // Cor e auréola moram no CSS: o `filter` não tem utilitário de token.
+              "hub-glifo-sobre-foto cursor-pointer"
             : cn(
-                "text-ink cursor-pointer",
-                nu
-                  ? // Sem círculo: o sinal de "dá para clicar" vem do hover.
-                    cn("hover:bg-lavenderSoft", ativo && "bg-lavenderSoft")
-                  : ativo
-                    ? /*
-                      **Menu aberto é realce, não bandeira.**
-
-                      Era `bg-sun`: um disco amarelo de 44 px, mais claro
-                      que tudo em volta, que o PO viu em 11 de dezembro de
-                      2026 e descreveu como "a parte amarela fica maior que
-                      o card" — sobre o cartão escuro do tópico ele de fato
-                      transborda a borda. O realce passa a ser o mesmo que o
-                      "..." da contribuição já usava, e assim há **um** sinal
-                      de "este menu está aberto" no Hub inteiro.
-
-                      A cor nunca foi o único sinal: `aria-expanded` carrega
-                      o estado, e continua.
-                    */
-                      "bg-lavenderSoft"
-                    : /*
-                      **Vidro sobre a capa**, e não `paper`.
-
-                      Estes botões — voltar, mais opções, compartilhar —
-                      ficam sobre uma foto que pode ser clara ou escura. Em
-                      `paper` eles eram um disco branco opaco colado em cima
-                      da imagem; o vidro deixa a foto passar embaçada, então
-                      o botão pertence à capa em vez de tapá-la.
-
-                      E `vidro` acompanha o tema: no escuro ele é um disco
-                      escuro translúcido, o que mantém o ícone `ink` legível
-                      nos dois casos — em `paper` fixo, o ícone claro do
-                      escuro sumiria no disco branco.
-
-                      Com `prefers-reduced-transparency` o token vira sólido
-                      sozinho, e o botão volta a ser o disco de antes.
-                    */
-                      "bg-vidro backdrop-blur-xl backdrop-saturate-150",
+                "hover:text-acao cursor-pointer",
+                /*
+                  **A cor da ação diz "isto está vivo"**, e vale para os dois
+                  estados que o disco distinguia: o menu aberto e o avião com
+                  texto para enviar. O `aria-expanded` continua carregando o
+                  primeiro, e o `aria-describedby` o segundo — a cor nunca foi
+                  o único sinal, e continua não sendo.
+                */
+                ativo || acao ? "text-acao" : "text-ink",
               ),
       )}
     >

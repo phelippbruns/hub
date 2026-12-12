@@ -292,7 +292,7 @@ describe("RN08: apagar tópico só com menos de 5 respostas de outras pessoas", 
       await createAnswer(viewerFor(outra.id), {
         topicId: topic!.id,
         text: `resposta ${i}`,
-        media: null,
+        midias: null,
       });
     }
 
@@ -315,7 +315,7 @@ describe("RN08: apagar tópico só com menos de 5 respostas de outras pessoas", 
     await createAnswer(viewerFor(lia.id), {
       topicId: topic.id,
       text: "comentário do autor",
-      media: null,
+      midias: null,
     });
     await expect(deleteTopic(viewerFor(lia.id), topic.id)).resolves.toBeTruthy();
   });
