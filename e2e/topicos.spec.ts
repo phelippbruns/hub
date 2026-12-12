@@ -1059,10 +1059,17 @@ test.describe("o modal do tópico", () => {
 
     expect(await dentroDaJanela()).toBe(true);
 
-    // E continua à vista depois de rolar o miolo até o começo da conversa:
-    // quem rola é o miolo, e o rodapé não vai com ele.
+    /*
+      E continua à vista depois de rolar o miolo: quem rola é o miolo, e o
+      rodapé não vai com ele.
+
+      **Rola até a última, não até a primeira.** Desde 11 de dezembro de
+      2026 o empate de estrelas cai na mais antiga, então "Contribuição 1."
+      é a de cima — rolar até ela não rola nada, e o `scrollTop` ficava em
+      zero com a tela certa na frente.
+    */
     const miolo = modal.locator("div.overflow-y-auto").first();
-    await modal.getByText("Contribuição 1.").scrollIntoViewIfNeeded();
+    await modal.getByText("Contribuição 20.").scrollIntoViewIfNeeded();
     await expect.poll(() => miolo.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
 
     expect(await dentroDaJanela()).toBe(true);

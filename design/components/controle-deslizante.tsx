@@ -78,7 +78,6 @@ export function ControleDeslizante({
       {comDegraus ? (
         <RoundIconButton
           label={`Diminuir ${rotulo.toLowerCase()}`}
-          tamanho="sm"
           disabled={valor <= minimo}
           disabledHint="Já está no mínimo"
           onClick={() => mover(-degrau)}
@@ -108,7 +107,6 @@ export function ControleDeslizante({
       {comDegraus ? (
         <RoundIconButton
           label={`Aumentar ${rotulo.toLowerCase()}`}
-          tamanho="sm"
           disabled={valor >= maximo}
           disabledHint="Já está no máximo"
           onClick={() => mover(degrau)}

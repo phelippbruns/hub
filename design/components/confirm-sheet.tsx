@@ -44,7 +44,17 @@ export function ConfirmSheet({
     <div id={id}>
       <Janela titulo={titulo} aberta={open} onFechar={onCancel} className="max-w-authColumn">
         <p className="text-body text-inkMuted">{descricao}</p>
-        <div className="flex flex-col gap-1">
+        {/*
+          **Lado a lado, à direita** — pedido do PO em 11 de dezembro de 2026
+          ("botões muito grandes"). Empilhados e de ponta a ponta eles eram
+          duas barras do tamanho da janela, e a decisão parecia maior do que
+          é.
+
+          A ordem no HTML não mudou: o cancelar vem primeiro, e por isso é
+          ele que o primeiro Tab encontra — quem abriu sem querer sai do
+          caminho sem passar pelo botão destrutivo.
+        */}
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <Button variant="secondary" onClick={onCancel}>
             {cancelar}
           </Button>

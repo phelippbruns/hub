@@ -1576,3 +1576,73 @@ quebra — a pessoa só deixa de conseguir uma coisa que conseguia.
 as jornadas afirmam hoje o contrário do que afirmavam ontem em três
 lugares: a lista fica visível e inerte, a coluna de resumo **não**
 desaparece mais ao abrir, e trocar de aba passa por fechar.
+
+## 34. O empate de estrelas trocou de lado, e a contribuição nova foi para o fim
+
+**11 de dezembro de 2026.** O PO, no PDF das correções do modal: "ao
+efetuar uma contribuição ela deve ser a última do grid".
+
+Isso desfaz o **item 5.2 do protótipo**, que pedia o empate na mais
+recente. A ordem principal não mudou — continua por estrelas (RN15) —; o
+que mudou é quem ganha o empate, e com ele a leitura de **todo tópico em
+que ninguém deu estrela**, que agora corre do começo para o fim em vez do
+contrário.
+
+*Por que o PO está certo:* a contribuição que a pessoa acabou de escrever
+chegava **no topo**, acima de tudo o que ela leu para decidir o que
+escrever. Ela via a si mesma antes da conversa. Com o empate pela mais
+antiga, a sua cai logo acima de "Você chegou ao fim das contribuições", que
+é onde ela estava olhando.
+
+*O que custa:* um tópico antigo e sem estrela nenhuma inverte de leitura, e
+ninguém é avisado. Não há aviso possível — é ordenação, não conteúdo.
+
+**Estado:** ✅ Feito. Uma linha em `lib/data/topics.ts`, com o índice do
+banco conferido, e uma jornada que afirma as duas coisas: que a sua é a
+última, e que três estrelas continuam vencendo a idade.
+
+## 35. O endereço do post deixou de seguir o título
+
+**11 de dezembro de 2026.** Decisão minha dentro de uma correção do PO, e
+ela desfaz a de **12 de novembro**, quando o gatilho `posts_set_slug` foi
+escrito para regerar o endereço a cada troca de título.
+
+O sintoma era de tela: com o modal do post aberto, corrigir o título e
+publicar fazia **o post desaparecer** — a cadeia inteira está no
+`faustao.md`. Mas o motivo de mudar a regra, e não só a tela, é de produto:
+`/<handle>/<post>` é o endereço canônico, o que se cola numa conversa e o
+que carrega a prévia do link. Enquanto o slug seguia o título, **um acerto
+de vírgula derrubava todos os links já compartilhados daquele post** — em
+silêncio, e sem a pessoa ter como saber.
+
+O Hub já decidiu isso duas vezes em outro lugar: @ que já existiu nunca
+volta a ser livre, e endereço de tópico que já foi compartilhado nunca vira
+404. O post era a exceção, e era a única coisa editável do Hub.
+
+*O que se perde:* um post renomeado fica com um endereço que não combina com
+o título. É o preço, e é o lado certo da troca — endereço é para achar, não
+para descrever.
+
+**Estado:** ✅ Feito. Migration `20261211220000_slug_do_post_nao_muda`, e o
+teste de banco afirma hoje o contrário do que afirmava ontem.
+
+## 36. O menu de três pontos abre para a direita, e só no post
+
+**11 de dezembro de 2026.** O PO: "drop de 3 pontos do perfil deve abrir à
+direita, padrão do sistema". Medido, o padrão do sistema é o contrário —
+todos os quatro menus do Hub são `right-0`, o que os faz crescer **para a
+esquerda** do botão. Perguntei, e ele decidiu: só o do post muda.
+
+A razão é a posição do botão, não o gosto: nos outros quatro ele encosta na
+borda direita da janela, e abrir para a direita jogaria o balão fora da
+tela. No post o botão fica no meio, e o balão crescia por cima do texto.
+
+*O que custa:* duas regras para a mesma coisa, que é como uma divergência
+começa. Por isso a varredura de `menu-suspenso.test.ts` passou a conferir o
+**lado** junto com a âncora: hoje ela exige que o `lado="direita"` exista
+em exatamente um arquivo, e reprova o segundo que nascer sem decisão
+registrada.
+
+**Estado:** ✅ Feito, com a frase "Posts fixados aparecem no topo do seu
+blog" fora do menu — a regra continua valendo, ela só deixou de ocupar
+espaço.

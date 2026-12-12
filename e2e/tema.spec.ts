@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { color, colorDark } from "@/design/tokens";
-import { fundoDaPagina } from "./apoio-tela";
+import { canaisDaCor, fundoDaPagina } from "./apoio-tela";
 
 /**
  * **O tema claro e escuro, medido onde ele acontece: no navegador.**
@@ -271,17 +271,25 @@ test.describe("o que só o escuro precisa", () => {
     const sombraDe = (alvo: typeof destaque) =>
       alvo.evaluate((elemento) => getComputedStyle(elemento).boxShadow);
 
+    /*
+      **O filete amarelo saiu em 11 de dezembro de 2026**, a pedido do PO
+      ("eliminar esse contorno amarelo de todo o sistema, manter somente a
+      cor"). O segundo sinal continua existindo, e é a borda neutra que o
+      resto do Hub usa — o que este teste guarda é que ele **existe**, não
+      que ele é amarelo. A separação de 2,3:1 entre o cartão e a página
+      segue na `pendencias.md`, para o PO olhar no ar.
+    */
     await expect
       .poll(() => sombraDe(destaque), {
-        message: "o cartão de destaque perdeu o filete sun no escuro",
+        message: "o cartão de destaque perdeu o segundo sinal no escuro",
       })
-      .toContain("255, 217, 94");
+      .toContain(canaisDaCor("destaqueLine", "escuro"));
 
     await expect
       .poll(() => sombraDe(propria), {
         message: "a sua contribuição perdeu o anel lavanda no escuro",
       })
-      .toContain("166, 156, 251");
+      .toContain(canaisDaCor("lavender", "escuro"));
 
     await contexto.close();
   });

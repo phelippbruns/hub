@@ -170,8 +170,9 @@ export function RoundIconButton({
   disabledHint,
   type = "button",
   descrito,
-  tamanho = "md",
   nu = false,
+  acao = false,
+  sobreMiniatura = false,
   children,
 }: {
   label: string;
@@ -198,19 +199,6 @@ export function RoundIconButton({
   /** Id de um texto que explica o estado, para o `aria-describedby`. */
   descrito?: string;
   /**
-   * `md` são 44 px, o padrão, e é o tamanho sobre a capa da comunidade,
-   * onde o botão compete com uma foto atrás dele.
-   *
-   * `sm` são 36 px, pedidos pelo PO em 5 de novembro para a caixa de
-   * contribuição e a pílula de ordenar: ali são três ou quatro botões
-   * numa linha só, e a 44 px eles pesavam mais que o campo de texto.
-   *
-   * 36 px fica abaixo dos 44 px que o WCAG pede para alvo de **toque**.
-   * Vale enquanto o Hub é só desktop; a F21 tem de revisitar, e está
-   * anotado no `pendencias.md`.
-   */
-  tamanho?: "md" | "sm";
-  /**
    * `nu` tira o círculo de fundo, deixando só o glifo.
    *
    * É o padrão do sistema para o "..." dentro de um cartão (pedido do
@@ -219,6 +207,37 @@ export function RoundIconButton({
    * conteúdo. Sobre a capa, onde há foto atrás, o fundo continua.
    */
   nu?: boolean;
+  /**
+   * Veste a cor da ação: roxo no claro, amarelo da logo no escuro.
+   *
+   * É o avião da caixa de contribuir a partir do primeiro caractere —
+   * decisão do PO em 11 de dezembro de 2026: "o botão de enviar deve ser
+   * laranja ou roxo de acordo com o modo que o usuário preencher ao menos 1
+   * caractere, padrão também do sistema".
+   *
+   * O token é o mesmo do Publicar e do `+` da barra (`acao`), e não uma cor
+   * nova: duas decisões iguais com nomes diferentes divergem na primeira vez
+   * que uma delas muda. `onAcao` troca de lado junto com o tema.
+   *
+   * Não vale nada quando o botão está desativado — ali quem manda é o estado
+   * vazado, que é o que diz "este botão não age".
+   */
+  acao?: boolean;
+  /**
+   * **A única exceção ao tamanho único, e ela é sobre miniatura.**
+   *
+   * O padrão do Hub é 44 px (ver a nota da classe abaixo). Num controle que
+   * fica **em cima de uma foto de 120 px** — hoje só o × da faixa de fotos
+   * do post — 44 cobre mais de um terço da imagem. O PO escolheu o menor
+   * controle do sistema ali em 10 de dezembro de 2026, olhando a faixa, e
+   * isso não se desfaz por consistência com uma barra de ferramentas.
+   *
+   * É prop nomeada pelo **lugar**, e não pelo tamanho, de propósito: um
+   * `tamanho="sm"` convida qualquer tela a encolher o botão, e foi assim que
+   * o Hub chegou a quatro medidas para a mesma coisa. Uma varredura em
+   * `components.test.tsx` conta os usos.
+   */
+  sobreMiniatura?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -233,17 +252,45 @@ export function RoundIconButton({
       title={disabled ? disabledHint : undefined}
       className={cn(
         "rounded-pill grid place-items-center",
-        tamanho === "sm" ? "size-controlSm" : "size-btnRound",
+        /*
+          **Um tamanho só, e são 44 px** — decisão do PO em 11 de dezembro
+          de 2026, olhando o modal do tópico no ar: "devemos seguir o padrão
+          de tamanho do botão de enviar imagem e gif".
+
+          Havia quatro medidas para a mesma coisa na mesma tela: 44 aqui, 40
+          no enviar e no ordenar, 48 na estrela. A prop `tamanho="sm"` era o
+          que permitia isso, e por isso ela saiu em vez de ganhar um padrão
+          novo — segunda medida ao lado do padrão é a divergência de volta.
+
+          44 px é também o alvo de toque mínimo, o mesmo de `navItem`.
+        */
+        sobreMiniatura ? "size-controlXs" : "size-btnRound",
         disabled
           ? cn("text-inkMuted cursor-not-allowed", !nu && "bg-line")
-          : cn(
-              "text-ink cursor-pointer",
-              nu
-                ? // Sem círculo: o sinal de "dá para clicar" vem do hover.
-                  cn("hover:bg-lavenderSoft", ativo && "bg-lavenderSoft")
-                : ativo
-                  ? "bg-sun"
-                  : /*
+          : acao
+            ? "bg-acao text-onAcao cursor-pointer"
+            : cn(
+                "text-ink cursor-pointer",
+                nu
+                  ? // Sem círculo: o sinal de "dá para clicar" vem do hover.
+                    cn("hover:bg-lavenderSoft", ativo && "bg-lavenderSoft")
+                  : ativo
+                    ? /*
+                      **Menu aberto é realce, não bandeira.**
+
+                      Era `bg-sun`: um disco amarelo de 44 px, mais claro
+                      que tudo em volta, que o PO viu em 11 de dezembro de
+                      2026 e descreveu como "a parte amarela fica maior que
+                      o card" — sobre o cartão escuro do tópico ele de fato
+                      transborda a borda. O realce passa a ser o mesmo que o
+                      "..." da contribuição já usava, e assim há **um** sinal
+                      de "este menu está aberto" no Hub inteiro.
+
+                      A cor nunca foi o único sinal: `aria-expanded` carrega
+                      o estado, e continua.
+                    */
+                      "bg-lavenderSoft"
+                    : /*
                       **Vidro sobre a capa**, e não `paper`.
 
                       Estes botões — voltar, mais opções, compartilhar —
@@ -260,8 +307,8 @@ export function RoundIconButton({
                       Com `prefers-reduced-transparency` o token vira sólido
                       sozinho, e o botão volta a ser o disco de antes.
                     */
-                    "bg-vidro backdrop-blur-xl backdrop-saturate-150",
-            ),
+                      "bg-vidro backdrop-blur-xl backdrop-saturate-150",
+              ),
       )}
     >
       {children}

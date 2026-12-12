@@ -299,13 +299,6 @@ export const typography = {
     fontWeight: 700,
     letterSpacing: "-0.01em",
   },
-  /** Nome do tópico ABERTO, na abertura do painel. Mesmo tamanho de `title` e fonte diferente: título de tela é marca, pergunta de tópico é conversa. Peso 700 e entrelinha 34 — a pergunta costuma ter duas linhas, e 32 as colava. */
-  topicTitle: {
-    fontSize: "28px",
-    lineHeight: "34px",
-    fontWeight: 700,
-    letterSpacing: "-0.012em",
-  },
   /** Abertura do tópico, intro da comunidade, primeira linha de um cartão. 17/24 na fonte do sistema. */
   lead: {
     fontSize: "17px",
@@ -507,8 +500,6 @@ export const shadow = {
   haloBusca: "0 0 0 3px rgb(166 156 251 / 0.45)",
   /** No escuro, o segundo sinal da SUA contribuição além da cor de fundo. surfaceOwn e surfaceNeutral ficam a 1,2:1 um do outro, que é separação sutil de propósito — e sutil sozinho não é sinal. */
   anelProprio: "inset 0 0 0 1px rgb(166 156 251 / 0.4)",
-  /** No escuro, o filete de 2 px no topo do cartão de destaque. Ele separa o cartão de surfacePage, que no claro era contraste de sobra e no escuro são 2,3:1. */
-  fileteDestaque: "inset 0 2px 0 var(--c-sun)",
   /** No escuro, o filete interno que separa a Dica da tela. O fundo dela é #3A3456 e ela flutua sobre superfícies de #14111F a #332D55 — sobre a mais clara sobra 1,2:1, e a dica se dissolveria. Interno para o princípio 4 continuar valendo: é separação, não elevação. */
   fileteDaDica: "inset 0 0 0 1px rgb(255 255 255 / 0.08)",
 } as const;

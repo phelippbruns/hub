@@ -1,6 +1,6 @@
 # Mapa das telas do Hub
 
-Gerado em 2026-12-11, do commit `3e7c6e9`. **Não edite à mão** — rode `npm run referencia`.
+Gerado em 2026-12-12, do commit `496f32d`. **Não edite à mão** — rode `npm run referencia`.
 
 > Cada tela lista os componentes **no caminho da rota**, não os visíveis naquele estado: um ramo condicional pode não estar na tela capturada. Para mexer em algo, a lista é suficiente; para afirmar que algo aparece, confira o retrato.
 
@@ -261,7 +261,7 @@ Gerado em 2026-12-11, do commit `3e7c6e9`. **Não edite à mão** — rode `npm 
 - **desenha em:** `app/(app)/perfil/page.tsx`
 - **layouts:** `app/(app)/layout.tsx` → `app/layout.tsx`
 - **estado:** Dono: com status, posts, Coleção no menu e contador de seguindo (RN27).
-- **componentes (40):** `AjusteDeImagem`, `AppShell`, `Avatar`, `BotaoDeDica`, `BotaoDeTema`, `BottomSheet`, `Button`, `CampoDeBusca`, `CommunityCover`, `ConfirmSheet`, `ContentColumn`, `ControleDeslizante`, `DicaProvider`, `Eixo`, `EmptyState`, `EndOfList`, `ErrorState`, `EscolherGif`, `FollowButton`, `Input`, `Janela`, `LevelMark`, `LoadingBlock`, `MenuSuspenso`, `NavRail`, `PageTitle`, `PaginaCarregando`, `PerfilLinks`, `PostRow`, `ProfileHeader`, `RadioGroup`, `Rotulo`, `RoundIconButton`, `SectionTitle`, `Select`, `Skeleton`, `SuccessMessage`, `Tabs`, `TextField`, `TopicName`
+- **componentes (41):** `AjusteDeImagem`, `AppShell`, `Avatar`, `BotaoDeDica`, `BotaoDeTema`, `BottomSheet`, `Button`, `CampoDeBusca`, `CommunityCover`, `ConfirmSheet`, `ContentColumn`, `ControleDeslizante`, `DicaProvider`, `Eixo`, `EmptyState`, `EndOfList`, `ErrorState`, `EscolherGif`, `FollowButton`, `Input`, `Janela`, `LevelMark`, `LoadingBlock`, `MenuSuspenso`, `MidiaDaContribuicao`, `NavRail`, `PageTitle`, `PaginaCarregando`, `PerfilLinks`, `PostRow`, `ProfileHeader`, `RadioGroup`, `Rotulo`, `RoundIconButton`, `SectionTitle`, `Select`, `Skeleton`, `SuccessMessage`, `Tabs`, `TextField`, `TopicName`
 
 ### Post aberto no modal
 
@@ -270,7 +270,7 @@ Gerado em 2026-12-11, do commit `3e7c6e9`. **Não edite à mão** — rode `npm 
 - **desenha em:** `app/(app)/perfil/page.tsx`
 - **layouts:** `app/(app)/layout.tsx` → `app/layout.tsx`
 - **estado:** A mesma `Janela` do tópico, com o perfil visível atrás do véu.
-- **componentes (40):** `AjusteDeImagem`, `AppShell`, `Avatar`, `BotaoDeDica`, `BotaoDeTema`, `BottomSheet`, `Button`, `CampoDeBusca`, `CommunityCover`, `ConfirmSheet`, `ContentColumn`, `ControleDeslizante`, `DicaProvider`, `Eixo`, `EmptyState`, `EndOfList`, `ErrorState`, `EscolherGif`, `FollowButton`, `Input`, `Janela`, `LevelMark`, `LoadingBlock`, `MenuSuspenso`, `NavRail`, `PageTitle`, `PaginaCarregando`, `PerfilLinks`, `PostRow`, `ProfileHeader`, `RadioGroup`, `Rotulo`, `RoundIconButton`, `SectionTitle`, `Select`, `Skeleton`, `SuccessMessage`, `Tabs`, `TextField`, `TopicName`
+- **componentes (41):** `AjusteDeImagem`, `AppShell`, `Avatar`, `BotaoDeDica`, `BotaoDeTema`, `BottomSheet`, `Button`, `CampoDeBusca`, `CommunityCover`, `ConfirmSheet`, `ContentColumn`, `ControleDeslizante`, `DicaProvider`, `Eixo`, `EmptyState`, `EndOfList`, `ErrorState`, `EscolherGif`, `FollowButton`, `Input`, `Janela`, `LevelMark`, `LoadingBlock`, `MenuSuspenso`, `MidiaDaContribuicao`, `NavRail`, `PageTitle`, `PaginaCarregando`, `PerfilLinks`, `PostRow`, `ProfileHeader`, `RadioGroup`, `Rotulo`, `RoundIconButton`, `SectionTitle`, `Select`, `Skeleton`, `SuccessMessage`, `Tabs`, `TextField`, `TopicName`
 
 ### Perfil de outra pessoa
 
@@ -279,7 +279,7 @@ Gerado em 2026-12-11, do commit `3e7c6e9`. **Não edite à mão** — rode `npm 
 - **desenha em:** `app/(app)/[handle]/page.tsx`
 - **layouts:** `app/(app)/layout.tsx` → `app/layout.tsx`
 - **estado:** Visitante: seguir, Cabine e menu de denunciar. Sem Coleção.
-- **componentes (40):** `AjusteDeImagem`, `AppShell`, `Avatar`, `BotaoDeDica`, `BotaoDeTema`, `BottomSheet`, `Button`, `CampoDeBusca`, `CommunityCover`, `ConfirmSheet`, `ContentColumn`, `ControleDeslizante`, `DicaProvider`, `Eixo`, `EmptyState`, `EndOfList`, `ErrorState`, `EscolherGif`, `FollowButton`, `Input`, `Janela`, `LevelMark`, `LoadingBlock`, `MenuSuspenso`, `NavRail`, `PageTitle`, `PaginaCarregando`, `PerfilLinks`, `PostRow`, `ProfileHeader`, `RadioGroup`, `Rotulo`, `RoundIconButton`, `SectionTitle`, `Select`, `Skeleton`, `SuccessMessage`, `Tabs`, `TextField`, `TopicName`
+- **componentes (41):** `AjusteDeImagem`, `AppShell`, `Avatar`, `BotaoDeDica`, `BotaoDeTema`, `BottomSheet`, `Button`, `CampoDeBusca`, `CommunityCover`, `ConfirmSheet`, `ContentColumn`, `ControleDeslizante`, `DicaProvider`, `Eixo`, `EmptyState`, `EndOfList`, `ErrorState`, `EscolherGif`, `FollowButton`, `Input`, `Janela`, `LevelMark`, `LoadingBlock`, `MenuSuspenso`, `MidiaDaContribuicao`, `NavRail`, `PageTitle`, `PaginaCarregando`, `PerfilLinks`, `PostRow`, `ProfileHeader`, `RadioGroup`, `Rotulo`, `RoundIconButton`, `SectionTitle`, `Select`, `Skeleton`, `SuccessMessage`, `Tabs`, `TextField`, `TopicName`
 
 ### Editar perfil
 
@@ -438,7 +438,7 @@ Para mexer num componente, estas são as telas em que conferir. É o índice que
 | `ListaAgrupada` | `design/components/lista-agrupada.tsx` | 2: inicio-vazio, inicio-cheio |
 | `LoadingBlock` | `design/components/states.tsx` | 33: senha, senha-codigo, inicio-vazio, inicio-cheio, explorar, busca, minhas-comunidades, comunidade-nova, comunidade-vazia, comunidade-cheia, comunidade-enquetes, comunidade-eventos, comunidade-evento-aberto, comunidade-membros, comunidade-janela-novo-topico, topico-no-modal, convite-comunidade, convite-topico, perfil-dono-blog, perfil-post-no-modal, perfil-visitante, perfil-editar, perfil-seguindo, cabines-vazia, cabine-conversa, cabine-nova, denuncia, moderar-denuncias, moderar-membros, notificacoes-vazia, notificacoes-cheia, configuracoes, design-galeria |
 | `MenuSuspenso` | `design/components/menu-suspenso.tsx` | 15: comunidade-vazia, comunidade-cheia, comunidade-enquetes, comunidade-eventos, comunidade-evento-aberto, comunidade-membros, comunidade-janela-novo-topico, topico-no-modal, convite-comunidade, perfil-dono-blog, perfil-post-no-modal, perfil-visitante, perfil-seguindo, cabine-conversa, design-galeria |
-| `MidiaDaContribuicao` | `design/components/midia-da-contribuicao.tsx` | 10: comunidade-vazia, comunidade-cheia, comunidade-enquetes, comunidade-eventos, comunidade-evento-aberto, comunidade-membros, comunidade-janela-novo-topico, topico-no-modal, convite-comunidade, design-galeria |
+| `MidiaDaContribuicao` | `design/components/midia-da-contribuicao.tsx` | 13: comunidade-vazia, comunidade-cheia, comunidade-enquetes, comunidade-eventos, comunidade-evento-aberto, comunidade-membros, comunidade-janela-novo-topico, topico-no-modal, convite-comunidade, perfil-dono-blog, perfil-post-no-modal, perfil-visitante, design-galeria |
 | `NavRail` | `design/components/nav-rail.tsx` | 31: inicio-vazio, inicio-cheio, explorar, busca, minhas-comunidades, comunidade-nova, comunidade-vazia, comunidade-cheia, comunidade-enquetes, comunidade-eventos, comunidade-evento-aberto, comunidade-membros, comunidade-janela-novo-topico, topico-no-modal, convite-comunidade, convite-topico, perfil-dono-blog, perfil-post-no-modal, perfil-visitante, perfil-editar, perfil-seguindo, cabines-vazia, cabine-conversa, cabine-nova, denuncia, moderar-denuncias, moderar-membros, notificacoes-vazia, notificacoes-cheia, configuracoes, design-galeria |
 | `PageTitle` | `design/components/app-shell.tsx` | 30: inicio-vazio, inicio-cheio, explorar, busca, minhas-comunidades, comunidade-nova, comunidade-vazia, comunidade-cheia, comunidade-enquetes, comunidade-eventos, comunidade-evento-aberto, comunidade-membros, comunidade-janela-novo-topico, topico-no-modal, convite-comunidade, convite-topico, perfil-dono-blog, perfil-post-no-modal, perfil-visitante, perfil-editar, perfil-seguindo, cabines-vazia, cabine-conversa, cabine-nova, denuncia, moderar-denuncias, moderar-membros, notificacoes-vazia, notificacoes-cheia, configuracoes |
 | `PaginaCarregando` | `design/components/states.tsx` | 33: senha, senha-codigo, inicio-vazio, inicio-cheio, explorar, busca, minhas-comunidades, comunidade-nova, comunidade-vazia, comunidade-cheia, comunidade-enquetes, comunidade-eventos, comunidade-evento-aberto, comunidade-membros, comunidade-janela-novo-topico, topico-no-modal, convite-comunidade, convite-topico, perfil-dono-blog, perfil-post-no-modal, perfil-visitante, perfil-editar, perfil-seguindo, cabines-vazia, cabine-conversa, cabine-nova, denuncia, moderar-denuncias, moderar-membros, notificacoes-vazia, notificacoes-cheia, configuracoes, design-galeria |

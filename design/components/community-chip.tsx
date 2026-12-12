@@ -67,11 +67,32 @@ export function CommunityChip({
   compacto?: boolean;
 }) {
   if (compacto) {
-    return (
-      <span className={FORMA_COMPACTA}>
+    const dentro = (
+      <>
         <CommunityHash className="text-inkMuted size-[0.85em] shrink-0" />
         <span className="text-label truncate">{nome}</span>
-      </span>
+      </>
+    );
+
+    /*
+      **A compacta também é link, desde 11 de dezembro de 2026.**
+
+      Ela nasceu para o cartão do feed, onde o cartão inteiro já é a âncora
+      e uma segunda seria HTML inválido — por isso era sempre `<span>`. O PO
+      pediu a forma dela no cabeçalho do tópico ("devemos usar como padrão o
+      que é usado no feed abaixo"), e ali ela é **a saída**: quem abre um
+      tópico por link chega sem contexto, e o caminho de volta precisa
+      clicar. Sem `href` ela continua sendo o `<span>` do feed, byte a byte.
+
+      O realce ao passar o mouse só existe no ramo do link, pelo mesmo
+      motivo de sempre: no cartão do feed quem acende é o cartão.
+    */
+    if (!href) return <span className={FORMA_COMPACTA}>{dentro}</span>;
+
+    return (
+      <Link href={href} className={`${FORMA_COMPACTA} hover:bg-lavenderSoft`}>
+        {dentro}
+      </Link>
     );
   }
   const conteudo = (

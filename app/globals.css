@@ -26,6 +26,23 @@
     outline: 3px solid var(--c-ink);
     outline-offset: 2px;
   }
+
+  /*
+   * **No controle redondo o anel encosta, e isso não é estética.**
+   *
+   * Com 2 px de folga, um botão de 44 px ganha um círculo de 52 — o PO viu
+   * o X do diálogo de descartar em 11 de dezembro de 2026 e descreveu como
+   * "botão de círculo no botão de x desproporcional". Num botão retangular a
+   * folga some no retângulo; num disco ela vira um segundo disco maior.
+   *
+   * **A espessura fica em 3 px.** É ela que cumpre a área mínima que a WCAG
+   * 2.4.11 pede — o perímetro do controle com 2 px —, e a folga não entra
+   * nessa conta. Encostar o anel não tira nada do que ele precisa ter; tirar
+   * um pixel de espessura, sim.
+   */
+  .rounded-pill:focus-visible {
+    outline-offset: 0;
+  }
 }
 
 /*
@@ -1372,8 +1389,21 @@ html.escuro .hub-dica {
 /* O cartão de destaque não vira preto no escuro: fica numa lavanda funda, e
    contra `surfacePage` sobram 2,3:1. O filete `sun` de 2 px no topo é o que o
    separa da página — e é o mesmo amarelo do ciclo, no cartão do ciclo. */
+/*
+ * **O filete amarelo saiu em 11 de dezembro de 2026**, por decisão do PO:
+ * "eliminar esse contorno amarelo de todo o sistema, manter somente a cor".
+ *
+ * Ele era `inset 0 2px 0 var(--c-sun)` — dois pixels no topo que, nos cantos
+ * arredondados, leem como um contorno em volta do cartão inteiro. Existia
+ * porque no escuro `destaque` e `surfacePage` ficam a 2,3:1, e sozinha a cor
+ * separa pouco.
+ *
+ * O que entra no lugar é a linha neutra que o cartão já usa por dentro
+ * (`destaqueLine`): ela separa sem ser bandeira. Se no ar a separação ficar
+ * fraca demais, o caminho é clarear o cartão — não trazer o amarelo de volta.
+ */
 html.escuro .hub-destaque {
-  box-shadow: var(--s-fileteDestaque);
+  box-shadow: inset 0 0 0 1px var(--c-destaqueLine);
 }
 
 /* A sua contribuição e a dos outros ficam a 1,4:1 no escuro: separação sutil

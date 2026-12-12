@@ -32,6 +32,7 @@ export function ModalDoPost({
   souAutor,
   fixado,
   corpo,
+  fotos,
   base,
   children,
 }: {
@@ -50,6 +51,11 @@ export function ModalDoPost({
    * vezes pela mesma leitura.
    */
   corpo: unknown;
+  /**
+   * As fotos do post, assinadas, na ordem dos nós — para o editor abrir a
+   * faixa preenchida. Vêm da mesma busca que desenha o post.
+   */
+  fotos: string[];
   /** O endereço desta tela, para o editor voltar ao post depois de salvar. */
   base: string;
   children: ReactNode;
@@ -116,7 +122,6 @@ export function ModalDoPost({
         <div className="relative inline-block" ref={grupoDoMenu}>
           <RoundIconButton
             label="Mais opções do post"
-            tamanho="sm"
             nu
             ativo={aberto === "menu"}
             controla={idDoMenu}
@@ -131,6 +136,17 @@ export function ModalDoPost({
               aberto={aberto === "menu"}
               onFechar={() => setAberto("nenhum")}
               ancora={grupoDoMenu}
+              /*
+                **Este abre para a direita, e é o único do Hub que abre.**
+
+                Decisão do PO em 11 de dezembro de 2026: "drop de 3 pontos do
+                perfil deve abrir à direita". Aqui o botão fica no meio da
+                tela, e o balão alinhado à direita crescia por cima do texto
+                do post. Nos outros quatro menus o botão encosta na borda
+                direita da janela, e a mesma troca os jogaria para fora — por
+                isso a exceção é uma, e está cercada pela varredura.
+              */
+              lado="direita"
             >
               {/*
                   **Os três itens têm o mesmo peso**, desde 10 de dezembro de
@@ -163,9 +179,13 @@ export function ModalDoPost({
                 <PinIcon decorative className="size-iconSm" />
                 {fixado ? "Desafixar" : "Fixar no perfil"}
               </Button>
-              <p className="text-caption text-inkMuted">
-                Posts fixados aparecem no topo do seu blog. Cabem três.
-              </p>
+              {/*
+                A frase "Posts fixados aparecem no topo do seu blog. Cabem
+                três." saiu em 11 de dezembro de 2026, a pedido do PO. A RN39
+                continua inteira: o quarto fixado é recusado, e a recusa volta
+                em `resultado.erro` logo acima — que é onde a explicação faz
+                falta, e não antes de alguém tentar.
+              */}
 
               {/*
                   **Editar post**, abaixo de Fixar (pedido do PO, 10 de
@@ -216,7 +236,7 @@ export function ModalDoPost({
         onFechar={() => setAberto("nenhum")}
         handle={handle}
         base={base}
-        post={{ id: postId, titulo, corpo }}
+        post={{ id: postId, titulo, corpo, fotos }}
       />
 
       {erro ? (

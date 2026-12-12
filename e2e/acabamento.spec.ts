@@ -173,7 +173,10 @@ test.describe("marcar comunidade e tópico", () => {
 });
 
 test.describe("ordem das respostas", () => {
-  test("sem estrela nenhuma, o padrão lê como a mais nova em cima", async ({ page, browser }) => {
+  test("sem estrela nenhuma, o padrão lê da mais antiga para a mais nova", async ({
+    page,
+    browser,
+  }) => {
     await entrarNoApp(page, "ordem");
     const outra = await outraSessao(browser, "responde");
 
@@ -204,8 +207,10 @@ test.describe("ordem das respostas", () => {
 
       /*
        * A ordem padrão virou **estrelas** no protótipo v6 (RN15). Com
-       * ninguém estrelado, as duas empatam em zero — e o empate cai na
-       * mais recente, que é por que a leitura continua a mesma de antes.
+       * ninguém estrelado, as duas empatam em zero — e desde 11 de dezembro
+       * de 2026 o empate cai na **mais antiga**, por decisão do PO: "ao
+       * efetuar uma contribuição ela deve ser a última do grid". Era o
+       * contrário, e está desfeito no `vacilos.md`.
        */
       /*
        * **Esperar as duas aparecerem antes de ler a ordem.**
@@ -226,7 +231,8 @@ test.describe("ordem das respostas", () => {
       ).toBeVisible();
 
       const comoChega = await textos();
-      expect(comoChega[0]).toContain("resposta mais nova");
+      expect(comoChega[0]).toContain("resposta antiga de tudo");
+      expect(comoChega.at(-1)).toContain("resposta mais nova");
 
       // O controle virou pílula de ícones: estrela e relógio.
       const relogio = page.getByRole("button", {

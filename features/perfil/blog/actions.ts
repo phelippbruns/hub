@@ -12,7 +12,13 @@ import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth/session";
 import { ForbiddenError, NotFoundError, UnauthenticatedError } from "@/lib/data/errors";
 import { ZodError } from "zod";
-import { alternarFixado, apagarPost, criarPost, editarPost } from "@/lib/data/blog";
+import {
+  alternarFixado,
+  apagarPost,
+  criarPost,
+  editarPost,
+  fotosGuardadasDoPost,
+} from "@/lib/data/blog";
 import { documentoEnviadoSchema, midiasPedidas } from "@/lib/data/documento-do-post";
 import { guardarImagem } from "@/lib/midia/deposito";
 import { ImagemRecusada, TAMANHO_MAXIMO, TAMANHO_MAXIMO_EM_MB } from "@/lib/midia/imagem";
@@ -106,9 +112,33 @@ export async function salvarPost(
   // As mídias, na ordem dos nós que as pedem.
   const midias: { src: string; largura?: number; altura?: number }[] = [];
   try {
-    for (const pedida of midiasPedidas(documento)) {
+    /*
+      **As fotos que o post já tinha são buscadas no banco, uma vez só.**
+
+      O navegador manda `guardada: <índice>`, nunca um caminho — essa é a
+      defesa inteira do blog, e ela sobreviveu à edição com foto. A lista sai
+      daqui, do post de quem está salvando, e um índice que não existe nela
+      derruba o salvamento em vez de virar imagem quebrada.
+
+      A busca só acontece se algum nó pedir: post novo não paga por ela.
+    */
+    const pedidas = midiasPedidas(documento);
+    const guardadas =
+      typeof postId === "string" && postId && pedidas.some((p) => "guardada" in p)
+        ? await fotosGuardadasDoPost(viewer, postId)
+        : [];
+
+    for (const pedida of pedidas) {
       if ("gif" in pedida) {
         midias.push({ src: pedida.gif, largura: pedida.largura, altura: pedida.altura });
+        continue;
+      }
+
+      if ("guardada" in pedida) {
+        const foto = guardadas.at(pedida.guardada);
+        if (!foto)
+          return { erro: "Uma das fotos do post não foi encontrada. Recarregue a página." };
+        midias.push(foto);
         continue;
       }
 

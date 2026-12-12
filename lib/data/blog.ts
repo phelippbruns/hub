@@ -10,6 +10,7 @@ import {
 } from "./documento-do-post";
 import { tituloDoPostSchema } from "./validation";
 import { enderecosDeMidia } from "@/lib/midia/deposito";
+import { ehDoGiphy } from "@/lib/midia/limites";
 import { ForbiddenError, NotFoundError, translateDatabaseError } from "./errors";
 import { requireProfileId, viewerProfileId, type Viewer } from "./viewer";
 
@@ -148,6 +149,35 @@ function previaDoPost(post: { coverUrl: string | null; body: unknown }): string 
  * `JSON.stringify` seguido de regex acharia também a palavra "src" dentro
  * de um parágrafo que alguém escreveu.
  */
+function midiasDoCorpo(body: unknown): { src: string; largura?: number; altura?: number }[] {
+  const achados: { src: string; largura?: number; altura?: number }[] = [];
+
+  const andar = (no: unknown) => {
+    if (Array.isArray(no)) {
+      no.forEach(andar);
+      return;
+    }
+    if (!no || typeof no !== "object") return;
+
+    const registro = no as { type?: unknown; attrs?: unknown; content?: unknown };
+    if (registro.type === "image") {
+      const attrs = registro.attrs as
+        { src?: unknown; largura?: unknown; altura?: unknown } | undefined;
+      if (typeof attrs?.src === "string") {
+        achados.push({
+          src: attrs.src,
+          largura: typeof attrs.largura === "number" ? attrs.largura : undefined,
+          altura: typeof attrs.altura === "number" ? attrs.altura : undefined,
+        });
+      }
+    }
+    if (registro.content) andar(registro.content);
+  };
+
+  andar(body);
+  return achados;
+}
+
 function imagensDoCorpo(body: unknown): string[] {
   const achados: string[] = [];
 
@@ -172,7 +202,7 @@ function imagensDoCorpo(body: unknown): string[] {
 
 /** GIF do GIPHY: endereço pronto, não caminho do depósito. */
 function ehGif(src: string): boolean {
-  return /^https:\/\/[a-z0-9.-]*giphy\.com\//i.test(src);
+  return ehDoGiphy(src);
 }
 
 /**
@@ -413,4 +443,32 @@ export async function editarPost(viewer: Viewer, postId: string, entrada: PostPa
   } catch (error) {
     translateDatabaseError(error);
   }
+}
+
+/**
+ * As fotos que um post **já tem guardadas**, na ordem dos nós, com as
+ * medidas.
+ *
+ * É o que resolve o atributo `guardada` que o editor manda ao salvar um post
+ * que já tinha foto. A lista sai do banco, nunca do navegador: o número que
+ * chega é um índice nela, e por isso o pior que um índice forjado consegue é
+ * repetir uma foto que já era deste post.
+ *
+ * Exige ser o autor — a lista é de caminhos do depósito, e caminho de
+ * depósito não é coisa que se entregue a quem passa.
+ */
+export async function fotosGuardadasDoPost(
+  viewer: Viewer,
+  postId: string,
+): Promise<{ src: string; largura?: number; altura?: number }[]> {
+  const me = requireProfileId(viewer);
+
+  const post = await prisma.post.findFirst({
+    where: { id: postId, deletedAt: null },
+    select: { authorId: true, body: true },
+  });
+  if (!post) throw new NotFoundError("Post");
+  if (post.authorId !== me) throw new ForbiddenError("Este post não é seu");
+
+  return midiasDoCorpo(post.body);
 }

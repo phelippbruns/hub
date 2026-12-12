@@ -935,6 +935,16 @@ quinto que nascer sem ela. O fechar ao tirar o mouse mora no grupo que
 envolve **botão e balão** — nos dois, nunca em cada um, porque sair do
 botão já dispararia a saída.
 
+**E o balão abre para a esquerda do botão, menos no post.** Todo
+`MenuSuspenso` é `right-0`, que o faz crescer para a esquerda — nos quatro
+menus da barra e dos cartões o botão encosta na borda direita da janela, e
+abrir para o outro lado jogaria o balão fora da tela. No post o botão fica no
+meio, e o balão cobria o texto: ele leva `lado="direita"`, por decisão do PO
+em 11 de dezembro de 2026. É **uma** exceção, e
+[design/components/menu-suspenso.test.ts](design/components/menu-suspenso.test.ts)
+exige que ela continue sendo uma — a varredura nomeia o arquivo e reprova o
+segundo que nascer.
+
 **E a âncora declara a própria caixa.** O balão é `absolute right-0` e se
 pendura na caixa do elemento `relative` que o envolve, que **precisa
 incluir o botão**. Um `<span>` nu é elemento de linha, e o Chromium 159
@@ -1048,6 +1058,31 @@ parcial**, não um gatilho — a regra é "no máximo uma linha sem fim por
 pessoa", e é isso que um índice diz. Os tipos e limites moram em
 [lib/status.ts](lib/status.ts), sem `"use client"` e sem import, porque a
 pílula é cliente e componente de cliente não importa `lib/data/`.
+
+**Controle redondo mede 44 px, e é um tamanho só.** Decidido pelo PO em 11
+de dezembro de 2026 — "devemos seguir o padrão de tamanho do botão de enviar
+imagem e gif, precisamos de padrão". Eram quatro medidas para a mesma coisa
+(44 na imagem e no GIF, 40 no enviar e no ordenar, 40 no olho de seguir, 48
+na estrela), e o `tamanho="sm"` do `RoundIconButton` **deixou de existir**:
+manter uma segunda medida ao lado do padrão convida a divergência de volta. A
+única exceção é o × sobre a miniatura da foto (`sobreMiniatura`), que não cabe
+em 44 porque a miniatura não cabe.
+
+Duas coisas andam com o tamanho. **Menu aberto não pinta amarelo**: o estado
+`ativo` usa `lavenderSoft`, o mesmo realce discreto do "..." da contribuição —
+`sun` num disco de 44 px fica mais claro que o cartão atrás e parece
+transbordar. E **o anel de foco não tem folga** nos controles redondos
+(`rounded-pill:focus-visible { outline-offset: 0 }`): com 2 px de folga ele
+desenhava um círculo de 52 px em volta de um botão de 44. A espessura fica,
+porque é ela que cumpre a área mínima de acessibilidade.
+
+**O endereço de um post é escrito uma vez.** O gatilho `posts_set_slug` só
+gera o slug no INSERT; trocar o título muda o título e nada mais. Enquanto ele
+seguia o título, corrigir uma vírgula derrubava todo link `/<handle>/<post>`
+já compartilhado — e, com o modal aberto em `?post=<slug>`, fazia o post
+**desaparecer da tela** ao publicar: a revalidação chega antes da navegação, o
+endereço antigo não casa com post nenhum, e o editor desmonta levando com ele
+o `router.push` que levaria ao endereço novo. Está nos dois registros.
 
 **Texto escrito por gente leva `wrap-anywhere`.** `@` de rede social, link
 colado e teclado travado produzem "palavras" de duzentos caracteres, e o

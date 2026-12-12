@@ -473,9 +473,20 @@ async function listAnswers(
       ...(hidden.size > 0 ? { authorId: { notIn: [...hidden] } } : {}),
     },
     /*
-      A ordem padrão é por estrelas (item 5.2), com o empate caindo na mais
-      recente — por isso são dois campos, e por isso existe o índice
-      `(topic_id, star_count DESC, created_at DESC)`.
+      A ordem padrão é por estrelas (item 5.2), e **o empate cai na mais
+      antiga** — por isso são dois campos.
+
+      O empate era na mais recente até 11 de dezembro de 2026, e o PO o
+      virou olhando o tópico no ar: "ao efetuar uma contribuição ela deve ser
+      a última do grid". Enviar uma contribuição punha ela acima de todas as
+      outras sem estrela, inclusive de uma de seis dias atrás — e logo abaixo
+      vinha "Você chegou ao fim das contribuições", que passava a mentir. Com
+      o empate pela mais antiga, quem tem o mesmo apreço lê na ordem em que
+      falou, que é como conversa se lê. Está no `vacilos.md`.
+
+      O índice do banco é `(topic_id, star_count DESC, created_at DESC)` e
+      **continua servindo**: o Postgres percorre um índice de trás para
+      frente sem custo, e a ordenação por estrelas, que é a cara, não mudou.
 
       A ordem é calculada **aqui**, no servidor, a cada carga da página. É
       o que faz a lista não pular quando alguém dá estrela: a ação da
@@ -484,7 +495,7 @@ async function listAnswers(
     */
     orderBy:
       ordem === "estrelas"
-        ? [{ starCount: "desc" as const }, { createdAt: "desc" as const }]
+        ? [{ starCount: "desc" as const }, { createdAt: "asc" as const }]
         : [{ createdAt: ordem === "antigas" ? ("asc" as const) : ("desc" as const) }],
     ...(quantas === undefined ? {} : { take: quantas }),
     include: {

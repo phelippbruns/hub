@@ -371,7 +371,7 @@ test.describe("as duas famílias", () => {
   test("a pergunta do tópico aberto usa a fonte do sistema", async ({ page }) => {
     await page.goto("/design");
 
-    const abertura = page.locator("h1.text-topicTitle").first();
+    const abertura = page.locator("h1.text-question").first();
     await expect(abertura).toBeVisible();
 
     const declaradas = await familiasDeclaradas(page);

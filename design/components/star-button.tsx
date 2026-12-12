@@ -64,7 +64,16 @@ export function StarButton({
       {...dica}
       onClick={onToggle}
       className={cn(
-        "h-controlLg inline-flex cursor-pointer items-center gap-2 rounded-sm px-2",
+        /*
+          **44 px de altura, o tamanho único dos controles redondos** (PO,
+          11 de dezembro de 2026). Eram 48, a maior medida da tela, e o PO
+          apontou a estrela entre os botões "muito grandes".
+
+          A largura cresce com o número ao lado, e é por isso que a classe
+          é `h-` e não `size-`: quando não há estrela nenhuma o número não
+          aparece, e aí o botão é o quadrado de 44 como os irmãos.
+        */
+        "h-btnRound min-w-btnRound inline-flex cursor-pointer items-center justify-center gap-2 rounded-sm px-2",
         // O hover acende o fundo e a estrela cresce; o clique a encolhe por
         // um instante, que é o que faz o toque parecer ter chegado.
         "hover:bg-lavenderSoft [&>svg]:transition-transform hover:[&>svg]:scale-110 active:[&>svg]:scale-90",

@@ -234,12 +234,7 @@ const cases: Array<[string, React.ReactElement]> = [
   ["seguir no escuro, ligado", <FollowButton seguindo tom="escuro" oQue="o tópico" />],
   ["botão redondo de 44 px", <RoundIconButton label="Compartilhar">{"·"}</RoundIconButton>],
   /* 36 px: a caixa de contribuição e a pílula de ordenar, desde 5/11. */
-  [
-    "botão redondo de 36 px",
-    <RoundIconButton label="Adicionar imagem" tamanho="sm">
-      {"·"}
-    </RoundIconButton>,
-  ],
+  ["botão redondo de 36 px", <RoundIconButton label="Adicionar imagem">{"·"}</RoundIconButton>],
   /*
     Sem círculo: os três pontos da contribuição, desde 7/11. O círculo
     pedia atenção que o controle não merece — ele é o terceiro item de um
@@ -247,7 +242,7 @@ const cases: Array<[string, React.ReactElement]> = [
   */
   [
     "botão redondo sem círculo",
-    <RoundIconButton label="Opções" tamanho="sm" nu>
+    <RoundIconButton label="Opções" nu>
       {"·"}
     </RoundIconButton>,
   ],
@@ -616,7 +611,7 @@ describe("o botão redondo sem círculo", () => {
       classe não pode voltar.
     */
     const nu = renderToStaticMarkup(
-      <RoundIconButton label="Opções" tamanho="sm" nu>
+      <RoundIconButton label="Opções" nu>
         {"·"}
       </RoundIconButton>,
     );
@@ -632,9 +627,7 @@ describe("o botão redondo sem círculo", () => {
       mede continua sendo o mesmo: que o círculo **tem** fundo e o `nu` não.
     */
     const comCirculo = renderToStaticMarkup(
-      <RoundIconButton label="Opções" tamanho="sm">
-        {"·"}
-      </RoundIconButton>,
+      <RoundIconButton label="Opções">{"·"}</RoundIconButton>,
     );
     expect(comCirculo).toContain("bg-vidro");
   });

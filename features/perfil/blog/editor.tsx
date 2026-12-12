@@ -43,7 +43,19 @@ const DOCUMENTO_VAZIO = { type: "doc", content: [{ type: "paragraph" }] };
  * porque editar é escrever de novo — uma segunda janela quase igual
  * divergiria na primeira correção feita só de um lado.
  */
-export type PostParaEditar = { id: string; titulo: string; corpo: unknown };
+export type PostParaEditar = {
+  id: string;
+  titulo: string;
+  corpo: unknown;
+  /**
+   * As fotos que o post já tem, assinadas, na ordem dos nós.
+   *
+   * Elas entram na faixa como as novas, e é isso que as torna **removíveis
+   * e reordenáveis** — era o que faltava, e sem elas salvar um post com foto
+   * nem chegava ao banco.
+   */
+  fotos?: string[];
+};
 
 export function EditorDePost({
   aberto,
@@ -155,11 +167,20 @@ export function FormularioDePost({
    * viaja no formulário como `imagem0`, `imagem1`. Guardar o `File` dentro
    * do documento não daria certo: o documento é serializado para JSON.
    */
-  const [arquivos, setArquivos] = useState<FotoEscolhida[]>([]);
+  const [arquivos, setArquivos] = useState<FotoEscolhida[]>(() =>
+    (post?.fotos ?? []).map((endereco, guardada) => ({ guardada, endereco })),
+  );
   const [problemaDasFotos, setProblemaDasFotos] = useState<string | null>(null);
 
   /** Houve edição no corpo desde que a janela abriu. Ver `onUpdate` abaixo. */
   const [corpoMexido, setCorpoMexido] = useState(false);
+
+  /*
+   * O documento que o editor abre, calculado uma vez: ele é também a fonte
+   * do contador até alguém editar. Ver `texto`, mais abaixo.
+   */
+  const [conteudoInicial] = useState(() => semImagens(post?.corpo) ?? DOCUMENTO_VAZIO);
+  const textoInicial = textoDoDocumento(conteudoInicial);
 
   const editor = useEditor({
     extensions: extensoesDoPost,
@@ -171,7 +192,24 @@ export function FormularioDePost({
       não conhece. Confiar aqui não abre porta nenhuma: o que vale na hora de
       salvar é o que `documentoEnviadoSchema` aceitar, no servidor.
     */
-    content: (post?.corpo as typeof DOCUMENTO_VAZIO | undefined) ?? DOCUMENTO_VAZIO,
+    /*
+      **Sem os nós de imagem**, e isso é o que faz as fotos aparecerem uma
+      vez só.
+
+      Desde 10 de dezembro de 2026 as fotos de um post não moram no texto:
+      elas são uma faixa no fim, montada no envio. Um post guardado antes ou
+      depois disso tem os nós no documento — deixá-los entrar no editor os
+      mostraria **dentro** do texto, e a faixa os mostraria de novo embaixo.
+      Quem os desenha agora é a faixa, e o envio os devolve ao fim do
+      documento na ordem dela.
+
+      Esta é também a correção de um defeito que travava a edição inteira: o
+      nó guardado carrega `src`, o editor não declara esse campo, e o
+      documento voltava com um nó de imagem sem atributo nenhum — que o Zod
+      do servidor recusa. Salvar um post com foto devolvia "Confira o post" e
+      não gravava nada.
+    */
+    content: conteudoInicial,
     /*
       **Alguém mexeu no corpo?** É o sinal de rascunho, e `onUpdate` é o
       único lugar de onde ele pode vir: o conteúdo inicial entra pela opção
@@ -226,7 +264,23 @@ export function FormularioDePost({
     router.push(enderecoDoPost(base, estado.salvo));
   }, [estado.salvo, base, onSalvo, router]);
 
-  const texto = estadoDoEditor?.texto ?? "";
+  /*
+   * **Antes de alguém editar, quem diz o texto é o documento que semeou o
+   * editor** — depois, o editor.
+   *
+   * `useEditorState` guarda o resultado do seletor e só o refaz quando chega
+   * uma **transação**; o conteúdo inicial entra pela opção `content`, que
+   * não é transação nenhuma. Medido em 11 de dezembro de 2026: abrir
+   * "Editar post" mostrava o texto do post na tela e "0 de 5.000" embaixo,
+   * com o Publicar desligado dizendo "Escreva ao menos um parágrafo" — dava
+   * para ler o post e não para corrigir o título dele. Forçar um redesenho
+   * quando o editor nasce **não resolve**: o valor cacheado não é refeito
+   * por renderização, só por transação. Foi tentado antes desta linha.
+   *
+   * `corpoMexido` é exatamente a fronteira entre os dois donos, e já existia
+   * para o aviso de rascunho.
+   */
+  const texto = corpoMexido ? (estadoDoEditor?.texto ?? "") : textoInicial;
   const caracteres = texto.length;
   const temTexto = caracteres > 0;
 
@@ -238,9 +292,18 @@ export function FormularioDePost({
    *
    * Quem avisa do corpo é `onUpdate`, lá na criação do editor.
    */
+  /*
+    A faixa conta como rascunho quando **mudou**, não quando tem foto: um
+    post que já tinha duas abre com duas, e perguntar "descartar?" ao fechar
+    sem ninguém ter mexido em nada seria um alarme falso em toda abertura.
+  */
+  const fotosIniciais = post?.fotos?.length ?? 0;
   useAvisarDeRascunho(
     "post",
-    titulo !== (post?.titulo ?? "") || arquivos.length > 0 || corpoMexido,
+    titulo !== (post?.titulo ?? "") ||
+      arquivos.length !== fotosIniciais ||
+      arquivos.some((foto, i) => !("guardada" in foto) || foto.guardada !== i) ||
+      corpoMexido,
   );
   /*
     A capa deixou de ser campo em 10 de dezembro de 2026: a primeira imagem
@@ -324,7 +387,9 @@ export function FormularioDePost({
     setProblemaDasFotos(null);
     setArquivos((atuais) => {
       const saindo = atuais.at(indice);
-      if (saindo) URL.revokeObjectURL(saindo.endereco);
+      // Só o `blob:` local se libera. O endereço de uma foto guardada é uma
+      // URL assinada do depósito, e revogá-la não significa nada.
+      if (saindo && "arquivo" in saindo) URL.revokeObjectURL(saindo.endereco);
       return atuais.filter((_, i) => i !== indice);
     });
   }
@@ -359,15 +424,23 @@ export function FormularioDePost({
       endereço é o depósito, no servidor. O teste que tenta forjar, em
       `lib/data/documento-do-post.test.ts`, continua valendo inteiro.
     */
-    const documento = {
-      ...escrito,
-      content: [
-        ...escrito.content,
-        ...arquivos.map((_, i) => ({ type: "image", attrs: { arquivo: i } })),
-      ],
-    };
+    /*
+      Dois tipos de nó, e a numeração dos arquivos é **só dos novos**: o
+      formulário leva `imagem0`, `imagem1` na ordem em que eles entram nele,
+      e uma foto guardada no meio não pode abrir um buraco nessa contagem.
+    */
+    let proximoArquivo = 0;
+    const nos = arquivos.map((foto) => {
+      if ("guardada" in foto) {
+        return { type: "image", attrs: { guardada: foto.guardada } };
+      }
+      const indice = proximoArquivo;
+      proximoArquivo += 1;
+      dados.set(`imagem${indice}`, foto.arquivo);
+      return { type: "image", attrs: { arquivo: indice } };
+    });
 
-    arquivos.forEach((foto, i) => dados.set(`imagem${i}`, foto.arquivo));
+    const documento = { ...escrito, content: [...escrito.content, ...nos] };
     dados.set("documento", JSON.stringify(documento));
     dados.set("handle", handle);
     // Com `postId`, a action chama `editarPost` em vez de `criarPost`
@@ -668,8 +741,69 @@ function BotaoDeLink({ editor }: { editor: Editor }) {
  * sobre um array de cinco itens no máximo. Uma biblioteca de arrasto aqui
  * seria 40 KB no pacote para reordenar uma lista que cabe na tela.
  */
-/** Uma foto escolhida e o endereço local da prévia dela, criado uma vez. */
-type FotoEscolhida = { arquivo: File; endereco: string };
+/**
+ * O documento do post sem os nós de imagem.
+ *
+ * Ver a nota em `content`, na criação do editor: as fotos vivem na faixa, e
+ * o documento que o editor abre é só o texto.
+ */
+function semImagens(corpo: unknown): typeof DOCUMENTO_VAZIO | undefined {
+  if (!corpo || typeof corpo !== "object") return undefined;
+
+  const limpar = (nos: unknown): unknown[] =>
+    Array.isArray(nos)
+      ? nos
+          .filter(
+            (no) => !(no && typeof no === "object" && (no as { type?: unknown }).type === "image"),
+          )
+          .map((no) => {
+            if (!no || typeof no !== "object") return no;
+            const registro = no as { content?: unknown };
+            if (!registro.content) return no;
+            return { ...registro, content: limpar(registro.content) };
+          })
+      : [];
+
+  const doc = corpo as { type?: unknown; content?: unknown };
+  const content = limpar(doc.content);
+  if (content.length === 0) return undefined;
+  return { ...doc, content } as typeof DOCUMENTO_VAZIO;
+}
+
+/**
+ * O texto corrido de um documento do editor, como `getText` o devolveria.
+ *
+ * Existe para o contador do corpo dizer a verdade **antes** da primeira
+ * tecla, quando o editor ainda não teve transação nenhuma. Os parágrafos
+ * do topo são separados por espaço, como o `blockSeparator` do seletor faz;
+ * dentro de uma lista a contagem pode diferir em um caractere por item, e o
+ * editor assume o número na primeira tecla. O limite é de 5.000, então a
+ * diferença não decide nada — o que decidia era o zero.
+ */
+function textoDoDocumento(documento: unknown): string {
+  const juntar = (no: unknown): string => {
+    if (!no || typeof no !== "object") return "";
+    const registro = no as { type?: unknown; text?: unknown; content?: unknown };
+    if (typeof registro.text === "string") return registro.text;
+    if (!Array.isArray(registro.content)) return "";
+    const partes = registro.content.map(juntar);
+    return registro.type === "doc" ? partes.join(" ") : partes.join("");
+  };
+
+  return juntar(documento).trim();
+}
+
+/**
+ * Uma foto da faixa: ou um arquivo recém-escolhido, ou uma que o post já
+ * tinha.
+ *
+ * As duas levam `endereco`, que é o que a miniatura desenha — num caso um
+ * `blob:` local, no outro a URL assinada do depósito. O que as distingue é o
+ * que viaja no envio: a nova manda o **arquivo**, a guardada manda o
+ * **índice** na lista que o servidor lê do banco. Nenhuma das duas manda
+ * caminho, que é a defesa inteira do blog.
+ */
+type FotoEscolhida = { arquivo: File; endereco: string } | { guardada: number; endereco: string };
 
 function GaleriaDoPost({
   arquivos,
@@ -755,7 +889,7 @@ function GaleriaDoPost({
             <span className="absolute top-2 right-2">
               <RoundIconButton
                 label={`Tirar a foto ${i + 1}`}
-                tamanho="sm"
+                sobreMiniatura
                 onClick={() => onTirar(i)}
               >
                 <CloseIcon decorative className="size-iconSm" />

@@ -1,6 +1,6 @@
 {
-  "geradoEm": "2026-12-11",
-  "commit": "3e7c6e9",
+  "geradoEm": "2026-12-12",
+  "commit": "496f32d",
   "ressalva": "Cada tela lista os componentes **no caminho da rota**, não os visíveis naquele estado: um ramo condicional pode não estar na tela capturada. Para mexer em algo, a lista é suficiente; para afirmar que algo aparece, confira o retrato.",
   "telas": [
     {
@@ -1871,6 +1871,7 @@
         "LevelMark",
         "LoadingBlock",
         "MenuSuspenso",
+        "MidiaDaContribuicao",
         "NavRail",
         "PageTitle",
         "PaginaCarregando",
@@ -1959,6 +1960,7 @@
         "LevelMark",
         "LoadingBlock",
         "MenuSuspenso",
+        "MidiaDaContribuicao",
         "NavRail",
         "PageTitle",
         "PaginaCarregando",
@@ -2047,6 +2049,7 @@
         "LevelMark",
         "LoadingBlock",
         "MenuSuspenso",
+        "MidiaDaContribuicao",
         "NavRail",
         "PageTitle",
         "PaginaCarregando",
@@ -3879,6 +3882,9 @@
         "comunidade-janela-novo-topico",
         "topico-no-modal",
         "convite-comunidade",
+        "perfil-dono-blog",
+        "perfil-post-no-modal",
+        "perfil-visitante",
         "design-galeria"
       ]
     },

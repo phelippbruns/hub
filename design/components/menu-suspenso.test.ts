@@ -221,3 +221,36 @@ describe("a âncora de todo menu tem caixa própria", () => {
     },
   );
 });
+
+/**
+ * **Só um menu do Hub abre para a direita, e é o do post.**
+ *
+ * O padrão é `absolute right-0`: as bordas direitas se alinham e o balão
+ * cresce para a esquerda. Nos quatro menus que já existiam isso é o certo —
+ * em todos o botão encosta na borda direita da janela, e alinhá-los à
+ * esquerda os jogaria para fora da tela.
+ *
+ * O PO pediu a troca no menu do post em 11 de dezembro de 2026, porque ali o
+ * botão fica no meio da tela e o balão cobria o texto. Ele decidiu na mesma
+ * conversa que a exceção vale **só ali**.
+ *
+ * Esta varredura é o que impede a segunda exceção de nascer sozinha. Ela
+ * reprova nos dois sentidos: um `lado="direita"` novo em qualquer outro
+ * arquivo, e o do post sumindo sem ninguém decidir.
+ */
+describe("o lado do balão é decisão, não hábito", () => {
+  const COM_EXCECAO = "features/perfil/blog/modal.tsx";
+
+  const comLadoDireita = PASTAS.flatMap(arquivos).filter((arquivo) =>
+    /\blado="direita"/.test(readFileSync(arquivo, "utf8")),
+  );
+
+  it("é exatamente o menu do post", () => {
+    expect(
+      comLadoDireita,
+      "O padrão do Hub é o balão alinhado à direita do botão. Se um menu novo " +
+        "precisa abrir para a direita, isso é decisão do PO e vai para o " +
+        "vacilos.md antes de entrar aqui.",
+    ).toEqual([COM_EXCECAO]);
+  });
+});

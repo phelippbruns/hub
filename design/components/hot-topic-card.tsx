@@ -211,10 +211,10 @@ export function HotTopicCard({
                   ciclo, e o `sun` dele é o do ciclo.
                 */
                 <Avatar
+                  tamanho="sm"
                   key={i}
                   nome={rosto.nome}
                   url={rosto.avatarUrl}
-                  tamanho="sm"
                   tom="claro"
                   className={i > 0 ? "-ml-2" : undefined}
                 />

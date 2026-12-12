@@ -170,10 +170,10 @@ export function CartaoDoEvento({
             <span aria-hidden="true" className="flex">
               {evento.primeiros.map((pessoa, i) => (
                 <Avatar
+                  tamanho="sm"
                   key={i}
                   nome={pessoa.nome}
                   url={pessoa.avatarUrl}
-                  tamanho="sm"
                   className={i > 0 ? "-ml-2" : undefined}
                 />
               ))}

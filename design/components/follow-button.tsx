@@ -68,7 +68,8 @@ export function FollowButton({
       {...(textoDaDica ? dica : {})}
       onClick={onToggle}
       className={cn(
-        "size-controlSm rounded-pill box-border grid shrink-0 cursor-pointer place-items-center border-2",
+        // 44 px: o tamanho único dos controles redondos (PO, 11/12/2026).
+        "size-btnRound rounded-pill box-border grid shrink-0 cursor-pointer place-items-center border-2",
         /*
           Seguindo, no escuro, o círculo fica **cheio** em `sun` com o
           desenho em `ink` (pedido do PO, 5 de novembro). Era contorno

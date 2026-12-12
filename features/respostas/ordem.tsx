@@ -119,8 +119,12 @@ function Opcao({
       aria-label={rotulo}
       {...dica}
       onClick={onClick}
-      /* 36 px, o mesmo da caixa de contribuição: o PO pediu o par. */
-      className={`size-controlSm rounded-pill grid cursor-pointer place-items-center ${
+      /*
+        44 px, o tamanho único dos controles redondos — decisão do PO em 11
+        de dezembro de 2026. Eram 40, e a pílula de ordenar aparecia na lista
+        dos botões "desproporcionais" junto com a estrela e o avião.
+      */
+      className={`size-btnRound rounded-pill grid cursor-pointer place-items-center ${
         ativo ? "bg-fillPrimary text-onPrimary" : "text-inkMuted hover:bg-lavenderSoft"
       }`}
     >

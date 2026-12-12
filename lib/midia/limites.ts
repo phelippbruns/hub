@@ -102,3 +102,20 @@ export function ladoMaximo(pasta: PastaDeImagem): number {
  * que se veja diferença.
  */
 export const QUALIDADE = 80;
+
+/**
+ * O endereço veio do GIPHY?
+ *
+ * Mora aqui, com os outros limites, porque três lugares já tinham a mesma
+ * expressão escrita à mão — `lib/data/blog.ts`,
+ * `lib/data/documento-do-post.ts` e a conferência da mídia do tópico — e a
+ * tela passou a precisar dela também, para saber se desenha a foto do post
+ * como GIF. Uma regra de domínio copiada é uma regra que diverge: basta um
+ * dos lados ganhar um subdomínio novo.
+ *
+ * `https` obrigatório, o domínio terminando em `giphy.com` e a barra logo
+ * depois — é a barra que impede `giphy.com.exemplo.test` de passar.
+ */
+export function ehDoGiphy(valor: string): boolean {
+  return /^https:\/\/[a-z0-9.-]*giphy\.com\//i.test(valor);
+}
