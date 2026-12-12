@@ -177,6 +177,22 @@ async function jpegComLocalizacao(): Promise<Buffer> {
 }
 
 /**
+ * Uma foto **grande de verdade**, em torno de 1,9 MB.
+ *
+ * Ruído, e não cor chapada: JPEG comprime cor chapada a quase nada, e um
+ * arquivo de 3 KB não prova nada sobre limite de tamanho. É este detalhe que
+ * separa esta fábrica da `jpegComLocalizacao`, que mede 4 KB.
+ */
+async function fotoGrande(): Promise<Buffer> {
+  const lado = 1200;
+  const bytes = Buffer.alloc(lado * lado * 3);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = (Math.random() * 256) | 0;
+  return sharp(bytes, { raw: { width: lado, height: lado, channels: 3 } })
+    .jpeg({ quality: 100 })
+    .toBuffer();
+}
+
+/**
  * Um arquivo que **parece** JPEG nos primeiros bytes e não é imagem nenhuma.
  *
  * É o antigo fixture, promovido a caso de teste próprio: ele passa pela
@@ -242,8 +258,13 @@ test.describe("imagem na resposta", () => {
      * **Por que isto é melhor do que publicar.** Antes, um arquivo com a
      * assinatura certa e conteúdo ilegível era guardado, e a contribuição
      * nascia mostrando "Imagem indisponível" para sempre — contribuição não
-     * se edita (RN14), então o engano era definitivo. Agora ele morre no
-     * envio, com uma frase que diz o que fazer.
+     * se edita (RN14), então o engano era definitivo. Agora ele morre antes
+     * de tudo, com uma frase que diz o que fazer.
+     *
+     * **E "antes" ficou mais cedo em 13 de dezembro de 2026**: a foto sobe
+     * na hora em que é escolhida, então a recusa chega sem ninguém clicar
+     * em Contribuir. O botão nem fica clicável — `oQueFalta` passa a ser o
+     * motivo da recusa.
      */
     await entrarNoApp(page, "ilegivel");
     await meuTopico(page, "Arquivo Ruim");
@@ -254,7 +275,6 @@ test.describe("imagem na resposta", () => {
       mimeType: "image/jpeg",
       buffer: jpegQueNaoAbre(),
     });
-    await botaoDeContribuir(page).click();
 
     await expect(alerta(page)).toContainText(/não foi possível ler esta imagem/i);
 
@@ -329,8 +349,8 @@ test.describe("imagem na resposta", () => {
       mimeType: "image/jpeg",
       buffer: Buffer.from("%PDF-1.4 isto não é uma imagem", "latin1"),
     });
-    await botaoDeContribuir(page).click();
 
+    // A recusa vem da subida da foto, sem clicar em nada.
     await expect(alerta(page)).toBeVisible();
 
     /*
@@ -363,7 +383,6 @@ test.describe("imagem na resposta", () => {
       mimeType: "image/jpeg",
       buffer: Buffer.from("%PDF-1.4 isto não é uma imagem", "latin1"),
     });
-    await botaoDeContribuir(page).click();
 
     await expect(alerta(page)).toContainText(/JPEG, PNG e WebP/);
     expect(await consultar(`SELECT 1 FROM answers WHERE text = 'tentando enganar'`)).toHaveLength(
@@ -425,6 +444,78 @@ test.describe("imagem na resposta", () => {
     // E as três aparecem no cartão, cada uma como um controle que amplia.
     await expect(respostaPublicada(page, "três de uma vez")).toBeVisible();
     await expect(page.getByRole("button", { name: /^Abrir a imagem/ })).toHaveCount(3);
+  });
+
+  test("três fotos grandes publicam — o 413 morreu", async ({ page }) => {
+    /*
+     * **O defeito que o PO achou em 13 de dezembro de 2026**, no post, e que
+     * estava aqui também: todas as fotos viajavam juntas no envio, e a
+     * plataforma corta a requisição em 4,5 MB. Três fotos de celular somam
+     * mais que isso com folga, e a resposta era um 413 cru — nenhuma frase
+     * na tela, nada no servidor.
+     *
+     * Hoje cada foto sobe sozinha quando é escolhida, então o limite que
+     * manda é o nosso, de 4 MB por foto. As três aqui somam cerca de 5,7 MB
+     * e cada uma pesa 1,9: antes desta mudança, este teste reprovava.
+     */
+    await entrarNoApp(page, "tresgrandes");
+    await meuTopico(page, "Tres Grandes");
+
+    /*
+     * **O que este teste mede é que cada foto vai numa requisição só dela**,
+     * e não só que a contribuição publicou.
+     *
+     * O corte de 4,5 MB é da plataforma: no servidor local ele não existe,
+     * então uma jornada que afirme só "publicou" passa verde com o defeito
+     * inteiro em pé — foi assim que ele chegou à produção sem nada vermelho.
+     * O invariante que vale nos dois lugares é **uma requisição por foto**,
+     * e é ele que fica guardado aqui.
+     *
+     * Contar requisições, e não medi-las: o Playwright devolve `null` em
+     * `postDataBuffer()` quando o corpo tem arquivo, e o `content-length`
+     * não chega ao ouvinte. Uma medida que volta zero passaria sem medir
+     * nada, que é pior do que não medir.
+     */
+    const posts: string[] = [];
+    page.on("request", (requisicao) => {
+      if (requisicao.method() === "POST") posts.push(requisicao.url());
+    });
+
+    const grandes = await Promise.all([fotoGrande(), fotoGrande(), fotoGrande()]);
+    const total = grandes.reduce((soma, foto) => soma + foto.length, 0);
+    expect(total, "as fotos do teste ficaram pequenas demais para provar algo").toBeGreaterThan(
+      4.5 * 1024 * 1024,
+    );
+
+    await campoDeContribuicao(page).fill("três fotos grandes");
+    await campoDeImagemDaContribuicao(page).setInputFiles(
+      grandes.map((buffer, i) => ({ name: `grande-${i}.jpg`, mimeType: "image/jpeg", buffer })),
+    );
+
+    /*
+     * Esperar as três miniaturas é esperar os três recibos: enquanto uma
+     * estiver subindo, o botão fica travado dizendo isso.
+     */
+    await expect(page.getByRole("button", { name: /^Tirar a imagem/ })).toHaveCount(3);
+    await expect(botaoDeContribuir(page)).toBeEnabled({ timeout: 30_000 });
+    await botaoDeContribuir(page).click();
+
+    await esperarNoBanco(
+      `SELECT 1 FROM answers a
+         WHERE a.text = 'três fotos grandes' AND a.deleted_at IS NULL
+           AND (SELECT count(*) FROM answer_media m WHERE m.answer_id = a.id) = 3`,
+    );
+    await expect(page.getByRole("button", { name: /^Abrir a imagem/ })).toHaveCount(3);
+
+    /*
+     * Três subidas e uma publicação: quatro requisições, no mínimo. Com as
+     * fotos viajando no envio seriam duas (a navegação e o envio), e é
+     * exatamente essa a conta que devolvia 413.
+     */
+    expect(
+      posts.length,
+      "as fotos voltaram a viajar juntas no envio — é o 413 de volta",
+    ).toBeGreaterThanOrEqual(4);
   });
 
   test("RN13: quatro de uma vez param antes de virar contribuição", async ({ page }) => {

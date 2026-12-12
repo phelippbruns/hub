@@ -8,9 +8,9 @@ import { CloseIcon, ImageIcon } from "@/design/icons";
 import { enderecoDoPost } from "@/lib/rotas";
 import { problemaNaImagem } from "@/lib/midia/limites";
 import { AvisoDeRascunho, useAvisarDeRascunho, useRegistroDeRascunho } from "@/lib/rascunho";
-import { LIMITE_DO_CORPO, LIMITE_DO_TITULO, MAXIMO_DE_FOTOS } from "./shared";
+import { LIMITE_DO_TITULO, MAXIMO_DE_FOTOS, limiteDoCorpo } from "./shared";
 import { extensoesDoPost, type DocumentoDoEditor } from "./tiptap";
-import { salvarPost, type EstadoDoEditor } from "./actions";
+import { enviarImagemDoPost, salvarPost, type EstadoDoEditor } from "./actions";
 
 /**
  * O editor de post: **texto rico, com Tiptap**.
@@ -182,6 +182,17 @@ export function FormularioDePost({
   const [conteudoInicial] = useState(() => semImagens(post?.corpo) ?? DOCUMENTO_VAZIO);
   const textoInicial = textoDoDocumento(conteudoInicial);
 
+  /*
+   * **O limite deste post**: 1.000 desde 13 de dezembro de 2026, ou o
+   * tamanho que ele já tinha quando abriu. "Vale só para post novo" foi a
+   * decisão do PO — post antigo longo continua editável e só não cresce.
+   *
+   * Calculado do texto **inicial**, e não do atual: do atual, apagar um
+   * caractere baixaria o teto junto e a pessoa nunca conseguiria reescrever
+   * a frase que acabou de tirar.
+   */
+  const limite = limiteDoCorpo(textoInicial.length);
+
   const editor = useEditor({
     extensions: extensoesDoPost,
     /*
@@ -317,9 +328,16 @@ export function FormularioDePost({
       ? "Dê um título ao post."
       : !temTexto
         ? "Escreva ao menos um parágrafo."
-        : caracteres > LIMITE_DO_CORPO
-          ? `O texto passa de ${LIMITE_DO_CORPO.toLocaleString("pt-BR")} caracteres.`
-          : null;
+        : caracteres > limite
+          ? `O texto passa de ${limite.toLocaleString("pt-BR")} caracteres.`
+          : /*
+              **Foto ainda subindo trava o publicar**, com o motivo. Publicar
+              sem o recibo pronto perderia a foto em silêncio, e post se
+              edita — mas descobrir depois é retrabalho que ninguém pediu.
+            */
+            arquivos.some((foto) => "arquivo" in foto && foto.envio === null)
+            ? "Espere as fotos terminarem de subir."
+            : null;
 
   /**
    * Acrescenta uma imagem **à galeria**, não ao texto.
@@ -378,8 +396,48 @@ export function FormularioDePost({
       cada passada — a prévia piscava ao reordenar e nenhum era liberado.
       Preso ao arquivo, ele vive o que o arquivo viver.
     */
-    const novas = entram.map((arquivo) => ({ arquivo, endereco: URL.createObjectURL(arquivo) }));
+    const novas = entram.map((arquivo) => ({
+      arquivo,
+      endereco: URL.createObjectURL(arquivo),
+      envio: null,
+    }));
     setArquivos((atuais) => [...atuais, ...novas]);
+
+    /*
+      **E cada uma sobe agora**, numa requisição só dela. O endereço local
+      já desenha a miniatura, então a faixa não espera a rede para aparecer
+      — o que espera é o botão de publicar, que diz o motivo.
+    */
+    novas.forEach((nova) => void subirFoto(nova));
+  }
+
+  /** Manda uma foto para o depósito e guarda o recibo dela. */
+  async function subirFoto(foto: { arquivo: File; endereco: string }) {
+    const dados = new FormData();
+    dados.set("imagem", foto.arquivo);
+
+    const resultado = await enviarImagemDoPost({}, dados);
+    const recibo = resultado.envio;
+
+    if (!recibo) {
+      /*
+        Falhou: a miniatura sai e o motivo fica. Mantê-la sem recibo seria
+        mostrar uma foto que não vai junto, e a pessoa só descobriria ao
+        publicar.
+      */
+      setProblemaDasFotos(resultado.erro ?? "Não foi possível enviar uma das fotos.");
+      setArquivos((atuais) => atuais.filter((atual) => atual.endereco !== foto.endereco));
+      URL.revokeObjectURL(foto.endereco);
+      return;
+    }
+
+    setArquivos((atuais) =>
+      atuais.map((atual) =>
+        "arquivo" in atual && atual.endereco === foto.endereco
+          ? { ...atual, envio: recibo.id }
+          : atual,
+      ),
+    );
   }
 
   /** Tira uma foto da galeria. */
@@ -436,7 +494,13 @@ export function FormularioDePost({
       }
       const indice = proximoArquivo;
       proximoArquivo += 1;
-      dados.set(`imagem${indice}`, foto.arquivo);
+      /*
+        **O recibo, nunca o arquivo nem o caminho.** O nó continua levando o
+        índice — a impossibilidade que o blog tem desde que nasceu —, e o
+        que mudou é para onde o índice aponta: era o arquivo no formulário,
+        agora é o recibo da foto que já subiu.
+      */
+      dados.set(`envio${indice}`, foto.envio ?? "");
       return { type: "image", attrs: { arquivo: indice } };
     });
 
@@ -494,9 +558,9 @@ export function FormularioDePost({
         caminho. Contador é sobre o texto, e mora onde o texto termina.
       */}
       <span
-        className={`text-caption -mt-2 self-end ${caracteres > LIMITE_DO_CORPO ? "text-error" : "text-inkMuted"}`}
+        className={`text-caption -mt-2 self-end ${caracteres > limite ? "text-error" : "text-inkMuted"}`}
       >
-        {caracteres.toLocaleString("pt-BR")} de {LIMITE_DO_CORPO.toLocaleString("pt-BR")}
+        {caracteres.toLocaleString("pt-BR")} de {limite.toLocaleString("pt-BR")}
       </span>
 
       {arquivos.length > 0 ? (
@@ -803,7 +867,19 @@ function textoDoDocumento(documento: unknown): string {
  * **índice** na lista que o servidor lê do banco. Nenhuma das duas manda
  * caminho, que é a defesa inteira do blog.
  */
-type FotoEscolhida = { arquivo: File; endereco: string } | { guardada: number; endereco: string };
+/**
+ * Uma foto da faixa: a que acabou de ser escolhida, ou uma que o post já
+ * tinha.
+ *
+ * `envio` é o **recibo** da que acabou de subir — nulo enquanto ela sobe.
+ * Desde 13 de dezembro de 2026 cada foto vai ao depósito na hora da escolha,
+ * numa requisição só dela: dez fotos juntas no envio estouravam o limite de
+ * 4,5 MB da plataforma e devolviam 413 sem frase nenhuma na tela. O PO
+ * esbarrou nisso com quatro.
+ */
+type FotoEscolhida =
+  | { arquivo: File; endereco: string; envio: string | null }
+  | { guardada: number; endereco: string };
 
 function GaleriaDoPost({
   arquivos,

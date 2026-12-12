@@ -3,10 +3,12 @@ import { asViewer, db, makeProfile, resetDatabase } from "./testing/db";
 import {
   alternarFixado,
   apagarPost,
+  criarPost as publicarPost,
   editarPost,
   fotosGuardadasDoPost,
   postsDoPerfil,
 } from "./blog";
+import { LIMITE_DO_CORPO } from "@/features/perfil/blog/shared";
 import type { Viewer } from "./viewer";
 
 const asMember = (profileId: string): Viewer => ({ kind: "member", profileId });
@@ -617,5 +619,116 @@ describe("RN39: o slug do post é escrito uma vez", () => {
     expect(noBanco.slug).toBe("post-diag");
     // E o que a ação devolve é o que a barra de endereço vai usar.
     expect(salvo?.slug).toBe("post-diag");
+  });
+});
+
+/**
+ * **RN39: 1.000 caracteres, e o limite vale só para post novo.**
+ *
+ * O número mudou em 13 de dezembro de 2026 (eram 5.000) e o PO escolheu o
+ * que fazer com quem já tinha post maior: "o limite vale só para post novo".
+ * Post antigo longo continua editável e não perde texto — só não cresce.
+ *
+ * Aqui, e não na jornada: quem recusa é o servidor, e a tela é a segunda
+ * barreira. Trava só na tela é trava que a próxima ação ignora.
+ */
+describe("RN39: o limite do corpo do post", () => {
+  /** Um documento com exatamente `quantos` caracteres de texto. */
+  function documentoDe(quantos: number) {
+    return {
+      type: "doc" as const,
+      content: [
+        {
+          type: "paragraph" as const,
+          content: [{ type: "text" as const, text: "a".repeat(quantos) }],
+        },
+      ],
+    };
+  }
+
+  it("post novo para em 1.000", async () => {
+    const pessoa = await makeProfile({ name: "Lia Souza", handle: "lia" });
+
+    await expect(
+      publicarPost(asMember(pessoa.id), {
+        titulo: "No limite",
+        documento: documentoDe(LIMITE_DO_CORPO),
+        midias: [],
+      }),
+    ).resolves.toBeTruthy();
+
+    await expect(
+      publicarPost(asMember(pessoa.id), {
+        titulo: "Passou",
+        documento: documentoDe(LIMITE_DO_CORPO + 1),
+        midias: [],
+      }),
+    ).rejects.toThrow(/1.000 caracteres/);
+  });
+
+  it("post antigo longo continua editável, e não cresce", async () => {
+    const pessoa = await makeProfile({ name: "Jo Ramos", handle: "jo" });
+
+    /*
+     * Um post de 3.200 caracteres como os que existiam antes da mudança.
+     * Ele entra pelo banco porque `criarPost` hoje o recusaria — que é
+     * exatamente o ponto: o passado passou, e esta regra é sobre ele.
+     */
+    const antigo = await db.post.create({
+      data: {
+        authorId: pessoa.id,
+        title: "Post antigo",
+        body: documentoDe(3200),
+        excerpt: "antigo",
+        readMinutes: 5,
+      },
+      select: { id: true },
+    });
+
+    // Reescrever dentro do tamanho que ele já tinha: passa.
+    await expect(
+      editarPost(asMember(pessoa.id), antigo.id, {
+        titulo: "Post antigo",
+        documento: documentoDe(3200),
+        midias: [],
+      }),
+    ).resolves.toBeTruthy();
+
+    // Cortar: passa, claro.
+    await expect(
+      editarPost(asMember(pessoa.id), antigo.id, {
+        titulo: "Post antigo",
+        documento: documentoDe(900),
+        midias: [],
+      }),
+    ).resolves.toBeTruthy();
+  });
+
+  it("e o post antigo não vira porta para texto de qualquer tamanho", async () => {
+    const pessoa = await makeProfile({ name: "Rafa Dias", handle: "rafa" });
+
+    const antigo = await db.post.create({
+      data: {
+        authorId: pessoa.id,
+        title: "Post antigo",
+        body: documentoDe(3200),
+        excerpt: "antigo",
+        readMinutes: 5,
+      },
+      select: { id: true },
+    });
+
+    /*
+     * Sem este teto, mandar o `postId` de um post longo publicaria texto de
+     * qualquer tamanho — o limite não valeria para ninguém que tivesse um
+     * post grande.
+     */
+    await expect(
+      editarPost(asMember(pessoa.id), antigo.id, {
+        titulo: "Post antigo",
+        documento: documentoDe(3201),
+        midias: [],
+      }),
+    ).rejects.toThrow(/3.200 caracteres/);
   });
 });

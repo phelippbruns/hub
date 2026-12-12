@@ -845,6 +845,24 @@ confiar no número que o navegador manda deixaria qualquer pessoa errar
 o espaço reservado na tela de todo mundo. O GIF vem medido do GIPHY, e
 o quadro parado passa pela mesma conferência de domínio que o animado.
 
+**A foto sobe sozinha, antes de a contribuição ou o post existirem.** Até
+13 de dezembro de 2026 todas viajavam dentro do envio, e a plataforma corta
+a requisição em **4,5 MB**: com o nosso teto de 4 MB por foto, **duas já
+estouravam** — `413 Content Too Large`, sem frase na tela e sem nada no
+servidor. Hoje cada foto vai numa requisição só dela, na hora em que é
+escolhida, e o limite que manda volta a ser o do Hub, com a mensagem do Hub.
+
+**O navegador guarda o id do recibo, nunca o caminho** ([lib/data/envios-de-imagem.ts](lib/data/envios-de-imagem.ts)).
+É a mesma impossibilidade que o documento do post já tinha com o índice do
+arquivo: caminho vindo do formulário deixaria qualquer pessoa apontar para a
+foto de outra, e a tela a assinaria sem piscar. `consumirEnvios` resolve o id
+**para o dono dele**, na ordem pedida, e apaga o recibo — que serve uma vez.
+
+E a barreira disso **não pode ser o sintoma**: o corte de 4,5 MB é da
+plataforma e não existe no servidor local, então jornada com fotos grandes
+publica normalmente aqui. O que as jornadas medem é a **forma** — quantas
+requisições, não quão grandes. Está no `faustao.md`.
+
 **A mídia é um controle, não uma ilustração.** Clicar amplia, então ela
 é um `<button>` — e o navegador **funde o conteúdo de um botão num nó
 só** da árvore de acessibilidade. Por isso quem nomeia é o botão

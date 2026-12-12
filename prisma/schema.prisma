@@ -319,6 +319,7 @@ model Profile {
   analyticsEvents    AnalyticsEvent[]
   posts              Post[]
   statuses           ProfileStatus[]
+  mediaUploads       MediaUpload[]
 
   @@map("profiles")
 }
@@ -1140,4 +1141,29 @@ model ProfileStatus {
 
   @@index([profileId, createdAt(sort: Desc)])
   @@map("profile_statuses")
+}
+
+/// O recibo de uma foto que já subiu, antes de o post ou a contribuição
+/// existirem.
+///
+/// Cada foto sobe numa requisição só dela: todas juntas estouravam o limite
+/// de 4,5 MB da plataforma e devolviam 413 sem explicação nenhuma.
+///
+/// **O navegador guarda o id desta linha, nunca o caminho.** O servidor
+/// resolve o caminho para o dono dela na hora de publicar — aceitar caminho
+/// vindo do formulário deixaria qualquer pessoa apontar para a foto de outra.
+model MediaUpload {
+  id        String   @id @default(uuid()) @db.Uuid
+  profileId String   @map("profile_id") @db.Uuid
+  /// O caminho no depósito privado, nunca um endereço.
+  path      String
+  /// Medidas da imagem **já reduzida**, como em `AnswerMedia`.
+  width     Int?
+  height    Int?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, createdAt])
+  @@map("media_uploads")
 }

@@ -234,7 +234,7 @@ test.describe("as três opções", () => {
 });
 
 test.describe("o que só o escuro precisa", () => {
-  test("o cartão de destaque e a sua contribuição têm segundo sinal além da cor", async ({
+  test("a sua contribuição tem anel, e o cartão de destaque não tem contorno", async ({
     browser,
   }) => {
     const contexto = await browser.newContext({ colorScheme: "dark" });
@@ -272,18 +272,26 @@ test.describe("o que só o escuro precisa", () => {
       alvo.evaluate((elemento) => getComputedStyle(elemento).boxShadow);
 
     /*
-      **O filete amarelo saiu em 11 de dezembro de 2026**, a pedido do PO
-      ("eliminar esse contorno amarelo de todo o sistema, manter somente a
-      cor"). O segundo sinal continua existindo, e é a borda neutra que o
-      resto do Hub usa — o que este teste guarda é que ele **existe**, não
-      que ele é amarelo. A separação de 2,3:1 entre o cartão e a página
-      segue na `pendencias.md`, para o PO olhar no ar.
+      **O cartão de destaque não tem contorno nenhum, em tema nenhum** — PO,
+      13 de dezembro de 2026: "essa borda branca nos cards de destaque não é
+      necessária, deixe sem borda, use isso como padrão no sistema".
+
+      Foram três coisas no mesmo lugar, e este teste já guardou duas: o
+      filete `sun` de 2 px, que saiu em 11 de dezembro, e a borda neutra que
+      entrou no lugar dele, que sai agora. O que separa o cartão da página
+      passa a ser só a cor, a 2,3:1 no escuro — está na `pendencias.md`,
+      para o PO olhar no ar.
+
+      A asserção é de ausência, e por isso ela vem **depois** do
+      `toBeVisible` acima: `"none"` é também o que um estilo computado antes
+      da folha de estilo chegar devolveria, e o teste passaria sem medir
+      nada.
     */
     await expect
       .poll(() => sombraDe(destaque), {
-        message: "o cartão de destaque perdeu o segundo sinal no escuro",
+        message: "o cartão de destaque voltou a ter contorno no escuro",
       })
-      .toContain(canaisDaCor("destaqueLine", "escuro"));
+      .toBe("none");
 
     await expect
       .poll(() => sombraDe(propria), {
@@ -311,6 +319,11 @@ test.describe("o que só o escuro precisa", () => {
     await expect(page.locator(".hub-destaque").first()).toBeVisible();
     await expect(page.locator(".hub-propria").first()).toBeVisible();
 
+    /*
+      No claro a lista é a mesma de sempre. No escuro, desde 13 de dezembro
+      de 2026, `.hub-destaque` também não tem sombra — e quem guarda isso é
+      o teste acima, no tema certo.
+    */
     for (const classe of [".hub-destaque", ".hub-propria"]) {
       const sombra = await page
         .locator(classe)
