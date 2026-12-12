@@ -15,6 +15,18 @@ import { cn } from "@/design/cn";
  *
  * **Rótulo é obrigatório.** Sem texto ao lado, ele é a única coisa que diz
  * o que o botão faz — e o tipo exige, então nenhum sai mudo.
+ *
+ * ## Por que estes ainda têm disco
+ *
+ * O disco saiu de todo botão de ícone do Hub em 12 de dezembro de 2026, e
+ * estes são a exceção — pela ressalva que o próprio PO escreveu no pedido:
+ * "e também para todo o sistema **quando não é necessário destacar os
+ * botões**".
+ *
+ * Aqui é necessário. Seguir é a ação principal da página de perfil, e o
+ * `sun` cheio é o que a nomeia como tal; o `+` da barra de navegação fica
+ * pelo mesmo motivo. Nos dois o disco **é** o botão, não um fundo atrás de
+ * um ícone de barra de ferramentas.
  */
 type Tom = "destaque" | "escuro" | "lavanda" | "claro";
 

@@ -1672,3 +1672,50 @@ recebe `searchParams`, e duas varreduras guardam a parte que erra calada. Seis
 jornadas, uma por ponto de entrada.
 
 **Estado:** ✅ Feito.
+
+---
+
+## 38. O disco dos botões, e o anel de foco que foi junto
+
+**12 de dezembro de 2026.** O PO mandou o PDF "Correções global" e escreveu
+o mesmo pedido em três lugares: "os botões estão muito grandes" (item 2),
+"contorno dos botões não é necessário, elimine do sistema" (item 3) e "não é
+necessário esse círculo em volta dos ícones (...) e também para todo o
+sistema" (item 8).
+
+*E os botões não estavam grandes.* Fechar, compartilhar, imagem, GIF,
+enviar, ordenar, estrela e o olho mediam **todos 44 px**, e a jornada que
+mede isso passava — eu a escrevi no dia anterior. O que fazia um parecer
+maior que o outro era o **disco atrás dele**: vidro translúcido na maioria,
+amarelo cheio no olho seguindo, contorno branco de 2 px no olho do cartão
+escuro. A medida estava certa e media a coisa errada.
+
+*O que isso evitou:* o plano do dia anterior ia encolher o círculo de 44
+para 36 px, decisão que o PO havia tomado com a informação que eu tinha
+dado. Tirar o disco resolve os três itens **sem** encolher o alvo de toque —
+o Hub teria ido para baixo da norma de acessibilidade por um problema que
+não era de tamanho.
+
+*A parte que custa:* o item 3 fala de contorno, e o contorno que aparecia
+nos dois prints dele **era o anel de foco**. Ele aparece com o mouse porque
+o botão recebe o foco de volta quando o seletor de arquivo ou o menu fecham.
+Eu levantei o custo — quem navega por teclado perde a única pista de onde
+está — e ele escolheu eliminar mesmo assim.
+
+**O que ficou:** nenhum botão de ícone tem disco, e nenhum botão desenha
+anel de foco. **Campo de texto, link, caixa de seleção e deslizante
+continuam com o anel**, e o campo de contribuição mantém a borda na cor da
+ação que o próprio PO pediu em 11 de dezembro — a decisão dele e os dois
+prints são sobre botões.
+
+Duas exceções ao disco, pela ressalva que ele mesmo escreveu ("quando não é
+necessário destacar os botões"): o botão de seguir do perfil e o `+` da
+barra. Nos dois o disco **é** o botão, e é a ação principal da tela.
+
+E o que o disco dizia foi para o glifo, nenhum sinal sumiu calado: menu
+aberto e avião com texto vestem a cor da ação, desativado fica em
+`inkMuted`, seguir e não seguir trocam a cor do olho. `aria-expanded` e
+`aria-pressed` continuam carregando os estados para quem não vê cor nenhuma.
+
+**Estado:** ✅ Feito. A dívida do anel de foco volta na F21, junto com o
+alvo de toque.

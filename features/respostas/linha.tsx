@@ -203,7 +203,6 @@ export function LinhaDeResposta({
         }
         ativo={aberto === "menu"}
         controla={idDoMenu}
-        nu
         onClick={() => setAberto((a) => (a === "menu" ? "nenhum" : "menu"))}
       >
         <MoreOptionsIcon decorative className="size-icon" />

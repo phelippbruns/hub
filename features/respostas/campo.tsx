@@ -370,7 +370,7 @@ export function CampoDeResposta({
               */
                 acao={temConteudo}
               >
-                <SendIcon decorative className="size-iconTool" />
+                <SendIcon decorative className="size-icon" />
               </RoundIconButton>
             </span>
           </div>

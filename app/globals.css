@@ -43,6 +43,49 @@
   .rounded-pill:focus-visible {
     outline-offset: 0;
   }
+
+  /*
+   * **Botão não mostra anel de foco** — decisão do PO em 12 de dezembro de
+   * 2026, no PDF "Correções global": "contorno dos botões não é necessário,
+   * elimine do sistema".
+   *
+   * O que ele viu em dois prints — o compartilhar e o de adicionar imagem,
+   * com um círculo branco em volta — é este anel, e ele aparecia **com o
+   * mouse**: o botão recebe o foco de volta quando o seletor de arquivo ou o
+   * menu fecham, e o navegador trata foco devolvido como foco de teclado.
+   *
+   * Eu levantei o custo antes — quem navega por teclado perde a única pista
+   * de onde está — e ele decidiu assim mesmo. Está no `vacilos.md` com o
+   * preço escrito, e volta como dívida obrigatória da F21.
+   *
+   * **Só botão.** Link, campo de texto, caixa de seleção e controle
+   * deslizante continuam com o anel: os dois prints dele e o item 3 falam de
+   * botões, e o campo de contribuição já tem o sinal próprio dele — a borda
+   * na cor da ação, que ele mesmo pediu em 11 de dezembro.
+   */
+  button:focus-visible {
+    outline: none;
+  }
+
+  /*
+   * **O ícone que fica sobre a foto da capa.**
+   *
+   * Classe à mão porque `filter` não tem utilitário que leia token, e a
+   * auréola é `drop-shadow` e não `box-shadow` de propósito: box-shadow
+   * segue a caixa do botão e redesenharia o disco que acabou de sair.
+   *
+   * `onVeu` fixo nos dois temas: o que está atrás é uma foto, e foto não tem
+   * tema. O contraste que importa é glifo contra auréola — 18,6:1 — e não
+   * glifo contra uma imagem que ninguém controla.
+   */
+  .hub-glifo-sobre-foto {
+    color: var(--c-onVeu);
+    filter: var(--s-glifoSobreFoto);
+  }
+
+  .hub-glifo-sobre-foto:hover {
+    opacity: 0.8;
+  }
 }
 
 /*

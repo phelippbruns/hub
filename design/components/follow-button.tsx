@@ -68,25 +68,32 @@ export function FollowButton({
       {...(textoDaDica ? dica : {})}
       onClick={onToggle}
       className={cn(
-        // 44 px: o tamanho único dos controles redondos (PO, 11/12/2026).
-        "size-btnRound rounded-pill box-border grid shrink-0 cursor-pointer place-items-center border-2",
         /*
-          Seguindo, no escuro, o círculo fica **cheio** em `sun` com o
-          desenho em `ink` (pedido do PO, 5 de novembro). Era contorno
-          amarelo com olho amarelo, e à distância de um cartão escuro os
-          dois estados se pareciam demais. Ink sobre sun: 12,3:1.
+          **44 px e nenhum disco** — o tamanho é de 11 de dezembro de 2026, e
+          o disco saiu em 12, com o resto do sistema.
+
+          Este botão é o que o PO circulou duas vezes no PDF "Correções
+          global": sobre o cartão escuro ele era um contorno **branco** de
+          2 px (`onDestaque`), e seguindo virava um disco **amarelo cheio**.
+          Eram os dois sinais mais pesados da tela para o estado mais leve
+          que ela tem.
+
+          O que distingue seguir de não seguir passa a ser a **cor do
+          glifo** — e `aria-pressed` continua carregando o estado para quem
+          não vê cor nenhuma, que é o que torna a troca segura.
         */
+        "size-btnRound rounded-pill grid shrink-0 cursor-pointer place-items-center",
         tom === "escuro"
           ? seguindo
-            ? "bg-sun border-sun text-onAccent"
-            : "border-onDestaque text-onDestaque"
+            ? "text-sun"
+            : "text-onDestaque hover:text-sun"
           : seguindo
-            ? "bg-lavender border-lavender text-onAccent"
-            : "border-inkMuted text-inkMuted",
+            ? "text-acao"
+            : "text-inkMuted hover:text-acao",
         className,
       )}
     >
-      <FollowIcon decorative className="size-iconSm" />
+      <FollowIcon decorative className="size-icon" />
     </button>
   );
 }

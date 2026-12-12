@@ -230,6 +230,7 @@ export function CabecalhoDaComunidade({
             */
             <RoundIconButton
               label="Voltar para Minhas Comunidades"
+              sobreFoto
               onClick={() => router.push("/comunidades/minhas")}
             >
               <BackIcon decorative className="size-icon" />
@@ -258,6 +259,7 @@ export function CabecalhoDaComunidade({
             >
               <RoundIconButton
                 label="Mais opções"
+                sobreFoto
                 ativo={aberto === "menu"}
                 controla={idDoMenu}
                 onClick={() => abrir("menu")}

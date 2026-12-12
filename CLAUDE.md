@@ -1084,7 +1084,41 @@ pessoa", e é isso que um índice diz. Os tipos e limites moram em
 [lib/status.ts](lib/status.ts), sem `"use client"` e sem import, porque a
 pílula é cliente e componente de cliente não importa `lib/data/`.
 
-**Controle redondo mede 44 px, e é um tamanho só.** Decidido pelo PO em 11
+**Controle redondo mede 44 px, e não tem disco.** O tamanho é um só desde
+11 de dezembro de 2026; o **disco atrás do ícone saiu do Hub inteiro** em 12,
+no PDF "Correções global" — "não é necessário esse círculo em volta dos
+ícones (...) e também para todo o sistema". As duas decisões são do PO e não
+se contradizem: os botões **nunca** estiveram grandes, e a jornada que mede a
+caixa pintada de sete controles já passava. O que fazia um parecer maior que
+o outro era o fundo — vidro em uns, amarelo cheio no olho de seguir, contorno
+branco de 2 px no olho do cartão escuro.
+
+Tirar o disco é o que resolve sem encolher o alvo de toque. Encolher o
+círculo para 36 px chegou a ser planejado e **teria posto o Hub abaixo da
+norma por um problema que não era de tamanho**; está no `faustao.md`.
+
+Cada sinal que o disco carregava foi para o **glifo**, e nenhum sumiu calado:
+menu aberto e avião com texto vestem a cor da ação, desativado fica em
+`inkMuted`, seguir e não seguir trocam a cor do olho. `aria-expanded` e
+`aria-pressed` continuam carregando os estados.
+
+**Duas exceções, pela ressalva do próprio pedido** ("quando não é necessário
+destacar os botões"): o botão de seguir do perfil e o `+` da barra, onde o
+disco **é** o botão e é a ação principal da tela. E **um** lugar precisa de
+substituto: sobre a capa da comunidade o véu é transparente no topo, então o
+ícone fica sobre a foto crua — ali ele leva `sobreFoto`, que é `onVeu` com a
+auréola `glifoSobreFoto`. O contraste que passa a importar é **glifo contra
+auréola**, 18,6:1, e não glifo contra uma imagem que ninguém controla.
+
+**E botão não desenha anel de foco**, pela mesma decisão. O contorno que o PO
+marcou em dois prints era o anel, aparecendo **com o mouse** porque o botão
+recebe o foco de volta ao fechar o seletor de arquivo ou o menu. O custo está
+escrito no `vacilos.md` e volta como dívida da F21: campo de texto, link,
+caixa de seleção e deslizante **continuam** com o anel, e a jornada de
+`e2e/correcoes-do-modal.spec.ts` mede as duas metades — sem a segunda, ela
+passaria verde com o sistema de foco inteiro apagado.
+
+**O tamanho continua sendo um só.** Decidido pelo PO em 11
 de dezembro de 2026 — "devemos seguir o padrão de tamanho do botão de enviar
 imagem e gif, precisamos de padrão". Eram quatro medidas para a mesma coisa
 (44 na imagem e no GIF, 40 no enviar e no ordenar, 40 no olho de seguir, 48

@@ -226,23 +226,29 @@ const cases: Array<[string, React.ReactElement]> = [
   ["seguir, desligado", <FollowButton seguindo={false} oQue="Lia Souza" />],
   ["seguir, ligado", <FollowButton seguindo oQue="Lia Souza" />],
   /*
-    No cartão escuro do tópico: contorno branco sem seguir, e **círculo
-    cheio em sun com o desenho em ink** seguindo. O estado não depende só
-    da cor — `aria-pressed` e o rótulo mudam junto.
+    No cartão escuro do tópico. Era contorno branco sem seguir e círculo
+    cheio em sun seguindo; desde 12/12 nenhum dos dois existe, e o que
+    distingue é a cor do glifo. O estado não depende só da cor —
+    `aria-pressed` e o rótulo mudam junto.
   */
   ["seguir no escuro, desligado", <FollowButton seguindo={false} tom="escuro" oQue="o tópico" />],
   ["seguir no escuro, ligado", <FollowButton seguindo tom="escuro" oQue="o tópico" />],
   ["botão redondo de 44 px", <RoundIconButton label="Compartilhar">{"·"}</RoundIconButton>],
-  /* 36 px: a caixa de contribuição e a pílula de ordenar, desde 5/11. */
-  ["botão redondo de 36 px", <RoundIconButton label="Adicionar imagem">{"·"}</RoundIconButton>],
+  /* Com a cor da ação: menu aberto, ou avião com texto para enviar. */
+  [
+    "botão redondo vestindo a ação",
+    <RoundIconButton label="Contribuir" acao>
+      {"·"}
+    </RoundIconButton>,
+  ],
   /*
-    Sem círculo: os três pontos da contribuição, desde 7/11. O círculo
-    pedia atenção que o controle não merece — ele é o terceiro item de um
-    cartão cujo assunto é o texto de outra pessoa.
+    Sobre a foto da capa: o único lugar em que o glifo ganha auréola, porque
+    o véu da capa é transparente no topo e ali não há disco para separá-lo
+    da imagem.
   */
   [
-    "botão redondo sem círculo",
-    <RoundIconButton label="Opções" nu>
+    "botão redondo sobre a foto",
+    <RoundIconButton label="Mais opções" sobreFoto>
       {"·"}
     </RoundIconButton>,
   ],
@@ -602,34 +608,67 @@ describe("a janela é portal, e portal não existe no servidor", () => {
   });
 });
 
-describe("o botão redondo sem círculo", () => {
-  it("não tem fundo nenhum, e o redondo continua só no hover", () => {
+describe("o botão redondo", () => {
+  it("não tem disco em variante nenhuma", () => {
     /*
-      Os três pontos da contribuição (pedido do PO, 7/11). Snapshot
-      sozinho não é barreira aqui: qualquer um dos dois lados muda o
-      snapshot, e atualizar snapshot é reflexo. Esta medida diz **qual**
-      classe não pode voltar.
+      **O disco saiu do Hub inteiro** — PO, 12 de dezembro de 2026, no PDF
+      "Correções global": "não é necessário esse círculo em volta dos ícones
+      (...) e também para todo o sistema".
+
+      Snapshot sozinho não é barreira: qualquer mudança move o snapshot, e
+      atualizar snapshot é reflexo. Esta medida diz **o que não pode voltar**,
+      e varre as cinco variantes de uma vez — a próxima que nascer com fundo
+      reprova aqui, não numa revisão de tela.
     */
-    const nu = renderToStaticMarkup(
-      <RoundIconButton label="Opções" nu>
+    const variantes = {
+      padrão: <RoundIconButton label="Opções">{"·"}</RoundIconButton>,
+      ativo: (
+        <RoundIconButton label="Opções" ativo controla="x">
+          {"·"}
+        </RoundIconButton>
+      ),
+      ação: (
+        <RoundIconButton label="Contribuir" acao>
+          {"·"}
+        </RoundIconButton>
+      ),
+      desativado: (
+        <RoundIconButton label="Contribuir" disabled disabledHint="falta texto">
+          {"·"}
+        </RoundIconButton>
+      ),
+      "sobre a foto": (
+        <RoundIconButton label="Mais opções" sobreFoto>
+          {"·"}
+        </RoundIconButton>
+      ),
+    };
+
+    for (const [nome, elemento] of Object.entries(variantes)) {
+      const html = renderToStaticMarkup(elemento);
+      const fundos = html.match(/\bbg-[\w/-]+/g) ?? [];
+      expect(fundos, `a variante "${nome}" voltou a ter disco`).toEqual([]);
+    }
+  });
+
+  it("sobre a foto o glifo ganha auréola, e o tamanho não muda", () => {
+    /*
+      A auréola é o que substitui o disco no único lugar que dependia dele:
+      o topo da capa, onde o véu é transparente e a foto pode ser branca.
+      Sem esta medida ela some em silêncio — nada quebra, o ícone só
+      desaparece em metade das capas.
+
+      E o alvo de clique continua 44 px: tirar o disco foi para o botão
+      **parecer** do tamanho do ícone, nunca para a mão ter menos onde
+      acertar.
+    */
+    const html = renderToStaticMarkup(
+      <RoundIconButton label="Mais opções" sobreFoto>
         {"·"}
       </RoundIconButton>,
     );
-    expect(nu).not.toContain("bg-paper");
-
-    /*
-      E o irmão com círculo continua tendo fundo: senão este teste passaria
-      verde com a variante inteira apagada.
-
-      O fundo é `vidro` desde 30 de novembro de 2026 — era `paper`. Estes
-      botões ficam sobre a capa, que é uma foto: o disco branco opaco colava
-      em cima da imagem, e o vidro deixa a foto passar embaçada. O que o teste
-      mede continua sendo o mesmo: que o círculo **tem** fundo e o `nu` não.
-    */
-    const comCirculo = renderToStaticMarkup(
-      <RoundIconButton label="Opções">{"·"}</RoundIconButton>,
-    );
-    expect(comCirculo).toContain("bg-vidro");
+    expect(html).toContain("hub-glifo-sobre-foto");
+    expect(html).toContain("size-btnRound");
   });
 });
 

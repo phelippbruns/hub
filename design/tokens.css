@@ -85,6 +85,8 @@
   --s-haloBusca: 0 0 0 3px rgb(166 156 251 / 0.45);
   --s-anelProprio: inset 0 0 0 1px rgb(166 156 251 / 0.4);
   --s-fileteDaDica: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  --s-glifoSobreFoto: drop-shadow(0 0 1px rgb(20 17 31 / 0.95))
+    drop-shadow(0 1px 3px rgb(20 17 31 / 0.7));
 }
 
 /* O escuro é a classe `escuro` no `<html>`, resolvida antes da primeira
