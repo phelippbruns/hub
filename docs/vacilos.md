@@ -1815,3 +1815,53 @@ está no `faustao.md` porque eu havia escrito a causa errada no plano.
 
 **Estado:** ✅ Feito. Três asserções na jornada: uma de regressão (o
 amarelo) e duas de vigilância, que nunca viram o defeito vermelho.
+
+## 42. A RN13 passou de 1 para 3 imagens, e a mídia saiu das colunas
+
+**12 de dezembro de 2026.** O PO, no item 8 do PDF "Correções global": "é
+permitido enviar até 3 imagens, similar ao post no perfil".
+
+A RN13 dizia "com GIF ou 1 imagem" desde o escopo original. É a primeira
+mudança de regra de negócio desta rodada — as outras oito eram desenho — e
+a única com migration.
+
+*O que ela custou por baixo:* a mídia da contribuição morava nas colunas de
+`answers` (`media_url`, `media_width`, `media_height`, `media_still_url`),
+e uma coluna só guarda uma imagem. Virou `answer_media`, uma linha por
+imagem, com `posicao` — a ordem é a de escolha, porque três fotos de uma
+sequência contam outra história embaralhadas. A migration transporta o que
+existia na mesma transação, e um teste de banco vigia o invariante que
+sobra: `media_kind` preenchido e nenhuma linha filha é imagem perdida.
+
+*O que não mudou, de propósito:* **GIF e imagem continuam excludentes, e o
+GIF é um só.** Não foi pedido, e três movimentos competindo entre si é o
+que o Princípio 3 recusa. O post do perfil aceita 10 porque lá a foto é
+parte de um texto de autor; na contribuição ela é uma fala.
+
+*E `media_kind` continuou coluna de `answers`.* É ela que sustenta o
+`CHECK` contra cartão em branco. Passá-la para a tabela filha transformaria
+"a contribuição tem um tipo" em algo que o banco não consegue afirmar.
+
+**Estado:** ✅ Feito. Três imagens na ordem, a quarta recusada nas duas
+barreiras — a tela e `createAnswer` —, e as três por linha medidas por
+posição, não por visibilidade.
+
+## 43. O tempo de leitura saiu da tela, e a data foi para o fim
+
+**12 de dezembro de 2026.** O PO, no item 9 do mesmo PDF: "não é necessário
+o tempo de leitura, a ordem deve ser Titulo, texto do post, data".
+
+A linha de contexto — "há 2 dias · 4 min de leitura" — ficava **acima** do
+título desde que o post nasceu, e com ela o leitor encontrava o contexto
+antes de saber do que se tratava. O tempo de leitura em si era promessa de
+blog: útil numa lista de muitos posts, não dentro do que a pessoa já abriu.
+
+*O que ficou:* a coluna `read_minutes` e o cálculo. Apagar coluna por um
+texto que saiu da tela é migration por nada, e ela é a base de qualquer
+prévia futura. Este era o **único** lugar que a mostrava — a lista do
+perfil já tinha perdido a sua em 10 de dezembro.
+
+*E a ordem se mede pela posição, não pelo HTML.* Um `order` do CSS mudaria
+o que a pessoa lê sem mudar o DOM, e é a tela que o PO está olhando.
+
+**Estado:** ✅ Feito.

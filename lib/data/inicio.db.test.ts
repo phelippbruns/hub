@@ -154,7 +154,7 @@ describe('o que conta como "nova"', () => {
 
   it("a minha própria resposta não é novidade para mim", async () => {
     const { eu, t } = await cenario();
-    await createAnswer(viewerFor(eu.id), { topicId: t.id, text: "respondi eu", media: null });
+    await createAnswer(viewerFor(eu.id), { topicId: t.id, text: "respondi eu", midias: null });
 
     const [seguido] = await topicosQueSigoComNovas(viewerFor(eu.id));
     expect(seguido?.novas).toBe(0);
@@ -182,9 +182,9 @@ describe('"depois da sua" é outra conta', () => {
     await joinCommunity(viewerFor(eu.id), c.id);
     const t = await topico(dona, c.id, "conversa longa");
 
-    await createAnswer(viewerFor(eu.id), { topicId: t.id, text: "primeira minha", media: null });
+    await createAnswer(viewerFor(eu.id), { topicId: t.id, text: "primeira minha", midias: null });
     await responderam(t.id, 2, new Date());
-    await createAnswer(viewerFor(eu.id), { topicId: t.id, text: "segunda minha", media: null });
+    await createAnswer(viewerFor(eu.id), { topicId: t.id, text: "segunda minha", midias: null });
     await responderam(t.id, 3, new Date(Date.now() + 1000));
 
     // Se contasse da primeira, diria 5. A pessoa já leu as duas do meio.
@@ -200,7 +200,7 @@ describe('"depois da sua" é outra conta', () => {
 
     const respondi = await topico(dona, c.id, "respondi aqui");
     await topico(eu, c.id, "só criei");
-    await createAnswer(viewerFor(eu.id), { topicId: respondi.id, text: "oi", media: null });
+    await createAnswer(viewerFor(eu.id), { topicId: respondi.id, text: "oi", midias: null });
 
     const minhas = await minhasUltimasInteracoes(viewerFor(eu.id));
     expect(minhas.map((m) => m.topicId)).toEqual([respondi.id]);
@@ -221,7 +221,7 @@ describe("Princípio 1: pessoas não definem o Início", () => {
       await createAnswer(viewerFor(quem.id), {
         topicId: t.id,
         text: `resposta ${i}`,
-        media: null,
+        midias: null,
       });
     }
 
@@ -239,8 +239,8 @@ describe("Princípio 1: pessoas não definem o Início", () => {
     const t = await topico(seguida, c.id, "assunto");
 
     await followProfile(viewerFor(eu.id), seguida.id);
-    await createAnswer(viewerFor(seguida.id), { topicId: t.id, text: "da Lia", media: null });
-    await createAnswer(viewerFor(estranha.id), { topicId: t.id, text: "da outra", media: null });
+    await createAnswer(viewerFor(seguida.id), { topicId: t.id, text: "da Lia", midias: null });
+    await createAnswer(viewerFor(estranha.id), { topicId: t.id, text: "da outra", midias: null });
 
     const interacoes = await interacoesDeQuemSigo(viewerFor(eu.id));
     expect(interacoes.map((i) => i.quem.nome)).toEqual(["Lia Souza", "Lia Souza"]);
@@ -253,7 +253,7 @@ describe("Princípio 1: pessoas não definem o Início", () => {
     await followProfile(viewerFor(eu.id), seguida.id);
 
     const t = await topico(seguida, c.id, "criei isto");
-    await createAnswer(viewerFor(seguida.id), { topicId: t.id, text: "e respondi", media: null });
+    await createAnswer(viewerFor(seguida.id), { topicId: t.id, text: "e respondi", midias: null });
 
     const interacoes = await interacoesDeQuemSigo(viewerFor(eu.id));
     expect(interacoes.map((i) => i.oQueFez).sort()).toEqual(["criou", "respondeu"]);
@@ -265,7 +265,7 @@ describe("Princípio 1: pessoas não definem o Início", () => {
     const c = await comunidade("Música", seguida);
     const t = await topico(seguida, c.id, "assunto");
     await followProfile(viewerFor(eu.id), seguida.id);
-    await createAnswer(viewerFor(seguida.id), { topicId: t.id, text: "oi", media: null });
+    await createAnswer(viewerFor(seguida.id), { topicId: t.id, text: "oi", midias: null });
 
     expect(await interacoesDeQuemSigo(viewerFor(eu.id))).not.toHaveLength(0);
 
@@ -432,7 +432,7 @@ describe("o feed do Início", () => {
     await followTopic(viewerFor(eu.id), t.id);
     await followCommunity(viewerFor(eu.id), c.id);
     await followProfile(viewerFor(eu.id), outra.id);
-    await createAnswer(viewerFor(outra.id), { topicId: t.id, text: "eu vou", media: null });
+    await createAnswer(viewerFor(outra.id), { topicId: t.id, text: "eu vou", midias: null });
 
     const feed = await feedDoInicio(viewerFor(eu.id));
 
@@ -604,7 +604,7 @@ describe("o feed do Início", () => {
     const c = await comunidade("Música", eu);
     const t = await topico(eu, c.id, "meu assunto");
     await followTopic(viewerFor(eu.id), t.id);
-    await createAnswer(viewerFor(eu.id), { topicId: t.id, text: "eu mesmo", media: null });
+    await createAnswer(viewerFor(eu.id), { topicId: t.id, text: "eu mesmo", midias: null });
 
     const feed = await feedDoInicio(viewerFor(eu.id));
 
@@ -618,7 +618,7 @@ describe("o feed do Início", () => {
     await joinCommunity(viewerFor(outra.id), c.id);
     await followProfile(viewerFor(eu.id), outra.id);
     const t = await topico(eu, c.id, "assunto");
-    await createAnswer(viewerFor(outra.id), { topicId: t.id, text: "oi", media: null });
+    await createAnswer(viewerFor(outra.id), { topicId: t.id, text: "oi", midias: null });
 
     expect(await feedDoInicio(viewerFor(eu.id))).toHaveLength(1);
 
@@ -771,8 +771,8 @@ describe("o feed do Início", () => {
         topicId: t.id,
         authorId: outra.id,
         text: "",
-        mediaUrl: "contribuicao/algum.webp",
         mediaKind: "gif",
+        media: { create: { posicao: 0, url: "contribuicao/algum.webp" } },
         createdAt: HA(1),
       },
     });

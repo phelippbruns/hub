@@ -51,7 +51,7 @@ async function cenario() {
   const contribuicao = await createAnswer(viewerFor(jo.id), {
     topicId: topico.id,
     text: "Foi num galpão em Curitiba.",
-    media: null,
+    midias: null,
   });
 
   return { lia, jo, comunidade, topico, contribuicao };
@@ -218,17 +218,17 @@ describe("RN15: apagar e ordenar", () => {
     const antiga = await createAnswer(viewerFor(jo.id), {
       topicId: topico.id,
       text: "a antiga, empatada",
-      media: null,
+      midias: null,
     });
     const recente = await createAnswer(viewerFor(rui.id), {
       topicId: topico.id,
       text: "a recente, empatada",
-      media: null,
+      midias: null,
     });
     const campea = await createAnswer(viewerFor(lia.id), {
       topicId: topico.id,
       text: "a campeã",
-      media: null,
+      midias: null,
     });
 
     // Duas estrelas na campeã, uma em cada empatada.
@@ -266,7 +266,7 @@ describe("RN15: apagar e ordenar", () => {
     const segunda = await createAnswer(viewerFor(jo.id), {
       topicId: topico.id,
       text: "a segunda, sem estrela",
-      media: null,
+      midias: null,
     });
     void segunda;
 

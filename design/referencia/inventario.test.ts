@@ -43,7 +43,7 @@ describe("o andador de imports", () => {
     expect(nomes).not.toContain("LevelMarkSize");
   });
 
-  it("o barril tem 68 componentes", () => {
+  it("o barril tem 66 componentes", () => {
     /*
      * O número está no CLAUDE.md e é a base do relatório de cobertura.
      * Inflado por tipos ele daria 71 — e número inflado num relatório de
@@ -70,8 +70,15 @@ describe("o andador de imports", () => {
      * o painel lateral do tópico, do encontro e do post pelo modal, que tem
      * largura fixa — e sem painel para arrastar, a alça perdeu as três
      * telas de uma vez. Mesma regra das três linhas acima.
+     *
+     * 65 → 66 em 12 de dezembro de 2026: `GradeDeImagens`. O PO pediu três
+     * imagens por linha em dois lugares do mesmo PDF — na contribuição
+     * (item 8) e no post (item 9) —, e é um pedido só escrito duas vezes.
+     * Mora no design system porque uma feature não importa de outra: a
+     * faixa do editor de post ficaria inalcançável para a caixa de
+     * contribuição.
      */
-    expect(componentesDoBarril()).toHaveLength(65);
+    expect(componentesDoBarril()).toHaveLength(66);
   });
 
   it("todo arquivo do barril existe", () => {

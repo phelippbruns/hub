@@ -462,7 +462,8 @@ test.describe("a mídia da contribuição", () => {
     await campoDeImagemDaContribuicao(page).setInputFiles("public/icons/icon-512.png");
     await botaoDeContribuir(page).click();
     await esperarNoBanco(
-      `SELECT 1 FROM answers WHERE text = '${comFoto}' AND media_url IS NOT NULL`,
+      `SELECT 1 FROM answers a JOIN answer_media m ON m.answer_id = a.id
+         WHERE a.text = '${comFoto}'`,
     );
 
     /*
@@ -471,8 +472,9 @@ test.describe("a mídia da contribuição", () => {
      * que o navegador disse.
      */
     const [medida] = await consultar<{ w: string; h: string }>(
-      `SELECT media_width::text AS w, media_height::text AS h
-         FROM answers WHERE text = '${comFoto}'`,
+      `SELECT m.width::text AS w, m.height::text AS h
+         FROM answers a JOIN answer_media m ON m.answer_id = a.id AND m.posicao = 0
+        WHERE a.text = '${comFoto}'`,
     );
     expect(medida).toEqual({ w: "512", h: "512" });
 
@@ -512,7 +514,8 @@ test.describe("a mídia da contribuição", () => {
     await campoDeImagemDaContribuicao(page).setInputFiles("public/icons/icon-512.png");
     await botaoDeContribuir(page).click();
     await esperarNoBanco(
-      `SELECT 1 FROM answers WHERE text = 'para ampliar' AND media_url IS NOT NULL`,
+      `SELECT 1 FROM answers a JOIN answer_media m ON m.answer_id = a.id
+         WHERE a.text = 'para ampliar'`,
     );
     await page.goto(endereco);
 

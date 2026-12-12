@@ -107,7 +107,7 @@ describe("RN13: responder", () => {
     const estranha = await makeProfile();
 
     await expect(
-      createAnswer(viewerFor(estranha.id), { topicId: topico.id, text: "oi", media: null }),
+      createAnswer(viewerFor(estranha.id), { topicId: topico.id, text: "oi", midias: null }),
     ).rejects.toThrow();
   });
 
@@ -117,7 +117,7 @@ describe("RN13: responder", () => {
     // A tela avisa antes; isto é a regra, que vale mesmo sem a tela.
     for (const texto of ["olha meusite.com", "meusite ponto com", "fulano@exemplo.com"]) {
       await expect(
-        createAnswer(viewerFor(jo.id), { topicId: topico.id, text: texto, media: null }),
+        createAnswer(viewerFor(jo.id), { topicId: topico.id, text: texto, midias: null }),
       ).rejects.toThrow(/RN16|links/i);
     }
   });
@@ -126,11 +126,11 @@ describe("RN13: responder", () => {
     const { jo, topico } = await cenario();
 
     await expect(
-      createAnswer(viewerFor(jo.id), { topicId: topico.id, text: "a".repeat(241), media: null }),
+      createAnswer(viewerFor(jo.id), { topicId: topico.id, text: "a".repeat(241), midias: null }),
     ).rejects.toThrow();
 
     await expect(
-      createAnswer(viewerFor(jo.id), { topicId: topico.id, text: "a".repeat(240), media: null }),
+      createAnswer(viewerFor(jo.id), { topicId: topico.id, text: "a".repeat(240), midias: null }),
     ).resolves.toBeTruthy();
   });
 
@@ -140,14 +140,114 @@ describe("RN13: responder", () => {
     const resposta = await createAnswer(viewerFor(jo.id), {
       topicId: topico.id,
       text: "com foto",
-      media: { caminho: "respostas/abc.jpg", kind: "image" },
+      midias: [{ caminho: "respostas/abc.jpg", kind: "image" }],
     });
 
     // O depósito é privado: o endereço é assinado na hora de exibir, e por
     // isso não pode ser guardado.
-    const gravada = await db.answer.findUniqueOrThrow({ where: { id: resposta.id } });
-    expect(gravada.mediaUrl).toBe("respostas/abc.jpg");
+    const gravada = await db.answer.findUniqueOrThrow({
+      where: { id: resposta.id },
+      include: { media: true },
+    });
+    expect(gravada.media.map((m) => m.url)).toEqual(["respostas/abc.jpg"]);
     expect(gravada.mediaKind).toBe("image");
+  });
+
+  it("RN13: três imagens ficam na ordem de escolha", async () => {
+    const { jo, topico } = await cenario();
+
+    const resposta = await createAnswer(viewerFor(jo.id), {
+      topicId: topico.id,
+      text: "três de uma vez",
+      midias: [
+        { caminho: "respostas/a.jpg", kind: "image", largura: 100, altura: 80 },
+        { caminho: "respostas/b.jpg", kind: "image" },
+        { caminho: "respostas/c.jpg", kind: "image" },
+      ],
+    });
+
+    /*
+     * A ordem é a de escolha, e é a coluna `posicao` que a guarda. Sem ela
+     * a lista sairia na ordem que o Postgres quiser — e três fotos de uma
+     * sequência contam uma história diferente embaralhadas.
+     */
+    const gravada = await db.answer.findUniqueOrThrow({
+      where: { id: resposta.id },
+      include: { media: { orderBy: { posicao: "asc" } } },
+    });
+    expect(gravada.media.map((m) => [m.posicao, m.url])).toEqual([
+      [0, "respostas/a.jpg"],
+      [1, "respostas/b.jpg"],
+      [2, "respostas/c.jpg"],
+    ]);
+    expect(gravada.media.at(0)?.width).toBe(100);
+    expect(gravada.mediaKind).toBe("image");
+
+    // E a lista que a tela desenha devolve as três, na mesma ordem.
+    const lista = await respostasDoTopico(viewerFor(jo.id), topico.id);
+    expect(lista?.respostas.at(-1)?.midias.map((midia) => midia.largura)).toEqual([
+      100,
+      null,
+      null,
+    ]);
+  });
+
+  it("RN13: a quarta imagem é recusada", async () => {
+    const { jo, topico } = await cenario();
+
+    await expect(
+      createAnswer(viewerFor(jo.id), {
+        topicId: topico.id,
+        text: "quatro",
+        midias: ["a", "b", "c", "d"].map((letra) => ({
+          caminho: `respostas/${letra}.jpg`,
+          kind: "image" as const,
+        })),
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("RN13: GIF e imagem não vão juntos, e o GIF é um só", async () => {
+    const { jo, topico } = await cenario();
+
+    await expect(
+      createAnswer(viewerFor(jo.id), {
+        topicId: topico.id,
+        text: "os dois",
+        midias: [
+          { caminho: "respostas/a.jpg", kind: "image" },
+          { caminho: "https://media.giphy.com/abc.gif", kind: "gif" },
+        ],
+      }),
+    ).rejects.toThrow();
+
+    await expect(
+      createAnswer(viewerFor(jo.id), {
+        topicId: topico.id,
+        text: "dois GIFs",
+        midias: [
+          { caminho: "https://media.giphy.com/a.gif", kind: "gif" },
+          { caminho: "https://media.giphy.com/b.gif", kind: "gif" },
+        ],
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("nenhuma contribuição com mídia ficou sem imagem na migration", async () => {
+    /*
+     * A migration de 12 de dezembro de 2026 tirou a mídia das colunas de
+     * `answers` e a pôs em `answer_media`, transportando o que existia. O
+     * invariante que sobra é este: **`media_kind` preenchido e nenhuma
+     * linha filha é imagem perdida** — e ele vale em qualquer banco onde a
+     * migration rodou, incluindo o de produção.
+     *
+     * Ele vigia, não reproduz: aqui o banco nasce vazio a cada teste, então
+     * quem ele pega é a escrita nova que gravar o tipo e esquecer a imagem.
+     */
+    const orfas = await db.answer.count({
+      where: { mediaKind: { not: null }, media: { none: {} } },
+    });
+    expect(orfas).toBe(0);
   });
 
   it("RN13: só um GIF já é resposta, sem nada escrito", async () => {
@@ -156,7 +256,7 @@ describe("RN13: responder", () => {
     const resposta = await createAnswer(viewerFor(jo.id), {
       topicId: topico.id,
       text: "",
-      media: { caminho: "https://media.giphy.com/abc.gif", kind: "gif" },
+      midias: [{ caminho: "https://media.giphy.com/abc.gif", kind: "gif" }],
     });
 
     const gravada = await db.answer.findUniqueOrThrow({ where: { id: resposta.id } });
@@ -170,7 +270,7 @@ describe("RN13: responder", () => {
     const resposta = await createAnswer(viewerFor(jo.id), {
       topicId: topico.id,
       text: "   ",
-      media: { caminho: "respostas/abc.jpg", kind: "image" },
+      midias: [{ caminho: "respostas/abc.jpg", kind: "image" }],
     });
 
     expect(resposta.text).toBe("");
@@ -180,7 +280,7 @@ describe("RN13: responder", () => {
     const { jo, topico } = await cenario();
 
     await expect(
-      createAnswer(viewerFor(jo.id), { topicId: topico.id, text: "", media: null }),
+      createAnswer(viewerFor(jo.id), { topicId: topico.id, text: "", midias: null }),
     ).rejects.toThrow(/texto|imagem|GIF/i);
   });
 
@@ -205,7 +305,7 @@ describe("RN14: apagar a própria resposta", () => {
     const resposta = await createAnswer(viewerFor(jo.id), {
       topicId: topico.id,
       text: "vou apagar isso",
-      media: null,
+      midias: null,
     });
 
     const antes = await topicoPorEndereco(viewerFor(lia.id), comunidade.slug, topico.slug);
@@ -225,7 +325,7 @@ describe("RN14: apagar a própria resposta", () => {
     const resposta = await createAnswer(viewerFor(jo.id), {
       topicId: topico.id,
       text: "minha resposta",
-      media: null,
+      midias: null,
     });
 
     // A Lia modera a comunidade, então ela pode (RN33) — quem não pode é
@@ -237,7 +337,7 @@ describe("RN14: apagar a própria resposta", () => {
 
   it("a página marca qual resposta é minha", async () => {
     const { lia, jo, comunidade, topico } = await cenario();
-    await createAnswer(viewerFor(jo.id), { topicId: topico.id, text: "do Jo", media: null });
+    await createAnswer(viewerFor(jo.id), { topicId: topico.id, text: "do Jo", midias: null });
 
     const paraJo = await topicoPorEndereco(viewerFor(jo.id), comunidade.slug, topico.slug);
     expect(paraJo.answers?.[0]?.souAutor).toBe(true);
@@ -328,8 +428,8 @@ describe("a ordem das respostas", () => {
   it("sem estrela, lê da mais antiga para a mais nova", async () => {
     const { lia, jo, topico, comunidade } = await cenario();
 
-    await createAnswer(viewerFor(lia.id), { topicId: topico.id, text: "primeira", media: null });
-    await createAnswer(viewerFor(jo.id), { topicId: topico.id, text: "segunda", media: null });
+    await createAnswer(viewerFor(lia.id), { topicId: topico.id, text: "primeira", midias: null });
+    await createAnswer(viewerFor(jo.id), { topicId: topico.id, text: "segunda", midias: null });
 
     const tela = await topicoPorEndereco(viewerFor(lia.id), comunidade.slug, topico.slug);
 
@@ -365,22 +465,22 @@ describe("a ordem das respostas", () => {
     const antiga = await createAnswer(viewerFor(lia.id), {
       topicId: topico.id,
       text: "estrelada antiga",
-      media: null,
+      midias: null,
     });
     const nova = await createAnswer(viewerFor(jo.id), {
       topicId: topico.id,
       text: "estrelada nova",
-      media: null,
+      midias: null,
     });
     await createAnswer(viewerFor(lia.id), {
       topicId: topico.id,
       text: "sem estrela antiga",
-      media: null,
+      midias: null,
     });
     await createAnswer(viewerFor(jo.id), {
       topicId: topico.id,
       text: "sem estrela nova",
-      media: null,
+      midias: null,
     });
 
     // Uma estrela em cada: elas empatam, e o empate é o que está em jogo.
@@ -402,12 +502,12 @@ describe("a ordem das respostas", () => {
     const duas = await createAnswer(viewerFor(lia.id), {
       topicId: topico.id,
       text: "duas estrelas",
-      media: null,
+      midias: null,
     });
     const uma = await createAnswer(viewerFor(jo.id), {
       topicId: topico.id,
       text: "uma estrela",
-      media: null,
+      midias: null,
     });
 
     await alternarEstrela(viewerFor(lia.id), duas!.id);
@@ -421,8 +521,8 @@ describe("a ordem das respostas", () => {
   it("dá para ler como conversa, da primeira para a última", async () => {
     const { lia, jo, topico } = await cenario();
 
-    await createAnswer(viewerFor(lia.id), { topicId: topico.id, text: "primeira", media: null });
-    await createAnswer(viewerFor(jo.id), { topicId: topico.id, text: "segunda", media: null });
+    await createAnswer(viewerFor(lia.id), { topicId: topico.id, text: "primeira", midias: null });
+    await createAnswer(viewerFor(jo.id), { topicId: topico.id, text: "segunda", midias: null });
 
     const respostas =
       (await respostasDoTopico(viewerFor(lia.id), topico.id, "antigas"))?.respostas ?? [];
@@ -445,7 +545,7 @@ describe("marcar com #, * e @", () => {
     await createAnswer(viewerFor(lia.id), {
       topicId: topico.id,
       text: `olha @jo, isso é da #${comunidade.slug} e lembra *${vizinho.slug} — nada de #naoexiste`,
-      media: null,
+      midias: null,
     });
 
     const [resposta] = (await respostasDoTopico(viewerFor(lia.id), topico.id))?.respostas ?? [];
@@ -483,7 +583,7 @@ describe("marcar com #, * e @", () => {
     await createAnswer(viewerFor(lia.id), {
       topicId: topico.id,
       text: `tem isso em *${deFora.slug} também`,
-      media: null,
+      midias: null,
     });
 
     const [resposta] = (await respostasDoTopico(viewerFor(lia.id), topico.id))?.respostas ?? [];
@@ -496,7 +596,7 @@ describe("marcar com #, * e @", () => {
     await createAnswer(viewerFor(jo.id), {
       topicId: topico.id,
       text: `vem para a #${comunidade.slug}`,
-      media: null,
+      midias: null,
     });
 
     // Referência não é convocação: avisar a comunidade inteira porque

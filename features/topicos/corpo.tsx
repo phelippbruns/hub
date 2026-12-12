@@ -288,20 +288,28 @@ async function Contribuicoes({
               // RN15: o total, e se **eu** dei. Nunca quem deu.
               estrelas: resposta.starCount,
               estrelada: resposta.estrelada,
-              imagem: resposta.mediaHref,
-              tipoDaMidia: resposta.mediaKind,
-              // Item 9.4: o quadro parado é do GIPHY, público — não
-              // precisa de assinatura como a imagem enviada.
-              midiaParada: resposta.mediaStillUrl,
               /*
+                RN13: até três, na ordem em que foram escolhidas. As que
+                não têm endereço assinado ficam de fora — imagem que não
+                carrega é pior que imagem que não existe.
+
                 Item 9.2: as medidas do envio. Nulas nas contribuições
                 anteriores a 7 de novembro de 2026 — elas continuam
-                aparecendo, só sem o espaço reservado.
+                aparecendo, só sem o espaço reservado. Item 9.4: o quadro
+                parado é do GIPHY, público, e não precisa de assinatura.
               */
-              medidasDaMidia:
-                resposta.mediaWidth !== null && resposta.mediaHeight !== null
-                  ? { largura: resposta.mediaWidth, altura: resposta.mediaHeight }
-                  : null,
+              imagens: resposta.midias.flatMap((midia) =>
+                midia.href === null
+                  ? []
+                  : [
+                      {
+                        url: midia.href,
+                        parado: midia.parado,
+                        tipo: resposta.mediaKind ?? ("image" as const),
+                        medidas: { largura: midia.largura, altura: midia.altura },
+                      },
+                    ],
+              ),
               /*
                 Nova desde a última visita, para o anel amarelo. Mesmo
                 critério do separador — e a própria não conta, porque

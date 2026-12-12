@@ -5,6 +5,7 @@
  * é conveniência; isto é a regra.
  */
 import { z } from "zod";
+import { MAXIMO_DE_IMAGENS } from "@/lib/midia/limites";
 import { TIPOS_DE_STATUS, limiteDoStatus } from "@/lib/status";
 import { LIMITE_DO_TITULO } from "@/features/perfil/blog/shared";
 import { ZOOM_MAXIMO, ZOOM_MINIMO } from "@/lib/midia/enquadramento";
@@ -125,35 +126,35 @@ export const handleSchema = z
 export const uuidSchema = z.uuid();
 
 /**
- * RN08/RN13/RN25: GIF ou 1 imagem — nunca os dois, nunca mais de uma.
+ * RN08/RN13/RN25: uma mídia — GIF ou imagem.
  *
  * Para imagem, `caminho` é a posição no depósito (`respostas/<id>.jpg`), não
  * um endereço: o depósito é privado e o endereço é assinado na hora de
  * exibir. Para GIF, é a URL do GIPHY, que é pública por natureza.
  */
-export const mediaSchema = z
-  .object({
-    caminho: z.string().min(1).max(500),
-    kind: z.enum(["image", "gif"]),
-    /*
-     * As medidas, para a tela reservar o espaço e a lista não pular.
-     *
-     * Opcionais: o GIPHY pode não mandá-las, e imagem que o leitor de
-     * bytes não reconhece também não tem medida. Sem elas a mídia
-     * aparece do mesmo jeito — só sem o espaço reservado, que é como
-     * era antes de 7 de novembro de 2026.
-     *
-     * O teto de 20000 não é zelo: o número vem do GIPHY por um campo de
-     * texto, e um valor absurdo viraria um bloco de milhões de pixels
-     * reservado na tela.
-     */
-    largura: z.number().int().positive().max(20_000).nullish(),
-    altura: z.number().int().positive().max(20_000).nullish(),
-    /** Só GIF: o primeiro quadro, para ele ficar parado na lista. */
-    parado: z.string().max(500).nullish(),
-  })
-  .nullable()
-  .default(null);
+export const itemDeMidiaSchema = z.object({
+  caminho: z.string().min(1).max(500),
+  kind: z.enum(["image", "gif"]),
+  /*
+   * As medidas, para a tela reservar o espaço e a lista não pular.
+   *
+   * Opcionais: o GIPHY pode não mandá-las, e imagem que o leitor de
+   * bytes não reconhece também não tem medida. Sem elas a mídia
+   * aparece do mesmo jeito — só sem o espaço reservado, que é como
+   * era antes de 7 de novembro de 2026.
+   *
+   * O teto de 20000 não é zelo: o número vem do GIPHY por um campo de
+   * texto, e um valor absurdo viraria um bloco de milhões de pixels
+   * reservado na tela.
+   */
+  largura: z.number().int().positive().max(20_000).nullish(),
+  altura: z.number().int().positive().max(20_000).nullish(),
+  /** Só GIF: o primeiro quadro, para ele ficar parado na lista. */
+  parado: z.string().max(500).nullish(),
+});
+
+/** O mesmo item, anulável: é a forma que tópico e Cabine usam, com uma só. */
+export const mediaSchema = itemDeMidiaSchema.nullable().default(null);
 
 /** RN08: nome e descrição de até 240 caracteres. */
 export const createTopicSchema = z.object({
@@ -180,11 +181,34 @@ export const createAnswerSchema = z
       .refine((value) => !contemLink(value), {
         message: "RN16: links não são aceitos",
       }),
-    media: mediaSchema,
+    /*
+      **Uma lista, de 1 a 3** — RN13, desde 12 de dezembro de 2026. Nula
+      quando a contribuição é só texto.
+      
+      O `kind` vem em cada item e o `.refine` abaixo exige que seja o mesmo
+      em todos: GIF e imagem continuam excludentes, e a contribuição tem um
+      tipo só. É essa invariante que deixa `answers.media_kind` continuar
+      sendo coluna — e, com ela, o CHECK contra cartão em branco continuar
+      sendo CHECK.
+    */
+    /*
+      `default(null)` como o `mediaSchema` do tópico: "não mandei mídia" e
+      "mandei nenhuma" são a mesma contribuição, e exigir a chave faria toda
+      chamada de só texto escrever `midias: null` sem ganhar nada.
+    */
+    midias: z.array(itemDeMidiaSchema).min(1).max(MAXIMO_DE_IMAGENS).nullable().default(null),
   })
-  .refine((entrada) => entrada.text.length > 0 || entrada.media !== null, {
+  .refine((entrada) => entrada.text.length > 0 || entrada.midias !== null, {
     message: "A resposta precisa de texto, de uma imagem ou de um GIF",
     path: ["text"],
+  })
+  .refine((entrada) => new Set(entrada.midias?.map((m) => m.kind)).size <= 1, {
+    message: "RN13: GIF e imagem não vão juntos",
+    path: ["midias"],
+  })
+  .refine((entrada) => !(entrada.midias?.[0]?.kind === "gif" && entrada.midias.length > 1), {
+    message: "RN13: o GIF é um só",
+    path: ["midias"],
   });
 
 /**

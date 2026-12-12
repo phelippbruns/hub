@@ -119,3 +119,21 @@ export const QUALIDADE = 80;
 export function ehDoGiphy(valor: string): boolean {
   return /^https:\/\/[a-z0-9.-]*giphy\.com\//i.test(valor);
 }
+
+/**
+ * RN13: até **3 imagens** por contribuição.
+ *
+ * Era uma até 12 de dezembro de 2026, quando o PO pediu três no item 8 do
+ * PDF "Correções global": "é permitido enviar até 3 imagens, similar ao post
+ * no perfil".
+ *
+ * **GIF continua sendo um só**, e continua excludente com imagem: ele é um
+ * movimento na conversa, e três competindo entre si é o que o Princípio 3
+ * recusa. O post do perfil aceita 10 porque lá a foto é parte de um texto de
+ * autor; aqui ela é uma fala.
+ *
+ * Mora neste arquivo, e não em `lib/data/validation.ts`, porque a caixa de
+ * escrever é componente de cliente e componente de cliente não importa
+ * `lib/data/` — um reexport inocente arrasta o Prisma para o navegador.
+ */
+export const MAXIMO_DE_IMAGENS = 3;

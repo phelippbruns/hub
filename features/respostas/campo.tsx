@@ -1,12 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { useActionState, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Avatar, Button, RoundIconButton } from "@/design/components";
-import { GifIcon, ImageIcon, SendIcon } from "@/design/icons";
+import { CloseIcon, GifIcon, ImageIcon, SendIcon } from "@/design/icons";
 import { EscolherGif, type GifEscolhido } from "@/design/components";
 import { acharLink } from "@/lib/texto/links";
 import { useAvisarDeRascunho } from "@/lib/rascunho";
-import { TAMANHO_MAXIMO_EM_MB, problemaNaImagem } from "@/lib/midia/limites";
+import { MAXIMO_DE_IMAGENS, TAMANHO_MAXIMO_EM_MB, problemaNaImagem } from "@/lib/midia/limites";
 import { responder, type EstadoDaResposta } from "./actions";
 import { SugerirMarcacao } from "./sugerir-marcacao";
 import { JanelaDeEntrada, type ParaEntrar } from "@/features/comunidades/janela-de-entrada";
@@ -50,7 +50,16 @@ export function CampoDeResposta({
 }) {
   const [estado, acao, pendente] = useActionState<EstadoDaResposta, FormData>(responder, {});
   const [texto, setTexto] = useState("");
-  const [imagem, setImagem] = useState<File | null>(null);
+  /*
+   * **Até três imagens** (RN13), e a ordem é a de escolha.
+   *
+   * O estado é a lista, e o `<input type="file">` é sincronizado a partir
+   * dela por `DataTransfer` — nunca o contrário. Ler o `input.files` como
+   * fonte da verdade impediria tirar a segunda de três: `FileList` é só de
+   * leitura, então a única saída seria mandar as três e deixar o servidor
+   * decidir, que é o oposto de "o botão diz o que falta".
+   */
+  const [imagens, setImagens] = useState<File[]>([]);
   const [problemaDaImagem, setProblemaDaImagem] = useState<string | null>(null);
   const [gif, setGif] = useState<GifEscolhido | null>(null);
   const [escolhendoGif, setEscolhendoGif] = useState(false);
@@ -97,6 +106,44 @@ export function CampoDeResposta({
     el.style.height = `${el.scrollHeight}px`;
   }, [texto]);
 
+  /*
+   * As miniaturas do compositor (item 8 do PDF: "as imagens devem carregar
+   * em thumb"). Era o **nome do arquivo** até 12 de dezembro de 2026 —
+   * "IMG_4821.jpeg" não diz qual foto é, e com três escolhidas não diz
+   * nada.
+   *
+   * O endereço é local (`createObjectURL`): a imagem ainda não existe no
+   * depósito, e não vai existir até o envio ser aceito. Cada um precisa ser
+   * devolvido, senão os bytes ficam presos na memória da aba até a pessoa
+   * recarregar — e quem escolhe e troca de foto algumas vezes acumula
+   * megabytes sem nenhum sinal.
+   */
+  const miniaturas = useMemo(
+    () => imagens.map((arquivo) => URL.createObjectURL(arquivo)),
+    [imagens],
+  );
+  useEffect(
+    () => () => miniaturas.forEach((endereco) => URL.revokeObjectURL(endereco)),
+    [miniaturas],
+  );
+
+  /*
+   * O campo de arquivo recebe a lista de volta.
+   *
+   * `DataTransfer` é o único caminho para escrever num `input.files`, e é
+   * ele que faz o formulário nativo mandar exatamente as imagens que estão
+   * na tela. Sem isto, tirar uma miniatura apagaria a prévia e enviaria a
+   * foto de qualquer jeito.
+   */
+  function guardarImagens(lista: File[]) {
+    setImagens(lista);
+    const campoDeArquivo = arquivoRef.current;
+    if (!campoDeArquivo || typeof DataTransfer === "undefined") return;
+    const transporte = new DataTransfer();
+    lista.forEach((arquivo) => transporte.items.add(arquivo));
+    campoDeArquivo.files = transporte.files;
+  }
+
   // Derivado na renderização: função pura do que está escrito.
   const link = texto.trim() ? acharLink(texto) : null;
   const longoDemais = texto.length > LIMITE;
@@ -105,7 +152,7 @@ export function CampoDeResposta({
    * Decisão do PO: só um GIF ou só uma imagem já é resposta. Então o botão
    * libera com mídia escolhida, mesmo sem nada escrito.
    */
-  const temConteudo = texto.trim().length > 0 || imagem !== null || gif !== null;
+  const temConteudo = texto.trim().length > 0 || imagens.length > 0 || gif !== null;
 
   /*
    * E o mesmo fato avisa o modal que não dá para fechar calado (RN14:
@@ -154,7 +201,7 @@ export function CampoDeResposta({
     // desenha o campo cheio por um quadro antes de limpar.
     setUltimaEnviada(enviadas);
     setTexto("");
-    setImagem(null);
+    setImagens([]);
     setGif(null);
   }
 
@@ -290,9 +337,44 @@ export function CampoDeResposta({
             </span>
           ) : null}
 
-          {/* A prévia do que vai junto fica dentro da caixa, acima da fileira. */}
-          {imagem ? (
-            <span className="text-caption text-inkMuted truncate">{imagem.name}</span>
+          {/*
+            A prévia do que vai junto fica dentro da caixa, acima da fileira:
+            miniatura quadrada, com × para tirar. São no máximo três, então
+            elas cabem numa linha sem grade nenhuma.
+
+            A medida é a `postThumb` da faixa do editor de post, 120 px: é
+            o "similar ao post no perfil" que o PO escreveu, e três delas
+            cabem na largura da caixa. A `mediaThumb` de 213 px é a da
+            **exibição**, e três não caberiam.
+
+            O × é `sobreMiniatura`, a única medida de controle redondo que
+            não é 44 px — a miniatura não cabe nele.
+          */}
+          {imagens.length > 0 ? (
+            <ul className="flex flex-wrap items-center gap-1">
+              {imagens.map((arquivo, indice) => (
+                <li key={`${arquivo.name}-${arquivo.lastModified}`} className="relative">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={miniaturas.at(indice) ?? ""}
+                    alt=""
+                    className="size-postThumb rounded-sm object-cover"
+                  />
+                  <span className="absolute top-1 right-1">
+                    <RoundIconButton
+                      label={`Tirar a imagem ${indice + 1}`}
+                      sobreMiniatura
+                      onClick={() => {
+                        setProblemaDaImagem(null);
+                        guardarImagens(imagens.filter((_, outro) => outro !== indice));
+                      }}
+                    >
+                      <CloseIcon decorative className="size-iconSm" />
+                    </RoundIconButton>
+                  </span>
+                </li>
+              ))}
+            </ul>
           ) : null}
 
           {gif ? (
@@ -317,6 +399,7 @@ export function CampoDeResposta({
               ref={arquivoRef}
               type="file"
               name="imagem"
+              multiple
               accept="image/jpeg,image/png,image/webp"
               className="sr-only"
               aria-hidden="true"
@@ -326,10 +409,32 @@ export function CampoDeResposta({
                  * Conferir aqui não substitui o servidor — ele continua sendo
                  * a regra. Evita a pior falha: o envio ser cortado no caminho
                  * e a pessoa receber um erro que não diz nada.
+                 *
+                 * As escolhidas **somam** às que já estavam: quem escolhe uma
+                 * de cada vez é o caso comum, e substituir faria a segunda
+                 * apagar a primeira sem avisar.
                  */
-                const escolhido = evento.target.files?.[0] ?? null;
-                setProblemaDaImagem(escolhido ? problemaNaImagem(escolhido) : null);
-                setImagem(escolhido);
+                const escolhidas = [...(evento.target.files ?? [])];
+                const problema = escolhidas.map(problemaNaImagem).find((aviso) => aviso !== null);
+                const juntas = [...imagens, ...escolhidas];
+
+                if (problema) {
+                  setProblemaDaImagem(problema);
+                  // A ruim não entra, e as que já estavam ficam.
+                  guardarImagens(imagens);
+                  return;
+                }
+
+                if (juntas.length > MAXIMO_DE_IMAGENS) {
+                  setProblemaDaImagem(
+                    `São no máximo ${MAXIMO_DE_IMAGENS} imagens por contribuição.`,
+                  );
+                  guardarImagens(imagens);
+                  return;
+                }
+
+                setProblemaDaImagem(null);
+                guardarImagens(juntas);
               }}
             />
 
@@ -341,8 +446,12 @@ export function CampoDeResposta({
           */}
             <RoundIconButton
               label="Adicionar imagem"
-              disabled={gif !== null}
-              disabledHint="Já há um GIF nesta contribuição"
+              disabled={gif !== null || imagens.length >= MAXIMO_DE_IMAGENS}
+              disabledHint={
+                gif !== null
+                  ? "Já há um GIF nesta contribuição"
+                  : `São no máximo ${MAXIMO_DE_IMAGENS} imagens por contribuição`
+              }
               onClick={() => arquivoRef.current?.click()}
             >
               <ImageIcon decorative className="size-icon" />
@@ -359,7 +468,7 @@ export function CampoDeResposta({
             {gifLigado ? (
               <RoundIconButton
                 label="Adicionar GIF"
-                disabled={imagem !== null}
+                disabled={imagens.length > 0}
                 disabledHint="Já há uma imagem nesta contribuição"
                 onClick={() => setEscolhendoGif(true)}
               >

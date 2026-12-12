@@ -12,6 +12,7 @@ export { CommunityChip } from "./community-chip";
 export { CartaoDoFeed, type ItemDoFeed, type Fragmento } from "./cartao-do-feed";
 export { LevelMark, type Level, type LevelMarkSize } from "./level-mark";
 export { MidiaDaContribuicao } from "./midia-da-contribuicao";
+export { GradeDeImagens, type ImagemDaGrade } from "./grade-de-imagens";
 export { Paginador } from "./paginador";
 export { CommunityDoor } from "./community-door";
 export { HotTopicCard } from "./hot-topic-card";

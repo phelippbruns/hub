@@ -214,7 +214,9 @@ test.describe("imagem na resposta", () => {
      * que permite o depósito ser privado.
      */
     const [linha] = await consultar<{ media_url: string; media_kind: string }>(
-      `SELECT media_url, media_kind FROM answers WHERE text = 'olha a foto' AND deleted_at IS NULL`,
+      `SELECT m.url AS media_url, a.media_kind FROM answers a
+         JOIN answer_media m ON m.answer_id = a.id AND m.posicao = 0
+        WHERE a.text = 'olha a foto' AND a.deleted_at IS NULL`,
     );
     expect(linha?.media_kind, "a imagem não chegou ao depósito").toBe("image");
     // `.webp`: o depósito reduz e converte tudo para um formato só.
@@ -368,6 +370,97 @@ test.describe("imagem na resposta", () => {
       0,
     );
   });
+  test("RN13: três imagens vão juntas, e a quarta é recusada", async ({ page }) => {
+    /*
+     * Item 8 do PDF "Correções global", de 12 de dezembro de 2026: "é
+     * permitido enviar até 3 imagens, similar ao post no perfil". Era uma
+     * até ali.
+     */
+    await entrarNoApp(page, "tresfotos");
+    await meuTopico(page, "Tres Fotos");
+
+    const campo = campoDeImagemDaContribuicao(page);
+    await campoDeContribuicao(page).fill("três de uma vez");
+    await campo.setInputFiles(["public/icons/icon-512.png", "public/icons/icon-192.png"]);
+
+    /*
+     * **A prévia é miniatura, não nome de arquivo** (item 8: "as imagens
+     * devem carregar em thumb"). O × de cada uma é o que prova que elas
+     * são itens, e não um texto só.
+     */
+    await expect(page.getByRole("button", { name: "Tirar a imagem 1" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Tirar a imagem 2" })).toBeVisible();
+
+    // A terceira **soma** às duas: escolher de novo não substitui.
+    await campo.setInputFiles("public/icons/icon-512.png");
+    await expect(page.getByRole("button", { name: "Tirar a imagem 3" })).toBeVisible();
+
+    /*
+     * **A quarta não entra**, e o botão diz por quê — botão desativado sem
+     * motivo é beco para quem não vê a tela.
+     */
+    const adicionar = page.getByRole("button", { name: "Adicionar imagem", exact: true });
+    await expect(adicionar).toBeDisabled();
+    await expect(adicionar).toHaveAttribute("title", /no máximo 3 imagens/i);
+
+    // E o × tira uma: o botão volta a aceitar.
+    await page.getByRole("button", { name: "Tirar a imagem 2" }).click();
+    await expect(page.getByRole("button", { name: "Tirar a imagem 3" })).toHaveCount(0);
+    await expect(adicionar).toBeEnabled();
+
+    await campo.setInputFiles(["public/icons/icon-192.png"]);
+    await botaoDeContribuir(page).click();
+
+    /*
+     * O banco antes da tela, como nos outros testes de mídia: guardar três
+     * imagens leva mais que os 5 s padrão quando a suíte inteira roda, e
+     * esperar aqui separa "não guardou" de "ainda guardando".
+     */
+    await esperarNoBanco(
+      `SELECT 1 FROM answers a
+         WHERE a.text = 'três de uma vez' AND a.deleted_at IS NULL
+           AND (SELECT count(*) FROM answer_media m WHERE m.answer_id = a.id) = 3`,
+    );
+
+    // E as três aparecem no cartão, cada uma como um controle que amplia.
+    await expect(respostaPublicada(page, "três de uma vez")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Abrir a imagem/ })).toHaveCount(3);
+  });
+
+  test("RN13: quatro de uma vez param antes de virar contribuição", async ({ page }) => {
+    /*
+     * O botão desativado não cobre este caminho: um `multiple` com quatro
+     * arquivos de uma vez chega com o botão ainda liberado, e o navegador
+     * aceita sem perguntar nada. Aqui quem recusa é a conferência da tela.
+     *
+     * **A regra mesma é do servidor**, e quem a mede é
+     * `lib/data/respostas.db.test.ts` ("RN13: a quarta imagem é
+     * recusada") — ele chama `createAnswer` direto, sem tela nenhuma no
+     * caminho. Duas barreiras, as duas conferidas.
+     */
+    await entrarNoApp(page, "quatrofotos");
+    await meuTopico(page, "Quatro Fotos");
+
+    await campoDeContribuicao(page).fill("quatro forçadas");
+    await campoDeImagemDaContribuicao(page).setInputFiles([
+      "public/icons/icon-512.png",
+      "public/icons/icon-192.png",
+      "public/icons/icon-512.png",
+      "public/icons/icon-192.png",
+    ]);
+
+    /*
+     * A tela recusa antes de enviar, e diz o número. A asserção positiva
+     * vem primeiro: "nada publicado" sozinho é satisfeito pela tela vazia.
+     */
+    await expect(alerta(page)).toContainText(/no máximo 3 imagens/i);
+
+    const [linha] = await consultar<{ total: string }>(
+      `SELECT count(*)::text AS total FROM answers
+        WHERE text = 'quatro forçadas' AND deleted_at IS NULL`,
+    );
+    expect(linha?.total).toBe("0");
+  });
 });
 
 /*
@@ -404,8 +497,9 @@ test.describe("GIF na resposta", () => {
     await expect(respostaPublicada(page, "não tenho palavras")).toBeVisible();
 
     const [linha] = await consultar<{ media_url: string; media_kind: string }>(
-      `SELECT media_url, media_kind FROM answers
-        WHERE text = 'não tenho palavras' AND deleted_at IS NULL`,
+      `SELECT m.url AS media_url, a.media_kind FROM answers a
+         JOIN answer_media m ON m.answer_id = a.id AND m.posicao = 0
+        WHERE a.text = 'não tenho palavras' AND a.deleted_at IS NULL`,
     );
     expect(linha?.media_kind, "o GIF não foi guardado").toBe("gif");
     // GIF guarda a URL do GIPHY: ela é pública, não há o que depositar.

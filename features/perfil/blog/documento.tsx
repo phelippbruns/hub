@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from "react";
-import { MidiaDaContribuicao } from "@/design/components";
+import { GradeDeImagens, type ImagemDaGrade } from "@/design/components";
 import { ehDoGiphy } from "@/lib/midia/limites";
 
 /**
@@ -52,9 +52,71 @@ type No = {
 
 function filhos(no: unknown, imagens: string[], contador: Contador, autor: string): ReactNode {
   const lista = conteudoDe(no);
-  return lista.map((filho, i) => (
-    <Fragment key={i}>{desenhar(filho, imagens, contador, autor)}</Fragment>
+
+  /*
+   * **Imagens vizinhas viram uma grade de três por linha** — item 9 do PDF
+   * "Correções global" (PO, 12 de dezembro de 2026): "as imagens devem ser
+   * organizadas lado a lado ocupando todo o quadro do post (...) deve ser
+   * possível encaixar 3 thumbs por linha".
+   *
+   * O agrupamento é feito aqui, e não no desenho de cada nó, porque cada
+   * imagem é um bloco do documento: vistas uma a uma, elas nunca saberiam
+   * que têm vizinhas. Quem separa duas grades é o **texto entre elas** —
+   * três fotos, um parágrafo e duas fotos dão duas grades, que é o que a
+   * pessoa escreveu.
+   *
+   * A grade **não** come o espaço: um `gap` de imagem não é um `gap` de
+   * parágrafo, e por isso ela entra como um item só na mesma coluna.
+   */
+  type Bloco = { tipo: "no"; no: No } | { tipo: "imagens"; nos: No[] };
+  const blocos: Bloco[] = [];
+
+  for (const filho of lista) {
+    const ultimo = blocos.at(-1);
+    if (filho.type === "image") {
+      if (ultimo?.tipo === "imagens") ultimo.nos.push(filho);
+      else blocos.push({ tipo: "imagens", nos: [filho] });
+      continue;
+    }
+    blocos.push({ tipo: "no", no: filho });
+  }
+
+  return blocos.map((bloco, i) => (
+    <Fragment key={i}>
+      {bloco.tipo === "no"
+        ? desenhar(bloco.no, imagens, contador, autor)
+        : grade(bloco.nos, imagens, contador, autor)}
+    </Fragment>
   ));
+}
+
+/**
+ * As imagens vizinhas, na grade compartilhada com a contribuição.
+ *
+ * O consumo do `contador` continua sendo um por nó, na ordem em que eles
+ * aparecem: é ele que casa cada nó com o endereço assinado que o servidor
+ * mandou, e pular um aqui trocaria a foto de lugar daí para a frente.
+ */
+function grade(nos: No[], imagens: string[], contador: Contador, autor: string): ReactNode {
+  const itens: ImagemDaGrade[] = [];
+
+  for (const no of nos) {
+    const url = imagens.at(contador.imagem);
+    contador.imagem += 1;
+    if (!url) continue;
+    itens.push({
+      url,
+      tipo: ehDoGiphy(url) ? "gif" : "image",
+      medidas: {
+        largura: typeof no.attrs?.largura === "number" ? no.attrs.largura : null,
+        altura: typeof no.attrs?.altura === "number" ? no.attrs.altura : null,
+      },
+    });
+  }
+
+  if (itens.length === 0) return null;
+  // Uma só continua do tamanho de sempre: é a `GradeDeImagens` que decide.
+  return <GradeDeImagens imagens={itens} autor={autor} />;
 }
 
 function conteudoDe(no: unknown): No[] {
@@ -128,39 +190,13 @@ function desenhar(no: No, imagens: string[], contador: Contador, autor: string):
     case "listItem":
       return <li className="wrap-anywhere">{filhos(no, imagens, contador, autor)}</li>;
 
-    case "image": {
-      // O endereço assinado chega de fora, na ordem dos nós.
-      const src = imagens.at(contador.imagem);
-      contador.imagem += 1;
-      if (!src) return null;
-
-      /*
-        **A foto do post é miniatura, e o clique amplia** — pedido do PO em
-        11 de dezembro de 2026: "após enviar uma foto ela deve manter-se em
-        thumb ao finalizar o post e caso o usuário clique em cima abrir ela".
-        Ela ocupava a largura inteira da coluna.
-
-        Quem desenha é o **mesmo** componente da contribuição: ele já reserva
-        o espaço antes de a imagem chegar (senão o texto pula), já deixa o
-        GIF parado até o mouse, já amplia na `Janela` e já nomeia o botão em
-        vez da imagem. Um segundo jeito de mostrar foto divergiria na
-        primeira correção feita só de um lado.
-      */
-      const largura = typeof no.attrs?.largura === "number" ? no.attrs.largura : null;
-      const altura = typeof no.attrs?.altura === "number" ? no.attrs.altura : null;
-
-      return (
-        <span className="flex">
-          <MidiaDaContribuicao
-            url={src}
-            autor={autor}
-            tipo={ehDoGiphy(src) ? "gif" : "image"}
-            medidas={{ largura, altura }}
-          />
-        </span>
-      );
-    }
-
+    /*
+     * **A imagem não é desenhada aqui.** Quem a desenha é `grade()`, porque
+     * imagens vizinhas se juntam em três por linha e um nó não vê os
+     * vizinhos dele. Chegar neste `switch` com um `image` é defeito de quem
+     * chamou — e o `default` abaixo o faria sumir calado, com o contador já
+     * fora de lugar, trocando as fotos seguintes.
+     */
     case "hardBreak":
       return <br />;
 

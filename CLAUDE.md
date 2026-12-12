@@ -815,10 +815,25 @@ com o cartão já pronto. Ele sai com busca, com "Seguindo" e com "Com
 novidades", porque nesses três a pessoa escolheu excluir algo; "Em alta" e
 "Recentes" são ordenação, não exclusão.
 
-**A mídia da contribuição é 213 × 213, e o espaço existe antes dela.**
-`answers` guarda `media_width`, `media_height` e, só para GIF,
-`media_still_url`. Sem as medidas a lista **pula** quando a imagem
-chega: o cartão nasce sem altura e ganha duzentos pixels de uma vez. A
+**A contribuição aceita até 3 imagens, e elas moram numa tabela filha.**
+A RN13 mudou em 12 de dezembro de 2026: era uma imagem, e `answers`
+guardava a mídia nas próprias colunas. Hoje `answer_media` guarda uma
+linha por imagem, com `posicao` — e a ordem é a de escolha, porque três
+fotos de uma sequência contam outra história embaralhadas. **`media_kind`
+continua coluna de `answers`**, e é isso que sustenta o `CHECK` contra
+cartão em branco: a contribuição tem **um** tipo, GIF ou imagem, nunca os
+dois, e o GIF é um só. Quem garante a invariante é o Zod
+(`createAnswerSchema`), e quem a usa é o banco.
+
+Na tela, três por linha, pela `GradeDeImagens` — o **mesmo** componente do
+post, porque foi um pedido só escrito em dois itens do mesmo PDF. Uma
+imagem sozinha continua sendo a miniatura de 213 px de sempre; da segunda
+em diante ela passa a `preencher` o terço da coluna.
+
+**E o espaço existe antes da imagem.** `answer_media` guarda `width`,
+`height` e, só para GIF, `still_url`. Sem as medidas a lista **pula**
+quando a imagem chega: o cartão nasce sem altura e ganha duzentos pixels
+de uma vez. A
 imagem é medida **pelos bytes**, no servidor (`dimensoesDaImagem`) —
 confiar no número que o navegador manda deixaria qualquer pessoa errar
 o espaço reservado na tela de todo mundo. O GIF vem medido do GIPHY, e

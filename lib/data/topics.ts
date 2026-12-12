@@ -553,6 +553,9 @@ async function listAnswers(
         mostrá-las por descuido. O número total vem de `starCount`.
       */
       stars: { where: { profileId: me }, select: { profileId: true } },
+      // Em ordem: `posicao` é a ordem em que a pessoa escolheu, e a grade
+      // desenha nela. `IN` e `findMany` não prometem ordem nenhuma.
+      media: { orderBy: { posicao: "asc" as const } },
     },
   });
 
@@ -570,8 +573,23 @@ async function listAnswers(
     respostas.sort((a, b) => (posicao.get(a.id) ?? 0) - (posicao.get(b.id) ?? 0));
   }
 
-  // GIF guarda a URL do GIPHY; imagem guarda o caminho no depósito.
-  const enderecos = await enderecosDeMidia(respostas.map((r) => r.mediaUrl));
+  /*
+   * **Uma ida à rede para a lista inteira**, e não uma por imagem.
+   *
+   * Com até 3 imagens por contribuição e 20 contribuições por vez, assinar
+   * uma a uma seriam 60 pedidos ao depósito em fila. As de todas as
+   * contribuições são achatadas, assinadas de uma vez e reagrupadas — e o
+   * reagrupamento é **pelo id da mídia**, nunca pela posição na lista:
+   * `enderecosDeMidia` já casa pelo caminho, mas confiar em duas ordens
+   * concordando é como se troca a foto de uma pessoa pela de outra.
+   *
+   * GIF guarda a URL do GIPHY; imagem guarda o caminho no depósito.
+   */
+  const todasAsMidias = respostas.flatMap((r) => r.media);
+  const assinados = await enderecosDeMidia(todasAsMidias.map((m) => m.url));
+  const enderecoDaMidia = new Map(
+    todasAsMidias.map((midia, i) => [midia.id, assinados.at(i) ?? null]),
+  );
 
   // A foto de quem respondeu também é caminho, e também precisa ser assinada.
   const autores = await comAvatares(respostas.map((r) => r.author));
@@ -599,8 +617,18 @@ async function listAnswers(
   return respostas.map((resposta, i) => ({
     ...resposta,
     author: autores.at(i) ?? null,
-    /** Endereço temporário da imagem; `mediaUrl` guarda só o caminho. */
-    mediaHref: enderecos.at(i) ?? null,
+    /**
+     * RN13: até três imagens, na ordem em que foram escolhidas.
+     *
+     * O endereço é temporário e assinado aqui: a tabela guarda só o caminho
+     * no depósito, que é privado.
+     */
+    midias: resposta.media.map((midia) => ({
+      href: enderecoDaMidia.get(midia.id) ?? null,
+      largura: midia.width,
+      altura: midia.height,
+      parado: midia.stillUrl,
+    })),
     /** O que esta resposta marcou e existe: a tela desenha só isso como link. */
     marcacoes: marcacoesDoTexto(resposta.text, existentes),
     /** RN15: se **eu** dei estrela nesta contribuição. */
@@ -774,13 +802,27 @@ export async function createAnswer(viewer: Viewer, input: unknown) {
         topicId: data.topicId,
         authorId: me,
         text: data.text,
-        mediaUrl: data.media?.caminho ?? null,
-        mediaKind: data.media?.kind ?? null,
-        // Item 9.2: o espaço da mídia é reservado antes de ela chegar.
-        mediaWidth: data.media?.largura ?? null,
-        mediaHeight: data.media?.altura ?? null,
-        // Item 9.4: só o GIF tem quadro parado.
-        mediaStillUrl: data.media?.parado ?? null,
+        /*
+          O tipo é da contribuição, as imagens são linhas. GIF e imagem são
+          excludentes (RN13) e o schema já garantiu que o `kind` é o mesmo em
+          todas, então o da primeira vale para o conjunto.
+        */
+        mediaKind: data.midias?.[0]?.kind ?? null,
+        media: data.midias
+          ? {
+              // A ordem em que a pessoa escolheu é a ordem da grade, e é
+              // por isso que `posicao` é escrita e não deduzida depois.
+              create: data.midias.map((midia, posicao) => ({
+                posicao,
+                url: midia.caminho,
+                // Item 9.2: o espaço da mídia é reservado antes de ela chegar.
+                width: midia.largura ?? null,
+                height: midia.altura ?? null,
+                // Item 9.4: só o GIF tem quadro parado.
+                stillUrl: midia.parado ?? null,
+              })),
+            }
+          : undefined,
       },
     });
 

@@ -137,7 +137,7 @@ describe("RN28: os três contadores", () => {
     expect((await perfilNaTela(viewerFor(lia.id), "lia")).contribuicoes).toBe(1);
 
     // E responder nele é outra.
-    await createAnswer(viewerFor(lia.id), { topicId: t.id, text: "respondi", media: null });
+    await createAnswer(viewerFor(lia.id), { topicId: t.id, text: "respondi", midias: null });
     expect((await perfilNaTela(viewerFor(lia.id), "lia")).contribuicoes).toBe(2);
   });
 
@@ -145,8 +145,8 @@ describe("RN28: os três contadores", () => {
     const lia = await makeProfile({ handle: "lia" });
     const c = await comunidade("Música", lia);
     const t = await topico(lia, c.id, "assunto");
-    await createAnswer(viewerFor(lia.id), { topicId: t.id, text: "uma", media: null });
-    await createAnswer(viewerFor(lia.id), { topicId: t.id, text: "outra", media: null });
+    await createAnswer(viewerFor(lia.id), { topicId: t.id, text: "uma", midias: null });
+    await createAnswer(viewerFor(lia.id), { topicId: t.id, text: "outra", midias: null });
 
     const perfil = await perfilNaTela(viewerFor(lia.id), "lia");
     const lista = await respostasDoPerfil(viewerFor(lia.id), lia.id);
@@ -167,7 +167,7 @@ describe("RN28: os três contadores", () => {
     const lia = await makeProfile({ handle: "lia" });
     const c = await comunidade("Música", lia);
     const t = await topico(lia, c.id, "assunto");
-    const r = await createAnswer(viewerFor(lia.id), { topicId: t.id, text: "oi", media: null });
+    const r = await createAnswer(viewerFor(lia.id), { topicId: t.id, text: "oi", midias: null });
 
     // Sobra o tópico, que também é contribuição.
     await db.answer.update({ where: { id: r.id }, data: { deletedAt: new Date() } });
@@ -193,7 +193,7 @@ describe("a aba Contribuições", () => {
     const c = await comunidade("Música", dona);
     await joinCommunity(viewerFor(lia.id), c.id);
     const t = await topico(dona, c.id, "primeira festa");
-    await createAnswer(viewerFor(lia.id), { topicId: t.id, text: "num galpão", media: null });
+    await createAnswer(viewerFor(lia.id), { topicId: t.id, text: "num galpão", midias: null });
 
     const [item] = await respostasDoPerfil(viewerFor(lia.id), lia.id);
 
@@ -282,7 +282,7 @@ describe("silenciar", () => {
     const c = await comunidade("Música", barulhenta);
     const t = await topico(barulhenta, c.id, "assunto");
     await followProfile(viewerFor(eu.id), barulhenta.id);
-    await createAnswer(viewerFor(barulhenta.id), { topicId: t.id, text: "oi", media: null });
+    await createAnswer(viewerFor(barulhenta.id), { topicId: t.id, text: "oi", midias: null });
     return { eu, barulhenta };
   }
 
@@ -399,7 +399,7 @@ describe("RN18: a Coleção é o que a pessoa seguiu", () => {
     await joinCommunity(viewerFor(lia.id), c.id);
     const t = await topico(dona, c.id, "assunto");
 
-    await createAnswer(viewerFor(lia.id), { topicId: t.id, text: "respondi", media: null });
+    await createAnswer(viewerFor(lia.id), { topicId: t.id, text: "respondi", midias: null });
     expect(await getCollection(viewerFor(lia.id), lia.id)).toEqual([]);
 
     // Seguir é sempre manual.
@@ -601,7 +601,7 @@ describe("RN27: tópicos ativos por comunidade", () => {
     await joinCommunity(viewerFor(terceira.id), c.id);
 
     const agora = await topico(lia, c.id, "de agora");
-    await createAnswer(viewerFor(lia.id), { topicId: agora.id, text: "oi", media: null });
+    await createAnswer(viewerFor(lia.id), { topicId: agora.id, text: "oi", midias: null });
 
     // Um tópico sem resposta nenhuma não conta.
     await topico(outra, c.id, "parado");

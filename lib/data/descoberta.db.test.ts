@@ -247,7 +247,7 @@ describe("o que cada tela mostra", () => {
     await createAnswer(viewerFor(lia.id), {
       topicId: topico!.id,
       text: "uma resposta de hoje",
-      media: null,
+      midias: null,
     });
 
     const { comunidades } = await comunidadesDoUniverso(viewerFor(lia.id), universo.slug);
@@ -318,7 +318,7 @@ describe("em alta conta pessoas, não respostas", () => {
         await createAnswer(viewerFor(pessoa.id), {
           topicId: topico!.id,
           text: `resposta ${i} de ${pessoa.id.slice(0, 4)}`,
-          media: null,
+          midias: null,
         });
       }
     }

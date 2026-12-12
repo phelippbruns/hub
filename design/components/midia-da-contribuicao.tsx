@@ -28,6 +28,7 @@ export function MidiaDaContribuicao({
   autor,
   tipo,
   medidas,
+  preencher = false,
 }: {
   /** Endereço já assinado, ou a URL do GIPHY. */
   url: string;
@@ -38,6 +39,15 @@ export function MidiaDaContribuicao({
   tipo: "image" | "gif";
   /** As medidas gravadas no envio, para a ampliação não deformar. */
   medidas?: { largura: number | null; altura: number | null };
+  /**
+   * **Dentro de uma grade**: a miniatura ocupa a célula em vez dos 213 px.
+   *
+   * A caixa continua **quadrada** — `aspect-square` no lugar do tamanho
+   * fixo —, porque é ela que reserva o espaço antes de a imagem chegar. Sem
+   * proporção declarada a célula nasceria sem altura e a grade pularia, que
+   * é exatamente o defeito que os 213 px resolveram em novembro.
+   */
+  preencher?: boolean;
 }) {
   const [ampliada, setAmpliada] = useState(false);
   const [falhou, setFalhou] = useState(false);
@@ -66,7 +76,11 @@ export function MidiaDaContribuicao({
 
   if (falhou) {
     return (
-      <div className="bg-lavenderSoft text-inkMuted size-mediaThumb flex flex-col items-center justify-center gap-1 rounded-sm">
+      <div
+        className={`bg-lavenderSoft text-inkMuted flex flex-col items-center justify-center gap-1 rounded-sm ${
+          preencher ? "aspect-square w-full" : "size-mediaThumb"
+        }`}
+      >
         <ImageIcon decorative className="size-iconLg" />
         <span className="text-caption">Imagem indisponível</span>
       </div>
@@ -89,9 +103,9 @@ export function MidiaDaContribuicao({
           imagem: é o que impede a lista de pular. O fundo lavanda é o
           estado de carregando (item 9.6), e some quando a imagem chega.
         */
-        className={`size-mediaThumb relative block cursor-zoom-in overflow-hidden rounded-sm ${
-          carregou ? "" : "bg-lavenderSoft"
-        }`}
+        className={`relative block cursor-zoom-in overflow-hidden rounded-sm ${
+          preencher ? "aspect-square w-full" : "size-mediaThumb"
+        } ${carregou ? "" : "bg-lavenderSoft"}`}
       >
         {/*
           `<img>` e não `next/image`: o endereço da imagem enviada é

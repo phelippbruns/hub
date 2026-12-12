@@ -134,8 +134,8 @@ describe("RN08: o limite de respostas", () => {
     await joinCommunity(viewerFor(jo.id), c.id);
     const t = await topico(lia, c.id, "assunto");
 
-    await createAnswer(viewerFor(lia.id), { topicId: t.id, text: "eu mesma", media: null });
-    await createAnswer(viewerFor(jo.id), { topicId: t.id, text: "outra pessoa", media: null });
+    await createAnswer(viewerFor(lia.id), { topicId: t.id, text: "eu mesma", midias: null });
+    await createAnswer(viewerFor(jo.id), { topicId: t.id, text: "outra pessoa", midias: null });
 
     expect(await respostasDeOutros(t.id, lia.id)).toBe(1);
   });
@@ -158,7 +158,7 @@ describe("RN08: o limite de respostas", () => {
     for (let i = 0; i < LIMITE_RESPOSTAS_PARA_APAGAR; i += 1) {
       const outra = await makeProfile();
       await joinCommunity(viewerFor(outra.id), c.id);
-      await createAnswer(viewerFor(outra.id), { topicId: t.id, text: `r${i}`, media: null });
+      await createAnswer(viewerFor(outra.id), { topicId: t.id, text: `r${i}`, midias: null });
     }
 
     const pagina = await topicoPorEndereco(viewerFor(lia.id), c.slug, t.slug);
@@ -251,7 +251,7 @@ describe("RN18: seguir é sempre manual", () => {
     await joinCommunity(viewerFor(jo.id), c.id);
     const t = await topico(lia, c.id, "assunto");
 
-    await createAnswer(viewerFor(jo.id), { topicId: t.id, text: "respondi", media: null });
+    await createAnswer(viewerFor(jo.id), { topicId: t.id, text: "respondi", midias: null });
 
     const pagina = await topicoPorEndereco(viewerFor(jo.id), c.slug, t.slug);
     expect(pagina.following).toBe(false);
