@@ -3,6 +3,7 @@ export { AjusteDeImagem } from "./ajuste-de-imagem";
 export { Avatar, type TamanhoDeAvatar } from "./avatar";
 export { CampoDeBusca } from "./campo-de-busca";
 export { Chip } from "./chip";
+export { ChipComDica } from "./chip-com-dica";
 export { TextField } from "./text-field";
 export { Input } from "./input";
 export { PasswordInput } from "./password-input";

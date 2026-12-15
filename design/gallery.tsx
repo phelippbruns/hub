@@ -478,7 +478,7 @@ export function DesignGallery() {
           <Card title="Fim da lista" wide>
             <div className="flex w-full flex-col gap-3">
               <EndOfList />
-              <EndOfList nota="A próxima descoberta pode estar aqui embaixo. Ou em algum lugar bem longe da tela." />
+              <EndOfList selo />
             </div>
           </Card>
 

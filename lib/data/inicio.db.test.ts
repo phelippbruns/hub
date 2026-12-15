@@ -525,7 +525,7 @@ describe("o feed do Início", () => {
     expect(feed).toHaveLength(6);
   });
 
-  it("evento só entra quando alguém que eu sigo confirma presença", async () => {
+  it("evento de comunidade que eu sigo entra sem ninguém ter confirmado", async () => {
     const { eu, outra } = await euEOutra();
     const c = await comunidade("Tabuleiro", eu);
     await joinCommunity(viewerFor(outra.id), c.id);
@@ -545,11 +545,19 @@ describe("o feed do Início", () => {
     });
 
     /*
-     * Evento novo de comunidade seguida, **sem** ação de quem eu sigo, não
-     * entra: senão toda comunidade ativa viraria uma agenda no meu Início.
+     * **Entra na hora**, desde 15 de dezembro de 2026: o PDF "Início
+     * adições" diz "Eventos = eventos relacionados às comunidades que o
+     * usuário segue", e isso desfaz a regra de 3 de dezembro, que exigia
+     * ação de quem eu sigo para o Início não virar agenda.
+     *
+     * A origem é derivada, e aqui ela diz a verdade: ninguém que eu sigo
+     * confirmou nada ainda.
      */
     const antes = await feedDoInicio(viewerFor(eu.id));
-    expect(antes.filter((i) => i.tipo === "evento")).toHaveLength(0);
+    const semConfirmacao = antes.find((i) => i.tipo === "evento");
+    expect(semConfirmacao?.id).toBe(evento.id);
+    expect(semConfirmacao?.tipo === "evento" && semConfirmacao.confirmadosQueEuSigo).toBe(0);
+    expect(semConfirmacao?.tipo === "evento" && semConfirmacao.origem).toBe("comunidade_seguida");
 
     await db.eventAttendance.create({
       data: { eventId: evento.id, profileId: outra.id, confirmedAt: HA(1) },
@@ -567,6 +575,64 @@ describe("o feed do Início", () => {
      */
     expect(noFeed?.tipo === "evento" && noFeed.confirmados).toBe(1);
     expect(noFeed?.tipo === "evento" && noFeed.confirmadosQueEuSigo).toBe(1);
+    // E a origem acompanha: agora há gente que eu sigo nele.
+    expect(noFeed?.tipo === "evento" && noFeed.origem).toBe("pessoa_seguida");
+  });
+
+  /**
+   * A outra metade da regra nova, e a que erra calada.
+   *
+   * "Evento de comunidade seguida entra" sozinho passaria com a consulta
+   * trazendo **todo** encontro do Hub: o que separa um feed de uma agenda
+   * global é justamente a comunidade seguida, e isso só se mede com uma
+   * comunidade que eu não sigo.
+   */
+  it("mas evento de comunidade que eu não sigo continua de fora", async () => {
+    const { eu, outra } = await euEOutra();
+    const minha = await comunidade("A minha", eu);
+    await followCommunity(viewerFor(eu.id), minha.id);
+
+    const alheia = await comunidade("A dos outros", outra);
+    await db.event.create({
+      data: {
+        communityId: alheia.id,
+        hostId: outra.id,
+        title: "Encontro de longe",
+        description: "nada comigo",
+        format: "online",
+        startsAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
+      },
+    });
+
+    const feed = await feedDoInicio(viewerFor(eu.id));
+    expect(feed.filter((i) => i.tipo === "evento")).toHaveLength(0);
+  });
+
+  /**
+   * E encontro que já começou fica fora pelos **dois** caminhos.
+   *
+   * O filtro mora no SELECT final, num lugar só — e é por isso que este
+   * teste usa o caminho novo: o antigo já era coberto, e o novo passaria a
+   * trazer encontro vencido se alguém movesse o filtro para o ramo errado.
+   */
+  it("encontro que já começou não entra pela comunidade seguida", async () => {
+    const { eu } = await euEOutra();
+    const c = await comunidade("Passada", eu);
+    await followCommunity(viewerFor(eu.id), c.id);
+
+    await db.event.create({
+      data: {
+        communityId: c.id,
+        hostId: eu.id,
+        title: "Já foi",
+        description: "ontem",
+        format: "online",
+        startsAt: HA(2),
+      },
+    });
+
+    const feed = await feedDoInicio(viewerFor(eu.id));
+    expect(feed.filter((i) => i.tipo === "evento")).toHaveLength(0);
   });
 
   it("post só de quem eu sigo", async () => {

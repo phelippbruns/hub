@@ -43,7 +43,7 @@ describe("o andador de imports", () => {
     expect(nomes).not.toContain("LevelMarkSize");
   });
 
-  it("o barril tem 66 componentes", () => {
+  it("o barril tem 67 componentes", () => {
     /*
      * O número está no CLAUDE.md e é a base do relatório de cobertura.
      * Inflado por tipos ele daria 71 — e número inflado num relatório de
@@ -77,8 +77,14 @@ describe("o andador de imports", () => {
      * Mora no design system porque uma feature não importa de outra: a
      * faixa do editor de post ficaria inalcançável para a caixa de
      * contribuição.
+     *
+     * 66 → 67 em 15 de dezembro de 2026: `ChipComDica`. O PDF "Início
+     * adições" trouxe duas tabelas de tooltip — uma para os filtros do feed,
+     * outra para os das Recomendações —, e são dois menus com o mesmo par
+     * chip+dica. Mesma razão da `GradeDeImagens`: um pedido só, escrito em
+     * dois lugares, mora no design system.
      */
-    expect(componentesDoBarril()).toHaveLength(66);
+    expect(componentesDoBarril()).toHaveLength(67);
   });
 
   it("todo arquivo do barril existe", () => {

@@ -926,7 +926,15 @@ test.describe("contribuir no encontro", () => {
       encontro deixava de concorrer — contra a decisão do PO de 29 de
       novembro. O filtro saiu, e o motivo está escrito na consulta.
     */
-    await expect(page.locator("article", { hasText: "EM DESTAQUE" })).toBeVisible();
+    /*
+      **No feed, e só nele.** Desde 15 de dezembro de 2026 as Recomendações
+      têm um cartão escuro próprio — o destaque da **rede** —, e os dois
+      convivem na mesma tela de propósito: um é das suas comunidades, no
+      topo do feed; o outro é do Hub inteiro, depois de "Você está em dia".
+      Sem o recorte, esta jornada reprova por achar dois onde espera um.
+    */
+    const feed = page.getByRole("region", { name: "Feed do Início" });
+    await expect(feed.locator("article", { hasText: "EM DESTAQUE" })).toBeVisible();
 
     /*
       **A âncora do destaque é vazia**, desde que o × passou para dentro do
@@ -934,7 +942,7 @@ test.describe("contribuir no encontro", () => {
       controles, e não envolve mais o conteúdo. Então ela não se acha por
       `hasText` — acha-se pelo nome acessível, que é o nome da conversa.
     */
-    const destaque = page.getByRole("link", { name: "Leitura de madrugada" });
+    const destaque = feed.getByRole("link", { name: "Leitura de madrugada" });
     await expect(destaque).toHaveAttribute("href", /[?&]evento=/);
 
     /*

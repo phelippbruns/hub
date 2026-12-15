@@ -1938,3 +1938,105 @@ errar.
 **Estado:** ✅ Feito. A jornada mede o `fill` do desenho, e não a cor — a
 cor já mudava antes deste pedido, então medir a cor passaria verde com o
 avião continuando vazado.
+
+## 47. O encontro de comunidade seguida entra no feed — e o feed cresce
+
+**15 de dezembro de 2026.** O PDF "Início adições", item 2: "Eventos =
+Eventos relacionados as comunidades que o usuário segue".
+
+Isso **desfaz** a decisão de 3 de dezembro, escrita na própria consulta:
+"evento novo de comunidade seguida, sem ação de quem eu sigo, **não entra** —
+senão toda comunidade ativa viraria uma agenda no meu Início". Levei a
+contradição ao PO com as duas opções desenhadas, e ele escolheu a do PDF.
+
+*O que isso custa:* o feed cresce. O teto de 40 itens e a janela de 30 dias
+não mudaram — são duas das quatro travas do Princípio 3 —, então o que o
+volume novo faz é **cortar mais cedo**: numa conta com muitas comunidades, o
+encontro de uma delas pode empurrar para fora um tópico que antes cabia. É o
+tipo de perda que ninguém vê acontecer.
+
+*O que segurou a parte perigosa:* o caminho novo só traz encontro **futuro**,
+e não por uma condição nova — o filtro `starts_at > now()` já existia no
+SELECT final, de 4 de dezembro, e vale para os dois caminhos. Repeti-lo no
+ramo novo seria uma segunda fonte da mesma verdade.
+
+**Estado:** ✅ Feito. Três testes de banco: o encontro entra sem confirmação,
+o de comunidade que eu não sigo continua fora, e o que já começou não entra
+por este caminho.
+
+## 48. O feed vazio voltou a ter um texto só
+
+**15 de dezembro de 2026.** O PDF, item 3 da página do onboarding: "O texto
+de início vazio **global** deve ser: Ainda tem muito para descobrir…".
+
+Eram **dois** desde 3 de dezembro, e a razão era boa: quem é membro de cinco
+comunidades e teve uma semana parada não pode ler "seu Início está vazio",
+porque para essa pessoa a frase soa como defeito do Hub.
+
+*Por que a volta não reabre o problema:* o texto novo **não fala do estado da
+pessoa**, fala do Hub. "Ainda tem muito para descobrir" é verdade com zero
+comunidades e com cinco. Era essa a condição para a frase poder ser uma só, e
+é por isso que a troca não é só obedecer ao pedido.
+
+*E a de "Você está em dia" encolheu junto:* eram duas linhas, e viraram uma
+frase — "Você está em dia. Sua próxima descoberta pode estar logo abaixo."
+A nota de segunda linha saiu do componente, e o selo redondo ganhou prop
+própria: amarrado à nota, ele teria sumido do Início sem ninguém pedir.
+
+**Estado:** ✅ Feito. A jornada da semana quieta monta justamente o caso que
+tinha frase própria e afirma que ele lê o texto novo.
+
+## 49. A cor do cartão do feed deixou de dizer o tipo
+
+**15 de dezembro de 2026.** O PDF, "Cores dos cards": "os cards devem ter
+cores alternadas para facilitar a visualização tanto no modo claro quanto no
+modo escuro. Alterne entre as cores já existentes no DS. O visual do card em
+destaque continua o mesmo."
+
+Eram **três** tons, um por tipo, desde 3 de dezembro. A troca é por posição:
+`cartaoUm` e `cartaoDois` se revezam, e o degrau do meio (`cartaoEvento`)
+saiu — numa alternância de dois, um terceiro tom não tem onde aparecer.
+
+*Por que isso não perde informação:* o tipo **nunca** dependeu da cor. O
+próprio registro de 3 de dezembro media os três degraus contra a página no
+claro em 1,14 → 1,11 → 1,09, diferenças que ninguém distingue, e concluía
+que "a pastilha com o ícone é o sinal". A decisão de hoje só para de fingir
+que a cor dizia alguma coisa.
+
+*A parte que erraria calada:* a alternância é contada sobre a **lista
+desenhada**, não sobre a que veio do banco. O destaque sai da fila e vai para
+o topo, então um índice contado sobre a lista crua daria dois cartões da
+mesma cor seguidos sem nada quebrar — o mesmo erro que o corte do divisor
+"Mais cedo nesta semana" já teve.
+
+**Estado:** ✅ Feito. A jornada mede a cor computada de cada cartão do feed,
+nos dois temas, e reprova dois vizinhos iguais. Derrubada antes de ser aceita:
+com os dois tons iguais, ela fica vermelha.
+
+## 50. As Recomendações viraram uma seção, e o cartão escuro quase apareceu duas vezes
+
+**15 de dezembro de 2026.** O PDF deu às Recomendações o mesmo menu do feed,
+uma frase e um cartão de destaque "dentro da rede".
+
+*O que a primeira versão fez:* o destaque da rede saía de qualquer
+comunidade, inclusive das suas. Como o destaque das **suas** comunidades já
+está no topo do feed, no mesmo cartão escuro, o Início desenhava o cartão
+**duas vezes na mesma tela** — e quem achou foi a jornada do destaque, que
+reprovou por achar dois onde esperava um.
+
+*A correção, e por que ela é de produto:* a seção se apresenta como "o que
+movimenta o Hub **além da sua rede**", frase do próprio PDF. O destaque da
+rede passa a pular as comunidades de que você é membro. Isso **não** vale
+para os tópicos em alta: lá são cinco cartões comuns, e esconder a conversa
+mais viva do Hub porque você é membro seria esconder o melhor.
+
+*E o mesmo erro tinha um irmão um nível abaixo*, que **nenhum teste achou**:
+os tópicos e os encontros em alta também vinham das suas comunidades, e o
+retrato de referência mostrou o Início desenhando "Qual filme você viu
+sozinho e nunca esqueceu" duas vezes na mesma rolagem — uma no feed, outra
+na vitrine. Quem achou foi olhar a tela. As duas listas ganharam o mesmo
+recorte, e **só na Recomendação**: no Explorar elas continuam trazendo tudo.
+
+**Estado:** ✅ Feito. Dois testes de banco: o destaque some assim que a
+pessoa entra na comunidade, e a vitrine com o recorte pula o que o Explorar
+sem recorte mostra.

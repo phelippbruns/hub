@@ -33,16 +33,22 @@ import { cn } from "../cn";
  * comunidade vem sem `href`: âncora dentro de âncora é HTML inválido, o
  * navegador desfaz do jeito dele, e há teste contando profundidade de `<a>`.
  *
- * ## O fundo diz o tipo, e no claro quase não se vê
+ * ## O fundo alterna por posição, e não diz o tipo
  *
- * `cartaoTopico`, `cartaoEvento` e `cartaoBlog` são lavanda em três graus.
- * Medido em 3 de dezembro de 2026: contra a página, no claro, 1,14 → 1,11 →
- * 1,09 — o tingimento **aproxima** o cartão do fundo, porque a página do Hub
- * já é lavanda. No escuro vai 1,10 → 1,20 → 1,32, e ali ele afasta.
+ * Desde 15 de dezembro de 2026, por pedido do PO: "os cards devem ter cores
+ * alternadas para facilitar a visualização". `cartaoUm` e `cartaoDois` se
+ * revezam conforme a `posicao` que quem compõe a lista passa.
  *
- * Por isso o tipo não depende da cor: **a pastilha com o ícone é o sinal**, e
- * ela é a mesma em qualquer tema. O PO escolheu manter o tingimento nos dois
- * temas com esses números na mão, e a decisão está no `vacilos.md`.
+ * Até aqui eram **três** tons, um por tipo. A troca é segura porque o tipo
+ * nunca dependeu da cor: já estava escrito aqui que **a pastilha com o ícone
+ * é o sinal**, e a medida de 3 de dezembro dizia por quê — contra a página,
+ * no claro, os três degraus davam 1,14 → 1,11 → 1,09, diferenças que
+ * ninguém distingue. No escuro eles separavam mais (1,10 → 1,20 → 1,32), e é
+ * por isso que a alternância usa os **extremos** da escala antiga: é no
+ * escuro que ela tem de se ver, e no claro ela é discreta de propósito.
+ *
+ * **O cartão de destaque não entra na alternância**: ele tem fundo próprio, e
+ * o PO escreveu que o visual dele continua o mesmo.
  */
 
 /** O nome de cada tipo, que é o que o leitor de tela recebe. */
@@ -96,17 +102,13 @@ function PastilhaDoTipo({ tipo }: { tipo: "topico" | "evento" }) {
 }
 
 /*
- * As classes de fundo são **literais**, uma por tipo.
+ * As classes de fundo são **literais**, uma por tom.
  *
- * `bg-cartao${tipo}` não existe: o Tailwind lê o código em busca de classes
+ * `bg-cartao${tom}` não existe: o Tailwind lê o código em busca de classes
  * escritas, e uma montada em tempo de execução nunca entra no CSS gerado. O
  * cartão sairia sem fundo nenhum, sem erro em lugar algum.
  */
-const FUNDO = {
-  topico: "bg-cartaoTopico",
-  evento: "bg-cartaoEvento",
-  blog: "bg-cartaoBlog",
-} as const;
+const FUNDO = ["bg-cartaoUm", "bg-cartaoDois"] as const;
 
 export type Fragmento = {
   texto: string;
@@ -130,6 +132,18 @@ type Rosto = { nome: string; avatarUrl: string | null };
 type Comum = {
   /** "há 8 min", já formatado por quem compõe. */
   quando: string;
+  /**
+   * A posição do cartão **na lista desenhada**, que é o que alterna a cor.
+   *
+   * Contada sobre o que a tela mostra, nunca sobre o que o banco devolveu:
+   * no Início o destaque sai da fila e vai para o topo, e um índice contado
+   * sobre a lista crua daria dois cartões da mesma cor seguidos sem nada
+   * quebrar — o mesmo erro que o corte do divisor "Mais cedo nesta semana"
+   * já teve.
+   *
+   * Sem ela o cartão fica no primeiro tom, que é o que a galeria quer.
+   */
+  posicao?: number;
   /**
    * O endereço do item. Vira um **link esticado**, irmão dos controles.
    *
@@ -196,7 +210,7 @@ export function CartaoDoFeed(item: ItemDoFeed) {
 
   return (
     <article
-      className={`${FUNDO[item.tipo]} hover:bg-realce relative flex flex-col gap-2 rounded-md p-3`}
+      className={`${FUNDO[(item.posicao ?? 0) % 2]} hover:bg-realce relative flex flex-col gap-2 rounded-md p-3`}
     >
       {/*
         O link esticado vem **primeiro no HTML** e cobre o cartão inteiro.
