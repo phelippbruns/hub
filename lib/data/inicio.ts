@@ -600,7 +600,14 @@ export type ItemDoFeedDeDados =
       confirmados: number;
       /** Quantas delas eu sigo — é o que torna o número uma razão para ir. */
       confirmadosQueEuSigo: number;
-      origem: "pessoa_seguida";
+      /**
+       * Por que o encontro está aqui.
+       *
+       * `comunidade_seguida` entrou em 15 de dezembro de 2026, com a fonte
+       * nova: antes todo encontro vinha de alguém que eu sigo ter
+       * confirmado, e a constante bastava.
+       */
+      origem: "pessoa_seguida" | "comunidade_seguida";
     }
   | {
       tipo: "post";
@@ -910,15 +917,47 @@ export async function feedDoInicio(
        GROUP BY topic_id
     ),
 
-    -- 4. evento em que alguém que eu sigo confirmou presença
+    /*
+      4. **o encontro, por dois caminhos.**
+
+      O primeiro é antigo: alguém que eu sigo confirmou presença.
+
+      O segundo entrou em 15 de dezembro de 2026, com o PDF "Início adições"
+      — "Eventos = eventos relacionados às comunidades que o usuário segue".
+      Ele **desfaz** a decisão de 3 de dezembro, que mantinha o encontro fora
+      do feed sem ação de quem eu sigo para o Início não virar agenda. O
+      custo está escrito no vacilos.md: o feed cresce, e o teto de 40 itens
+      passa a cortar mais cedo. (Sem acento grave neste comentário: ele
+      fecharia o template da consulta, como já aconteceu uma vez logo acima.)
+
+      **Encontro que já começou continua saindo**, e não é aqui que isso
+      acontece: o SELECT final tem starts_at > now() desde 4 de dezembro
+      de 2026, e ele vale para os dois caminhos. Repetir a condição aqui
+      seria uma segunda fonte da mesma verdade, pronta para divergir na
+      primeira vez que uma das duas mudar.
+
+      Os dois ramos são UNION ALL com max() por encontro: o mesmo
+      encontro pode chegar pelos dois, e a ocorrência mais recente é a que
+      posiciona o cartão na ordem do tempo.
+    */
     eventos AS (
-      SELECT e.id AS event_id, max(p.confirmed_at) AS ocorrido_em
-        FROM event_attendances p
-        JOIN events e ON e.id = p.event_id AND e.deleted_at IS NULL
-        JOIN communities c ON c.id = e.community_id AND c.deleted_at IS NULL
-       WHERE p.profile_id IN (SELECT id FROM pessoas_visiveis)
-         AND p.confirmed_at >= (SELECT de FROM janela)
-       GROUP BY e.id
+      SELECT event_id, max(ocorrido_em) AS ocorrido_em
+        FROM (
+          SELECT e.id AS event_id, p.confirmed_at AS ocorrido_em
+            FROM event_attendances p
+            JOIN events e ON e.id = p.event_id AND e.deleted_at IS NULL
+            JOIN communities c ON c.id = e.community_id AND c.deleted_at IS NULL
+           WHERE p.profile_id IN (SELECT id FROM pessoas_visiveis)
+             AND p.confirmed_at >= (SELECT de FROM janela)
+          UNION ALL
+          SELECT e.id AS event_id, e.created_at AS ocorrido_em
+            FROM follows f
+            JOIN events e ON e.community_id = f.community_id AND e.deleted_at IS NULL
+            JOIN communities c ON c.id = e.community_id AND c.deleted_at IS NULL
+           WHERE f.follower_id = ${me}::uuid AND f.target = 'community'
+             AND e.created_at >= (SELECT de FROM janela)
+        ) vindos
+       GROUP BY event_id
     ),
 
     -- 5. post de pessoa que eu sigo
@@ -1033,6 +1072,13 @@ export async function feedDoInicio(
 
     UNION ALL
 
+    /*
+      A origem do encontro **não** sai daqui: ela é derivada no TypeScript,
+      a partir do número de confirmados que eu sigo, que esta consulta já
+      devolve. Escrevê-la aqui também seria uma segunda fonte da mesma
+      verdade — e foi o que a primeira versão fez: um CASE neste SELECT e
+      uma constante no mapeamento, com o mapeamento vencendo calado.
+    */
     SELECT 'evento'::text, e.id, x.ocorrido_em, 'pessoa_seguida'::text,
            NULL::varchar, NULL::uuid, e.title,
            NULL::text,
@@ -1125,7 +1171,14 @@ export async function feedDoInicio(
         comunidade: { nome: l.comunidade_nome ?? "", slug: l.comunidade_slug ?? "" },
         confirmados: Number(l.pessoas ?? 0),
         confirmadosQueEuSigo: Number(l.contribuicoes ?? 0),
-        origem: "pessoa_seguida",
+        /*
+         * **Derivada, e não constante**, desde 15 de dezembro de 2026: com
+         * o encontro entrando também pela comunidade seguida, "pessoa
+         * seguida" passou a ser mentira em metade dos casos. Ninguém
+         * desenha esta origem hoje — o cartão do encontro se explica pelos
+         * confirmados —, e é por isso que ela mentiria calada.
+         */
+        origem: Number(l.contribuicoes ?? 0) > 0 ? "pessoa_seguida" : "comunidade_seguida",
       };
     }
 

@@ -4,7 +4,14 @@
  * Os dois critérios de aceite da feature moram aqui.
  */
 import { beforeEach, describe, expect, it } from "vitest";
-import { db, makeProfile, makeUniverse, resetDatabase } from "./testing/db";
+import {
+  db,
+  dentroDaJanelaQueFechou,
+  janelaQueFechou,
+  makeProfile,
+  makeUniverse,
+  resetDatabase,
+} from "./testing/db";
 import {
   buscarComunidades,
   buscarPessoas,
@@ -12,6 +19,8 @@ import {
   comunidadesDoUniverso,
   comunidadesEmAlta,
   comunidadesNovas,
+  destaqueDaRede,
+  eventosEmAlta,
   paraVoce,
   topicosEmAlta,
 } from "./descoberta";
@@ -22,6 +31,7 @@ import {
   listExploreCommunities,
 } from "./communities";
 import { createTopic, createAnswer } from "./topics";
+import { virarCiclo } from "./ciclo";
 import { viewerFor } from "./viewer";
 
 beforeEach(resetDatabase);
@@ -526,5 +536,172 @@ describe("as comunidades novas do Início", () => {
 
     // A tela usa isto para **não desenhar** a seção.
     expect(await comunidadesNovas(viewerFor(quemOlha.id))).toEqual([]);
+  });
+});
+
+/**
+ * As três fontes novas das Recomendações do Início (PDF "Início adições",
+ * 15 de dezembro de 2026).
+ */
+describe("as Recomendações do Hub", () => {
+  /** Uma comunidade com dona e um encontro futuro. */
+  async function comEncontro(
+    universeId: string,
+    nome: string,
+    dona: { id: string },
+    opcoes: { daquiAQuantasHoras?: number } = {},
+  ) {
+    const comunidade = await db.community.create({
+      data: { universeId, name: nome, nameNormalized: nome, intro: "intro", createdById: dona.id },
+    });
+    await db.membership.create({
+      data: { communityId: comunidade.id, profileId: dona.id, role: "moderator" },
+    });
+
+    const evento = await db.event.create({
+      data: {
+        communityId: comunidade.id,
+        hostId: dona.id,
+        title: `encontro de ${nome}`,
+        description: "venha",
+        format: "online",
+        startsAt: new Date(Date.now() + (opcoes.daquiAQuantasHoras ?? 48) * 60 * 60 * 1000),
+      },
+    });
+
+    return { comunidade, evento };
+  }
+
+  it("o encontro com mais confirmações recentes vem primeiro", async () => {
+    const universo = await makeUniverse("Agenda");
+    const dona = await makeProfile();
+    const quemOlha = await makeProfile();
+
+    const cheio = await comEncontro(universo.id, "Cheio", dona);
+    const vazio = await comEncontro(universo.id, "Vazio", dona);
+
+    for (let i = 0; i < 3; i += 1) {
+      const pessoa = await makeProfile();
+      await db.eventAttendance.create({
+        data: { eventId: cheio.evento.id, profileId: pessoa.id },
+      });
+    }
+    const uma = await makeProfile();
+    await db.eventAttendance.create({ data: { eventId: vazio.evento.id, profileId: uma.id } });
+
+    const lista = await eventosEmAlta(viewerFor(quemOlha.id));
+    expect(lista.map((e) => e.id)).toEqual([cheio.evento.id, vazio.evento.id]);
+    expect(lista[0]?.confirmados).toBe(3);
+  });
+
+  /**
+   * **A metade que erra calada.** "O encontro aparece" passaria com a consulta
+   * trazendo tudo, inclusive o que já aconteceu — e um encontro vencido na
+   * vitrine é a pessoa clicando para descobrir que perdeu.
+   */
+  /**
+   * O recorte que o retrato achou, e nenhum teste.
+   *
+   * As Recomendações ficam a um palmo do feed, e o feed já traz o que se
+   * mexe nas suas comunidades: sem `foraDasMinhas`, o Início desenhava o
+   * **mesmo** cartão duas vezes na mesma rolagem. Duplicação não quebra
+   * nada — por isso ela precisa de teste.
+   */
+  it("com foraDasMinhas, a vitrine pula as comunidades de que sou membro", async () => {
+    const universo = await makeUniverse("Palmo");
+    const dona = await makeProfile();
+    const quemOlha = await makeProfile();
+
+    const minha = await comEncontro(universo.id, "A minha", dona);
+    const alheia = await comEncontro(universo.id, "A dos outros", dona);
+    await joinCommunity(viewerFor(quemOlha.id), minha.comunidade.id);
+
+    // Sem o recorte, as duas aparecem — é o comportamento do Explorar.
+    const noExplorar = await eventosEmAlta(viewerFor(quemOlha.id));
+    expect(noExplorar.map((e) => e.id).sort()).toEqual([minha.evento.id, alheia.evento.id].sort());
+
+    const noInicio = await eventosEmAlta(viewerFor(quemOlha.id), 5, true);
+    expect(noInicio.map((e) => e.id)).toEqual([alheia.evento.id]);
+  });
+
+  it("encontro que já começou não é recomendação", async () => {
+    const universo = await makeUniverse("Ontem");
+    const dona = await makeProfile();
+    const quemOlha = await makeProfile();
+
+    const futuro = await comEncontro(universo.id, "Amanha", dona);
+    await comEncontro(universo.id, "Ontem", dona, { daquiAQuantasHoras: -48 });
+
+    const lista = await eventosEmAlta(viewerFor(quemOlha.id));
+    expect(lista.map((e) => e.id)).toEqual([futuro.evento.id]);
+  });
+
+  it("o destaque da rede sai da comunidade de que ninguém precisa ser membro", async () => {
+    const universo = await makeUniverse("Rede");
+    const dona = await makeProfile();
+    const quemOlha = await makeProfile();
+
+    const { comunidade, topico } = await (async () => {
+      const comunidade = await db.community.create({
+        data: {
+          universeId: universo.id,
+          name: "Longe",
+          nameNormalized: "Longe",
+          intro: "intro",
+          createdById: dona.id,
+        },
+      });
+      await db.membership.create({
+        data: { communityId: comunidade.id, profileId: dona.id, role: "moderator" },
+      });
+      const t = await createTopic(viewerFor(dona.id), {
+        communityId: comunidade.id,
+        name: "assunto da rede",
+        description: "A pergunta.",
+        media: null,
+      });
+      /*
+       * As contribuições são datadas **dentro da janela que fechou**: é
+       * essa que a eleição conta, e o resultado dela é gravado na janela
+       * atual, que é a que a consulta lê. Com contribuição em now() e a
+       * janela atual eleita, o destaque é gravado para a **próxima** — e a
+       * consulta volta vazia sem nada ter quebrado.
+       */
+      const naJanela = await dentroDaJanelaQueFechou();
+      for (let i = 0; i < 3; i += 1) {
+        const pessoa = await makeProfile();
+        await joinCommunity(viewerFor(pessoa.id), comunidade.id);
+        await db.answer.create({
+          data: {
+            topicId: t!.id,
+            authorId: pessoa.id,
+            text: `contribuicao ${i}`,
+            createdAt: naJanela,
+          },
+        });
+      }
+      return { comunidade, topico: t! };
+    })();
+
+    await virarCiclo(await janelaQueFechou());
+
+    /*
+     * **Quem olha não é membro de nada**, e é esse o ponto: o destaque do
+     * Início exige ser membro, e este não — senão as Recomendações seriam
+     * uma janela para dentro da própria rede, que é o contrário do que elas
+     * existem para fazer.
+     */
+    const destaque = await destaqueDaRede(viewerFor(quemOlha.id));
+    expect(destaque?.topicId).toBe(topico.id);
+    expect(destaque?.comunidade.nome).toBe("Longe");
+
+    /*
+     * **E some para quem é membro.** O destaque das suas comunidades já
+     * está no topo do feed, no mesmo cartão escuro — sem este corte o
+     * Início desenha o cartão duas vezes na mesma tela, e foi assim que a
+     * jornada do destaque reprovou, achando dois.
+     */
+    await joinCommunity(viewerFor(quemOlha.id), comunidade.id);
+    expect(await destaqueDaRede(viewerFor(quemOlha.id))).toBeNull();
   });
 });

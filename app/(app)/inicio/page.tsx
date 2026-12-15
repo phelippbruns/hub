@@ -4,13 +4,27 @@ import { ContentColumn, EmptyState, EndOfList, PageTitle, SectionTitle } from "@
 import { getViewer } from "@/lib/auth/session";
 import { feedDoInicio, marcarInicioComoVisto, quandoVisitouOInicio } from "@/lib/data/inicio";
 import { minhasComunidades } from "@/lib/data/comunidades";
-import { comunidadesNovas, paraVoce } from "@/lib/data/descoberta";
+import {
+  comunidadesNovas,
+  destaqueDaRede,
+  eventosEmAlta,
+  paraVoce,
+  topicosEmAlta,
+} from "@/lib/data/descoberta";
 import { RecomendacoesEstaveis } from "./recomendacoes-estaveis";
-import { FiltrosDoFeed } from "@/features/inicio/filtros";
+import { FiltrosDasRecomendacoes, FiltrosDoFeed } from "@/features/inicio/filtros";
+import { Recomendacoes } from "@/features/inicio/recomendacoes";
 import { Feed } from "@/features/inicio/feed";
 import { enderecoDaTela } from "@/lib/rotas";
 import { AbridorDeConversa } from "../abridor-de-conversa";
-import { filtroDoFeed, vazioDoFiltro, VAZIO_DO_FEED } from "@/features/inicio/shared";
+import {
+  filtroDeRecomendacao,
+  filtroDoFeed,
+  FRASE_DAS_RECOMENDACOES,
+  SUBTITULO_DO_INICIO,
+  vazioDoFiltro,
+  VAZIO_DO_FEED,
+} from "@/features/inicio/shared";
 
 export const metadata: Metadata = { title: "Início · Hub" };
 
@@ -36,6 +50,7 @@ export default async function InicioPage({
 }: {
   searchParams: Promise<{
     filtro?: string;
+    rec?: string;
     t?: string;
     evento?: string;
     ordem?: string;
@@ -45,6 +60,12 @@ export default async function InicioPage({
   const viewer = await getViewer();
   const busca = await searchParams;
   const filtro = filtroDoFeed(busca.filtro);
+  /*
+   * O menu das Recomendações mora em `rec`, e **não** em `filtro`: os dois
+   * convivem na mesma URL, e num parâmetro só escolher embaixo apagaria a
+   * escolha de cima — calado, porque a tela continuaria desenhando.
+   */
+  const recomendacao = filtroDeRecomendacao(busca.rec);
   /*
    * Item 11: a conversa abre **por cima** do Início, e o endereço desta
    * tela vai junto com o filtro escolhido — senão abrir um tópico apagaria
@@ -86,6 +107,14 @@ export default async function InicioPage({
       <PageTitle>Início</PageTitle>
 
       {/*
+        A linha que explica a tela, **só com conteúdo** — pedido do PO em 15
+        de dezembro de 2026. Ela fica entre o título e os chips, e some pela
+        mesma condição deles: com o feed vazio quem fala é o estado vazio,
+        que já diz o que fazer.
+      */}
+      {feedVazio ? null : <p className="text-caption text-inkMuted">{SUBTITULO_DO_INICIO}</p>}
+
+      {/*
         Os chips só aparecem com feed. Filtrar o nada é oferecer quatro botões
         que não fazem diferença nenhuma — e com o feed vazio o que a pessoa
         precisa é das Recomendações, não de um filtro.
@@ -93,14 +122,14 @@ export default async function InicioPage({
       {feedVazio ? null : <FiltrosDoFeed filtro={filtro} />}
 
       {feedVazio ? (
-        <EmptyState
-          title={
-            semComunidade ? VAZIO_DO_FEED.semComunidade.titulo : VAZIO_DO_FEED.semanaQuieta.titulo
-          }
-          description={
-            semComunidade ? VAZIO_DO_FEED.semComunidade.texto : VAZIO_DO_FEED.semanaQuieta.texto
-          }
-        />
+        /*
+          **Um texto só para os dois casos**, desde 15 de dezembro de 2026.
+          Eram dois — um para quem não segue nada, outro para a semana
+          quieta de quem segue —, e o texto novo serve aos dois porque fala
+          do Hub, não do estado da pessoa. O motivo inteiro está no
+          `shared.ts`.
+        */
+        <EmptyState title={VAZIO_DO_FEED.titulo} description={VAZIO_DO_FEED.texto} />
       ) : doFiltro.length === 0 ? (
         /*
           Filtro sem resultado tem a frase **dele**. "Nada aqui" não diz o que
@@ -121,11 +150,15 @@ export default async function InicioPage({
         frase ali soaria como deboche. Quem tem comunidade e teve uma semana
         quieta **está** em dia, e lê a frase com razão.
       */}
-      {feedVazio && semComunidade ? null : (
-        <EndOfList nota="A próxima descoberta pode estar aqui embaixo. Ou em algum lugar bem longe da tela." />
-      )}
+      {feedVazio && semComunidade ? null : <EndOfList selo />}
 
-      <RecomendacoesDoHub semComunidade={semComunidade} novas={novas} viewer={viewer} />
+      <RecomendacoesDoHub
+        semComunidade={semComunidade}
+        novas={novas}
+        viewer={viewer}
+        filtro={recomendacao}
+        daqui={daqui}
+      />
 
       {/* Item 11: o tópico e o encontro abrem aqui, sem sair do Início. */}
       <AbridorDeConversa
@@ -153,13 +186,48 @@ async function RecomendacoesDoHub({
   semComunidade,
   novas,
   viewer,
+  filtro,
+  daqui,
 }: {
   semComunidade: boolean;
   novas: Awaited<ReturnType<typeof comunidadesNovas>>;
   viewer: Awaited<ReturnType<typeof getViewer>>;
+  filtro: ReturnType<typeof filtroDeRecomendacao>;
+  daqui: string;
 }) {
-  const lista = semComunidade ? await paraVoce(viewer, 5) : novas;
-  if (lista.length === 0) return null;
+  /*
+   * As três fontes novas, **de uma vez**: três consultas em série custariam
+   * três idas ao banco empilhadas em toda abertura do Início, e o banco está
+   * em São Paulo mas a conta de ida e volta aparece em qualquer lugar.
+   *
+   * Elas são buscadas **sempre**, e não só quando o filtro as mostra: trocar
+   * de chip é uma volta ao servidor, e buscar só o escolhido não economiza
+   * nada numa tela que já busca o feed inteiro — em troca, a condição
+   * nasceria repetida aqui e no desenho.
+   */
+  const [lista, destaque, topicos, eventos] = await Promise.all([
+    semComunidade ? paraVoce(viewer, 5) : Promise.resolve(novas),
+    destaqueDaRede(viewer),
+    /*
+     * `foraDasMinhas`: as duas listas pulam as comunidades de que você é
+     * membro. Sem isso o Início desenhava o **mesmo** tópico duas vezes na
+     * mesma rolagem — uma no feed, outra na vitrine —, porque o feed já
+     * traz o que se mexe nas suas comunidades. O Explorar continua sem o
+     * recorte: lá, esconder a conversa mais viva porque você é membro seria
+     * esconder o melhor.
+     */
+    topicosEmAlta(viewer, 5, true),
+    eventosEmAlta(viewer, 5, true),
+  ]);
+
+  /*
+   * A seção some inteira quando **nada** há para recomendar — e isso passou
+   * a ser quatro coisas, não uma. Antes bastava a lista de comunidades estar
+   * vazia; hoje um Hub sem comunidade nova mas com tópico em alta tem o que
+   * mostrar, e sumir seria esconder a única janela para fora da rede da
+   * pessoa.
+   */
+  if (lista.length === 0 && !destaque && topicos.length === 0 && eventos.length === 0) return null;
 
   return (
     <>
@@ -172,6 +240,21 @@ async function RecomendacoesDoHub({
       >
         Recomendações do Hub
       </SectionTitle>
+
+      {/*
+        A frase que diz o que separa esta seção do feed de cima, e o menu
+        logo abaixo — PDF "Início adições", 15 de dezembro de 2026.
+      */}
+      <p className="text-caption text-inkMuted">{FRASE_DAS_RECOMENDACOES}</p>
+      <FiltrosDasRecomendacoes filtro={filtro} />
+
+      <Recomendacoes
+        filtro={filtro}
+        destaque={destaque}
+        topicos={topicos}
+        eventos={eventos}
+        daqui={daqui}
+      />
 
       {/*
         **Lista agrupada, no padrão dos Ajustes.**
@@ -187,7 +270,13 @@ async function RecomendacoesDoHub({
         redesenha a rota atual, e a consulta daqui exclui quem já é membro,
         então a linha sumia debaixo do cursor.
       */}
-      <RecomendacoesEstaveis lista={lista} />
+      {/*
+        **A lista de comunidades é de "Tudo"**, e não dos outros dois chips:
+        quem escolheu Tópicos pediu tópicos. Ela fica no fim porque entrar
+        numa comunidade é a ação mais cara da seção — as duas listas acima
+        só pedem um clique para ler.
+      */}
+      {filtro === "todos" ? <RecomendacoesEstaveis lista={lista} /> : null}
     </>
   );
 }

@@ -64,9 +64,8 @@
   --c-dica: #1e1a33;
   --c-onDica: #ffffff;
   --c-onDicaMuted: #cfc9ee;
-  --c-cartaoTopico: #ffffff;
-  --c-cartaoEvento: #fcfcff;
-  --c-cartaoBlog: #faf9ff;
+  --c-cartaoUm: #ffffff;
+  --c-cartaoDois: #faf9ff;
   --c-fundoLavanda: #f1eeff;
   --c-fundoBranco: #ffffff;
   --c-fundoVerde: #e6f4ea;
@@ -141,9 +140,8 @@ html.escuro {
   --c-dica: #3a3456;
   --c-onDica: #f3f1ff;
   --c-onDicaMuted: #cfc9ee;
-  --c-cartaoTopico: #1e1a2d;
-  --c-cartaoEvento: #25213a;
-  --c-cartaoBlog: #2c2844;
+  --c-cartaoUm: #1e1a2d;
+  --c-cartaoDois: #2c2844;
   --c-fundoLavanda: #14111f;
   --c-fundoBranco: #101012;
   --c-fundoVerde: #0a1510;
@@ -404,9 +402,8 @@ html.escuro {
   --color-dica: var(--c-dica);
   --color-onDica: var(--c-onDica);
   --color-onDicaMuted: var(--c-onDicaMuted);
-  --color-cartaoTopico: var(--c-cartaoTopico);
-  --color-cartaoEvento: var(--c-cartaoEvento);
-  --color-cartaoBlog: var(--c-cartaoBlog);
+  --color-cartaoUm: var(--c-cartaoUm);
+  --color-cartaoDois: var(--c-cartaoDois);
   --color-fundoLavanda: var(--c-fundoLavanda);
   --color-fundoBranco: var(--c-fundoBranco);
   --color-fundoVerde: var(--c-fundoVerde);

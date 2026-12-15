@@ -51,9 +51,8 @@
         --dica: #1e1a33;
         --onDica: #ffffff;
         --onDicaMuted: #cfc9ee;
-        --cartaoTopico: #ffffff;
-        --cartaoEvento: #fcfcff;
-        --cartaoBlog: #faf9ff;
+        --cartaoUm: #ffffff;
+        --cartaoDois: #faf9ff;
         --fundoLavanda: #f1eeff;
         --fundoBranco: #ffffff;
         --fundoVerde: #e6f4ea;
@@ -316,7 +315,7 @@
       <header>
         <h1>Hub</h1>
         <p class="intro">
-          O design system do Hub: 45 cores, 14 estilos de texto, 6 espaçamentos, 5 raios e 47
+          O design system do Hub: 44 cores, 14 estilos de texto, 6 espaçamentos, 5 raios e 47
           medidas de controle e de layout. Tudo o que está aqui é o que o app usa — não há valor de
           exemplo.
         </p>
@@ -341,7 +340,7 @@
       <section id="cores">
         <h2>Cores</h2>
         <p class="sub">
-          37 cores, e cada nível da hierarquia tem a sua, fixa em toda a rede: comunidade é
+          36 cores, e cada nível da hierarquia tem a sua, fixa em toda a rede: comunidade é
           <code>lavender</code>, tópico é <code>ink</code>, e a marca do Hub é <code>sun</code>.
           Nenhum hex é escrito à mão no código.
         </p>
@@ -847,31 +846,13 @@
               <div class="amostra" style="background: #1e1a2d" title="Escuro"></div>
             </div>
             <div class="texto">
-              <p class="nome">
-                <span>cartaoTopico</span><span class="hex">#FFFFFF · #1E1A2D</span>
-              </p>
+              <p class="nome"><span>cartaoUm</span><span class="hex">#FFFFFF · #1E1A2D</span></p>
               <p class="uso">
-                Fundo do cartão de tópico no feed do Início. Igual a paper nos dois temas, e
-                declarado à parte porque é o primeiro degrau de uma escala de três: tingir o cartão
-                por tipo é decisão de produto, e a escala inteira tem de poder mudar num lugar só.
-              </p>
-            </div>
-          </article>
-          <article class="cor">
-            <div class="par-de-tema">
-              <div class="amostra" style="background: #fcfcff" title="Claro"></div>
-              <div class="amostra" style="background: #25213a" title="Escuro"></div>
-            </div>
-            <div class="texto">
-              <p class="nome">
-                <span>cartaoEvento</span><span class="hex">#FCFCFF · #25213A</span>
-              </p>
-              <p class="uso">
-                Fundo do cartão de evento no feed. Lavanda a 3% sobre paper no claro, 6% no escuro.
-                Contra surfacePage dá 1,11:1 no claro — menos que o paper puro, que dá 1,14 — e
-                1,20:1 no escuro, que é MAIS que o paper puro: tingir afasta o cartão da página no
-                escuro e o aproxima no claro. É o preço aceito pelo PO em 3 de dezembro de 2026, com
-                a medida na mão.
+                O primeiro dos dois tons que o cartão do feed alterna, por POSIÇÃO na lista. Igual a
+                paper nos dois temas. Era cartaoTopico, o primeiro degrau de uma escala de três que
+                dizia o TIPO do item; em 15 de dezembro de 2026 o PO pediu cores alternadas para
+                facilitar a visualização, e o tipo passou a ser dito só pela pastilha do ícone —
+                como o próprio registro do tingimento já reconhecia que era o caso no tema claro.
               </p>
             </div>
           </article>
@@ -881,11 +862,13 @@
               <div class="amostra" style="background: #2c2844" title="Escuro"></div>
             </div>
             <div class="texto">
-              <p class="nome"><span>cartaoBlog</span><span class="hex">#FAF9FF · #2C2844</span></p>
+              <p class="nome"><span>cartaoDois</span><span class="hex">#FAF9FF · #2C2844</span></p>
               <p class="uso">
-                Fundo do cartão de post no feed, o degrau mais tingido. Lavanda a 6% sobre paper no
-                claro, 11% no escuro. Contra surfacePage: 1,09:1 no claro e 1,32:1 no escuro. No
-                claro quem carrega o tipo é a pastilha do ícone, não este fundo.
+                O segundo tom do cartão do feed. Lavanda a 6% sobre paper no claro, 11% no escuro.
+                Contra surfacePage: 1,09:1 no claro e 1,32:1 no escuro; contra cartaoUm, 1,04:1 no
+                claro e 1,22:1 no escuro. Era cartaoBlog. O degrau do meio (cartaoEvento, #FCFCFF /
+                #25213A) saiu junto: numa alternância de dois, um terceiro tom não tem onde
+                aparecer, e token sem tela é peça que ninguém mede.
               </p>
             </div>
           </article>
@@ -1010,7 +993,7 @@
       <section id="contraste">
         <h2>Contraste</h2>
         <p class="sub">
-          Os 46 pares permitidos, pela fórmula de luminância relativa do WCAG 2. A amostra ao lado é
+          Os 43 pares permitidos, pela fórmula de luminância relativa do WCAG 2. A amostra ao lado é
           o par de verdade: o texto está na cor da frente, sobre a cor de fundo.
           <code>design/contrast.test.ts</code> mede cada um e reprova se o valor publicado divergir.
         </p>
@@ -1299,19 +1282,17 @@
               <td>Não pode ser o único sinal de estado</td>
             </tr>
             <tr>
-              <td><code>ink</code> sobre <code>cartaoTopico</code></td>
+              <td><code>ink</code> sobre <code>cartaoUm</code></td>
               <td>
-                <span class="par" style="background: var(--cartaoTopico); color: var(--ink)"
-                  >Hub</span
-                >
+                <span class="par" style="background: var(--cartaoUm); color: var(--ink)">Hub</span>
               </td>
               <td class="valor">16,8:1</td>
               <td>Qualquer texto</td>
             </tr>
             <tr>
-              <td><code>inkMuted</code> sobre <code>cartaoTopico</code></td>
+              <td><code>inkMuted</code> sobre <code>cartaoUm</code></td>
               <td>
-                <span class="par" style="background: var(--cartaoTopico); color: var(--inkMuted)"
+                <span class="par" style="background: var(--cartaoUm); color: var(--inkMuted)"
                   >Hub</span
                 >
               </td>
@@ -1319,29 +1300,9 @@
               <td>Qualquer texto</td>
             </tr>
             <tr>
-              <td><code>ink</code> sobre <code>cartaoEvento</code></td>
+              <td><code>ink</code> sobre <code>cartaoDois</code></td>
               <td>
-                <span class="par" style="background: var(--cartaoEvento); color: var(--ink)"
-                  >Hub</span
-                >
-              </td>
-              <td class="valor">16,4:1</td>
-              <td>Qualquer texto</td>
-            </tr>
-            <tr>
-              <td><code>inkMuted</code> sobre <code>cartaoEvento</code></td>
-              <td>
-                <span class="par" style="background: var(--cartaoEvento); color: var(--inkMuted)"
-                  >Hub</span
-                >
-              </td>
-              <td class="valor">7,3:1</td>
-              <td>Qualquer texto</td>
-            </tr>
-            <tr>
-              <td><code>ink</code> sobre <code>cartaoBlog</code></td>
-              <td>
-                <span class="par" style="background: var(--cartaoBlog); color: var(--ink)"
+                <span class="par" style="background: var(--cartaoDois); color: var(--ink)"
                   >Hub</span
                 >
               </td>
@@ -1349,9 +1310,9 @@
               <td>Qualquer texto</td>
             </tr>
             <tr>
-              <td><code>inkMuted</code> sobre <code>cartaoBlog</code></td>
+              <td><code>inkMuted</code> sobre <code>cartaoDois</code></td>
               <td>
-                <span class="par" style="background: var(--cartaoBlog); color: var(--inkMuted)"
+                <span class="par" style="background: var(--cartaoDois); color: var(--inkMuted)"
                   >Hub</span
                 >
               </td>
@@ -1359,9 +1320,9 @@
               <td>Qualquer texto</td>
             </tr>
             <tr>
-              <td><code>cartaoTopico</code> sobre <code>surfacePage</code></td>
+              <td><code>cartaoUm</code> sobre <code>surfacePage</code></td>
               <td>
-                <span class="par" style="background: var(--surfacePage); color: var(--cartaoTopico)"
+                <span class="par" style="background: var(--surfacePage); color: var(--cartaoUm)"
                   >Hub</span
                 >
               </td>
@@ -1369,19 +1330,9 @@
               <td>Superfície sobre superfície, sutil nos dois temas</td>
             </tr>
             <tr>
-              <td><code>cartaoEvento</code> sobre <code>surfacePage</code></td>
+              <td><code>cartaoDois</code> sobre <code>surfacePage</code></td>
               <td>
-                <span class="par" style="background: var(--surfacePage); color: var(--cartaoEvento)"
-                  >Hub</span
-                >
-              </td>
-              <td class="valor">1,1:1</td>
-              <td>Superfície sobre superfície, sutil nos dois temas</td>
-            </tr>
-            <tr>
-              <td><code>cartaoBlog</code> sobre <code>surfacePage</code></td>
-              <td>
-                <span class="par" style="background: var(--surfacePage); color: var(--cartaoBlog)"
+                <span class="par" style="background: var(--surfacePage); color: var(--cartaoDois)"
                   >Hub</span
                 >
               </td>
@@ -2207,8 +2158,8 @@
 
       <footer>
         <p>
-          Hub · design system versão 20 · 45 cores, 14 estilos, 6 espaçamentos, 5 raios, 47 medidas,
-          46 pares de contraste.
+          Hub · design system versão 20 · 44 cores, 14 estilos, 6 espaçamentos, 5 raios, 47 medidas,
+          43 pares de contraste.
         </p>
         <p>
           Os componentes não estão aqui: um HTML estático não roda React, e desenhá-los à mão

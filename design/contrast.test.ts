@@ -110,13 +110,12 @@ const SUPERFICIES_DE_TEXTO = [
   "surfaceOwn",
   "lavenderSoft",
   "fillGray",
-  // Os três fundos do cartão do feed. Eles são tingidos de lavanda em graus,
-  // e é justamente por isso que entram aqui: o degrau mais forte é o que
-  // chega mais perto de comprometer o texto, e no escuro ele é o mais claro
-  // dos três.
-  "cartaoTopico",
-  "cartaoEvento",
-  "cartaoBlog",
+  // Os dois tons que o cartão do feed alterna. Eram três, um por tipo, até o
+  // PO pedir cores alternadas em 15 de dezembro de 2026. Entram aqui pelo
+  // mesmo motivo de sempre: o mais tingido é o que chega mais perto de
+  // comprometer o texto, e no escuro ele é o mais claro dos dois.
+  "cartaoUm",
+  "cartaoDois",
 ] as const;
 
 /** Cada preenchimento e o texto que vai sobre ele. */

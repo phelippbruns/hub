@@ -203,6 +203,7 @@ para não enfraquecer o aviso dela:
 
 | **Foto que subiu e nunca foi publicada** | Fica no depósito e na tabela `media_uploads` | Desde 13 de dezembro de 2026 a foto sobe na hora em que é escolhida, antes de o post existir. Quem desiste e fecha a janela deixa o arquivo lá. Não é risco — o depósito é privado e o recibo é inútil sem dono —, é espaço que cresce devagar. A limpeza pede um `pg_cron` que apague recibo com mais de um dia **e** o arquivo dele |
 | **A separação do cartão de destaque no escuro** | 2,3:1 contra a página, só pela cor | O contorno saiu em 13 de dezembro de 2026, a seu pedido. Se no ar a separação parecer fraca, o caminho é **clarear o cartão** — mexer na cor, não devolver contorno |
+| **O volume do feed com os encontros novos** | Entra todo encontro futuro de comunidade seguida, desde 15 de dezembro de 2026 | O teto de 40 itens não mudou, então o que o volume faz é **cortar mais cedo**: numa conta com muitas comunidades, um encontro pode empurrar para fora um tópico que antes cabia. Ninguém vê isso acontecer. Se incomodar, o caminho é um teto de encontros por comunidade, como já existe para tópicos (3 por janela) |
 
 O motor de contêiner virou OrbStack em 25 de novembro de 2026, depois de o
 Docker Desktop travar duas vezes no mesmo dia e segurar 29 GB numa máquina

@@ -3,6 +3,7 @@ import { consultar, esperarNoBanco } from "./apoio-banco";
 import {
   aplicarTemaNaTela,
   cadastroConcluido,
+  canaisDaCor,
   concluirOnboarding,
   preencherNovaComunidade,
   criarTopico,
@@ -57,6 +58,32 @@ async function criarConta(page: Page, prefixo: string) {
   await cadastroConcluido(page);
 }
 
+/**
+ * O feed, e **só** ele.
+ *
+ * Desde 15 de dezembro de 2026 as Recomendações trazem tópicos e encontros
+ * da rede inteira, no mesmo `CartaoDoFeed` — então `feedDaTela(page).locator("article")`
+ * passou a casar as duas listas. Quinze jornadas reprovaram de uma vez
+ * procurando um cartão e achando sete, e o que as conserta é o recorte, não
+ * um `.first()`: o `.first()` passaria mesmo com o cartão do feed ausente,
+ * medindo a vitrine.
+ */
+function feedDaTela(page: Page) {
+  return page.getByRole("region", { name: "Feed do Início" });
+}
+
+/**
+ * Os chips do feed — **não** os das Recomendações.
+ *
+ * Os dois menus têm "Tudo", "Tópicos" e "Eventos" com o mesmo rótulo, e um
+ * `getByRole("button", { name: "Tudo" })` solto casa os dois. O recorte é
+ * pelo grupo, que é o nome que cada menu dá a si mesmo para quem usa leitor
+ * de tela.
+ */
+function chipsDoFeed(page: Page) {
+  return page.getByRole("group", { name: "Filtrar o feed" });
+}
+
 async function entrarNoApp(page: Page, prefixo: string) {
   await criarConta(page, prefixo);
   await concluirOnboarding(page);
@@ -64,7 +91,7 @@ async function entrarNoApp(page: Page, prefixo: string) {
 }
 
 test.describe("o Início termina", () => {
-  test("sempre acaba em Você está em dia, com a nota embaixo", async ({ page }) => {
+  test("sempre acaba em Você está em dia, numa frase só", async ({ page }) => {
     await entrarNoApp(page, "termina");
 
     /*
@@ -72,9 +99,16 @@ test.describe("o Início termina", () => {
      * das três comunidades do onboarding, então ela **está** em dia — e por
      * isso lê a frase. Quem não acompanha nada não lê (ver o estado vazio
      * sem comunidade).
+     *
+     * **Uma frase, desde 15 de dezembro de 2026.** Eram duas linhas, e a
+     * segunda ("A próxima descoberta pode estar aqui embaixo. Ou em algum
+     * lugar bem longe da tela.") saiu com o pedido do PO. A segunda asserção
+     * é o que impede ela de voltar sem ninguém notar.
      */
-    await expect(page.getByText("Você está em dia.")).toBeVisible();
-    await expect(page.getByText(/A próxima descoberta pode estar aqui embaixo/)).toBeVisible();
+    await expect(
+      page.getByText("Você está em dia. Sua próxima descoberta pode estar logo abaixo."),
+    ).toBeVisible();
+    await expect(page.getByText(/em algum lugar bem longe da tela/)).toHaveCount(0);
   });
 
   test("o título é Início, e o item da navegação também", async ({ page }) => {
@@ -123,8 +157,8 @@ test.describe("os dois estados de feed vazio", () => {
 
     await page.goto("/inicio");
 
-    await expect(page.getByText("Seu Início ainda está vazio.")).toBeVisible();
-    await expect(page.getByText(/Siga comunidades e pessoas/)).toBeVisible();
+    await expect(page.getByText("Ainda tem muito para descobrir.")).toBeVisible();
+    await expect(page.getByText(/Explore comunidades, descubra pessoas/)).toBeVisible();
 
     // Os chips somem: filtrar o nada é oferecer quatro botões sem efeito.
     await expect(page.getByRole("group", { name: "Filtrar o feed" })).toHaveCount(0);
@@ -145,9 +179,7 @@ test.describe("os dois estados de feed vazio", () => {
     await expect(page.getByText("Hubverso")).toHaveCount(0);
   });
 
-  test("com comunidade e semana quieta: a outra frase, que não chama de vazio", async ({
-    page,
-  }) => {
+  test("com comunidade e semana quieta: o mesmo texto de quem não segue nada", async ({ page }) => {
     await entrarNoApp(page, "quieta");
 
     /*
@@ -167,8 +199,20 @@ test.describe("os dois estados de feed vazio", () => {
       DELETE FROM follows WHERE follower_id = (SELECT id FROM eu)`);
 
     await page.goto("/inicio");
-    await expect(page.getByText("Semana quieta nas suas comunidades.")).toBeVisible();
-    await expect(page.getByText("Seu Início ainda está vazio.")).toHaveCount(0);
+    /*
+     * **O mesmo texto dos dois lados**, desde 15 de dezembro de 2026.
+     *
+     * Eram duas frases, por decisão de 3 de dezembro: quem não seguia nada
+     * lia a instrução, e quem já era membro lia "Semana quieta nas suas
+     * comunidades", porque "seu Início está vazio" soava como defeito do
+     * Hub para essa pessoa. O PO pediu um texto só, e o novo serve aos dois
+     * por falar do Hub em vez do estado de quem lê.
+     *
+     * Este teste é o que prova que a troca foi **global**: ele monta
+     * justamente o caso que tinha frase própria.
+     */
+    await expect(page.getByText("Ainda tem muito para descobrir.")).toBeVisible();
+    await expect(page.getByText("Semana quieta nas suas comunidades.")).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Recomendações do Hub" })).toBeVisible();
   });
 });
@@ -289,13 +333,89 @@ test.describe("com conteúdo", () => {
     return comunidade;
   }
 
+  /**
+   * A linha que explica o Início, pedida pelo PO em 15 de dezembro de 2026.
+   *
+   * Ela tem **duas metades**, e uma jornada só com a primeira passaria com o
+   * defeito em pé: aparecer com conteúdo é fácil, e some com o feed vazio é
+   * a parte que erra calada — a condição dela é a mesma dos chips, e quem
+   * mexer numa pode esquecer a outra.
+   */
+  test("a linha de explicação aparece com conteúdo, e some sem", async ({ page }) => {
+    await entrarNoApp(page, "subtitulo");
+    await cenarioComFeed(page, { comDestaque: false });
+    await page.goto("/inicio");
+
+    const linha = page.getByText(/Acompanhe o que acontece em suas comunidades/);
+    await expect(linha).toBeVisible();
+
+    /*
+      Sem seguir nada **e sem ser membro de nada** o feed fica vazio, e a
+      linha vai junto com os chips. Os dois: o destaque da janela entra pela
+      participação, não pelo seguir, e a primeira versão deste teste apagou
+      só os `follows` — o feed continuava com um cartão, e a jornada
+      reprovava dizendo que o estado vazio não apareceu.
+    */
+    await consultar(`
+      WITH eu AS (
+        SELECT id FROM profiles WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 1
+      )
+      DELETE FROM follows WHERE follower_id = (SELECT id FROM eu)`);
+    await consultar(`
+      WITH eu AS (
+        SELECT id FROM profiles WHERE deleted_at IS NULL ORDER BY created_at DESC LIMIT 1
+      )
+      DELETE FROM memberships WHERE profile_id = (SELECT id FROM eu)`);
+    await page.goto("/inicio");
+
+    // O positivo antes do zero: a tela chegou, e só então a ausência vale.
+    await expect(page.getByText("Ainda tem muito para descobrir.")).toBeVisible();
+    await expect(linha).toHaveCount(0);
+  });
+
+  /**
+   * As dicas dos filtros (PDF "Início adições", tabela do item 4).
+   *
+   * **"Tudo" sem dica é metade da jornada**, e a metade que erra calada: um
+   * alvo registrado com texto vazio abriria um balão em branco, e
+   * `toBeVisible` no balão dos outros três passaria do mesmo jeito.
+   */
+  test("os filtros explicam o conceito, e Tudo não tem dica", async ({ page }) => {
+    await entrarNoApp(page, "dicadofiltro");
+    await cenarioComFeed(page);
+    await page.goto("/inicio");
+
+    const chips = page.getByRole("group", { name: "Filtrar o feed" });
+    await expect(chips).toBeVisible();
+
+    await chips.getByRole("button", { name: "Tópicos" }).hover();
+    await expect(
+      page.getByRole("tooltip").getByText("Movimentações e novos tópicos nas suas comunidades."),
+    ).toBeVisible();
+
+    await chips.getByRole("button", { name: "Eventos" }).hover();
+    await expect(page.getByRole("tooltip").getByText("Eventos de suas comunidades.")).toBeVisible();
+
+    await chips.getByRole("button", { name: "Blog" }).hover();
+    await expect(page.getByRole("tooltip").getByText("Publicações dos seus amigos.")).toBeVisible();
+
+    /*
+      "Tudo" não é gatilho: o balão que estava aberto fecha e nenhum outro
+      abre. A espera é maior que os 400 ms do atraso do mouse, senão o zero
+      mede o tempo em vez de medir o registro.
+    */
+    await chips.getByRole("button", { name: "Tudo" }).hover();
+    await page.waitForTimeout(800);
+    await expect(page.getByRole("tooltip")).toBeHidden();
+  });
+
   test("o destaque entra no feed, no cartão escuro, com a explicação embaixo", async ({ page }) => {
     await entrarNoApp(page, "destaque");
     await cenarioComFeed(page);
     await page.goto("/inicio");
 
     // O cartão escuro é o mesmo da comunidade: quem lê lá reconhece a forma.
-    const cartao = page.locator("article", { hasText: "EM DESTAQUE" });
+    const cartao = feedDaTela(page).locator("article", { hasText: "EM DESTAQUE" });
     await expect(cartao).toBeVisible();
     await expect(cartao).toContainText("A pergunta que vai virar destaque.");
 
@@ -324,7 +444,7 @@ test.describe("com conteúdo", () => {
     await cenarioComFeed(page);
     await page.goto("/inicio");
 
-    const destaque = page.locator("article", { hasText: "EM DESTAQUE" });
+    const destaque = feedDaTela(page).locator("article", { hasText: "EM DESTAQUE" });
     await expect(destaque).toBeVisible();
 
     /*
@@ -351,7 +471,7 @@ test.describe("com conteúdo", () => {
       **Positivo antes de contar.** O feed chega num `<Suspense>`, e medir a
       posição de um item que ainda não existe mediria o nada.
     */
-    const destaque = page.locator("article", { hasText: "EM DESTAQUE" });
+    const destaque = feedDaTela(page).locator("article", { hasText: "EM DESTAQUE" });
     await expect(destaque).toBeVisible();
 
     /*
@@ -364,7 +484,7 @@ test.describe("com conteúdo", () => {
       pessoa vê.
     */
     const caixaDoDestaque = (await destaque.boundingBox())!;
-    const outros = page.locator("article").filter({ hasNotText: "EM DESTAQUE" });
+    const outros = feedDaTela(page).locator("article").filter({ hasNotText: "EM DESTAQUE" });
     expect(await outros.count(), "o cenário precisa de outros cartões").toBeGreaterThan(0);
 
     for (const caixa of await outros.evaluateAll((nos) =>
@@ -379,7 +499,7 @@ test.describe("com conteúdo", () => {
     await cenarioComFeed(page);
     await page.goto("/inicio");
 
-    const destaque = page.locator("article", { hasText: "EM DESTAQUE" });
+    const destaque = feedDaTela(page).locator("article", { hasText: "EM DESTAQUE" });
     await expect(destaque).toBeVisible();
 
     /*
@@ -406,7 +526,7 @@ test.describe("com conteúdo", () => {
       e clicar no texto reprova com "intercepts pointer events". O nome
       acessível da âncora é o nome do tópico.
     */
-    await page.getByRole("link", { name: "assunto do inicio" }).click();
+    await feedDaTela(page).getByRole("link", { name: "assunto do inicio" }).first().click();
     await esperarTopicoNoPainel(page, "assunto-do-inicio");
   });
 
@@ -479,8 +599,8 @@ test.describe("com conteúdo", () => {
     await cenarioComFeed(page);
     await page.goto("/inicio");
 
-    const tudo = page.getByRole("button", { name: "Tudo" });
-    const topicos = page.getByRole("button", { name: "Tópicos" });
+    const tudo = chipsDoFeed(page).getByRole("button", { name: "Tudo" });
+    const topicos = chipsDoFeed(page).getByRole("button", { name: "Tópicos" });
 
     await expect(tudo).toHaveAttribute("aria-pressed", "true");
     await expect(topicos).toHaveAttribute("aria-pressed", "false");
@@ -501,13 +621,13 @@ test.describe("com conteúdo", () => {
     await cenarioComFeed(page);
     await page.goto("/inicio?filtro=evento");
 
-    await expect(page.getByRole("button", { name: "Eventos" })).toHaveAttribute(
+    await expect(chipsDoFeed(page).getByRole("button", { name: "Eventos" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
 
     await page.reload();
-    await expect(page.getByRole("button", { name: "Eventos" })).toHaveAttribute(
+    await expect(chipsDoFeed(page).getByRole("button", { name: "Eventos" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -524,7 +644,7 @@ test.describe("com conteúdo", () => {
       silencioso.
     */
     await page.goto("/inicio?lembrete=teste");
-    await page.getByRole("button", { name: "Tópicos" }).click();
+    await chipsDoFeed(page).getByRole("button", { name: "Tópicos" }).click();
 
     await expect(page).toHaveURL(/lembrete=teste/);
     await expect(page).toHaveURL(/filtro=topico/);
@@ -544,7 +664,7 @@ test.describe("com conteúdo", () => {
     // E com resultado, a frase não aparece.
     await page.goto("/inicio?filtro=topico");
     await expect(page.getByText(/Nenhum encontro movimentado/)).toHaveCount(0);
-    await expect(page.locator("article", { hasText: "EM DESTAQUE" })).toBeVisible();
+    await expect(feedDaTela(page).locator("article", { hasText: "EM DESTAQUE" })).toBeVisible();
   });
 
   test("as Recomendações nunca vêm antes do fim do feed", async ({ page }) => {
@@ -579,7 +699,7 @@ test.describe("com conteúdo", () => {
       visita" começa a querer dizer algo.
     */
     await page.goto("/inicio");
-    await expect(page.locator("article").first()).toBeVisible();
+    await expect(feedDaTela(page).locator("article").first()).toBeVisible();
 
     /*
       **A marca de visita é posta à mão, e não por uma navegação.**
@@ -624,7 +744,7 @@ test.describe("com conteúdo", () => {
       divisor, e o que já estava, abaixo. A ordem no HTML diria o mesmo, mas
       o que a pessoa lê é a ordem na tela.
     */
-    const novoCartao = page.locator("article", { hasText: "chegou depois" });
+    const novoCartao = feedDaTela(page).locator("article", { hasText: "chegou depois" });
     /*
       Pelo **nome** do tópico, não pela abertura dele.
 
@@ -634,7 +754,7 @@ test.describe("com conteúdo", () => {
       quem ocupa esse lugar é o fragmento da última contribuição, que diz o
       que está sendo falado agora em vez do que foi perguntado no começo.
     */
-    const antigo = page.locator("article", { hasText: "assunto do inicio" });
+    const antigo = feedDaTela(page).locator("article", { hasText: "assunto do inicio" });
     await expect(novoCartao).toBeVisible();
     await expect(antigo).toBeVisible();
 
@@ -700,7 +820,7 @@ test.describe("com conteúdo", () => {
     const comunidade = await cenarioComFeed(page, { comDestaque: false });
 
     await page.goto("/inicio");
-    const cartao = page.locator("article", { hasText: "assunto do inicio" });
+    const cartao = feedDaTela(page).locator("article", { hasText: "assunto do inicio" });
     await expect(cartao).toBeVisible();
 
     /*
@@ -737,7 +857,7 @@ test.describe("com conteúdo", () => {
     await cenarioComFeed(page, { comDestaque: false });
 
     await page.goto("/inicio");
-    const cartao = page.locator("article", { hasText: "assunto do inicio" });
+    const cartao = feedDaTela(page).locator("article", { hasText: "assunto do inicio" });
     await expect(cartao).toBeVisible();
 
     /*
@@ -763,7 +883,7 @@ test.describe("com conteúdo", () => {
     await cenarioComFeed(page);
 
     await page.goto("/inicio");
-    const destaque = page.locator("article", { hasText: "EM DESTAQUE" });
+    const destaque = feedDaTela(page).locator("article", { hasText: "EM DESTAQUE" });
     await expect(destaque).toBeVisible();
     await expect(destaque).toContainText("A pergunta que vai virar destaque.");
 
@@ -777,12 +897,12 @@ test.describe("com conteúdo", () => {
       e clicar no texto reprova com "intercepts pointer events". O nome
       acessível da âncora é o nome do tópico.
     */
-    await page.getByRole("link", { name: "assunto do inicio" }).click();
+    await feedDaTela(page).getByRole("link", { name: "assunto do inicio" }).first().click();
     await esperarTopicoNoPainel(page, "assunto-do-inicio");
 
     await page.goto("/inicio");
     await expect(page.getByText("Você está em dia.")).toBeVisible();
-    await expect(page.locator("article", { hasText: "EM DESTAQUE" })).toHaveCount(0);
+    await expect(feedDaTela(page).locator("article", { hasText: "EM DESTAQUE" })).toHaveCount(0);
   });
 
   test("o divisor sobrevive a recarregar", async ({ page }) => {
@@ -791,7 +911,7 @@ test.describe("com conteúdo", () => {
     const slug = comunidade.replace("/c/", "");
 
     await page.goto("/inicio");
-    await expect(page.locator("article").first()).toBeVisible();
+    await expect(feedDaTela(page).locator("article").first()).toBeVisible();
 
     await consultar(`
       WITH c AS (SELECT id FROM communities WHERE slug = '${slug}' LIMIT 1),
@@ -826,7 +946,7 @@ test.describe("com conteúdo", () => {
     for (const largura of [1280, 800]) {
       await page.setViewportSize({ width: largura, height: 900 });
       await page.goto("/inicio");
-      await expect(page.locator("article").first()).toBeVisible();
+      await expect(feedDaTela(page).locator("article").first()).toBeVisible();
 
       const medida = await page.evaluate(() => ({
         rolagem: document.documentElement.scrollWidth,
@@ -836,13 +956,83 @@ test.describe("com conteúdo", () => {
     }
   });
 
+  /**
+   * **As cores alternadas dos cartões** (PDF "Início adições", 15 de dezembro
+   * de 2026).
+   *
+   * Ela **mede** a cor, e não a classe: `toHaveClass` passaria com o token
+   * apagado do CSS, que é exatamente como uma classe montada em tempo de
+   * execução falha neste projeto. E os valores vêm de `design/tokens.ts` pelo
+   * `canaisDaCor` — jornada nunca escreve o valor de um token, porque o valor
+   * copiado é uma segunda fonte da mesma verdade e já derrubou seis jornadas
+   * aqui.
+   *
+   * Roda nos dois temas porque é no escuro que a alternância tem de se ver:
+   * no claro os dois tons estão a 1,04:1 um do outro, de propósito.
+   */
+  for (const tema of TEMAS_DA_TELA) {
+    test(`os cartões do feed alternam de cor no tema ${tema}`, async ({ page }) => {
+      await entrarNoApp(page, `alterna${tema}`);
+      const comunidade = await cenarioComFeed(page, { comDestaque: false });
+      const slug = comunidade.replace("/c/", "");
+
+      /*
+        **Três tópicos a mais.** Uma conta recém-criada tem um cartão só no
+        feed, e com um cartão a alternância não existe para medir — a
+        jornada reprovaria dizendo "sem dois cartões", que é verdade e não
+        é o defeito que ela procura.
+      */
+      await consultar(`
+        WITH c AS (SELECT id FROM communities WHERE slug = '${slug}' LIMIT 1),
+        quem AS (SELECT id FROM profiles WHERE deleted_at IS NULL LIMIT 1),
+        novos AS (
+          INSERT INTO topics (id, community_id, author_id, name, slug, description, cycle_date, created_at)
+          SELECT gen_random_uuid(), c.id, quem.id, 'alterna ' || n, 'alterna-' || n,
+                 'Abertura do tópico ' || n, hub_cycle_date(now()), now() - make_interval(mins => n)
+            FROM c, quem, generate_series(1, 3) AS n
+          RETURNING id
+        )
+        INSERT INTO answers (id, topic_id, author_id, text, created_at)
+        SELECT gen_random_uuid(), novos.id, quem.id, 'contribuicao', now()
+          FROM novos, quem`);
+
+      await page.goto("/inicio");
+
+      /*
+        **Só os cartões do feed.** As Recomendações usam o mesmo cartão e
+        alternam em separado, então a junção entre as duas listas pode
+        repetir o tom de propósito — elas estão longe uma da outra na tela.
+      */
+      const cartoes = feedDaTela(page).locator("article");
+      await expect(cartoes.first()).toBeVisible();
+      const quantos = await cartoes.count();
+      expect(quantos, "sem dois cartões não há alternância para medir").toBeGreaterThan(1);
+
+      await aplicarTemaNaTela(page, tema);
+
+      const um = `rgb(${canaisDaCor("cartaoUm", tema)})`;
+      const dois = `rgb(${canaisDaCor("cartaoDois", tema)})`;
+
+      const fundos: string[] = [];
+      for (let i = 0; i < quantos; i += 1) {
+        const fundo = await cartoes.nth(i).evaluate((el) => getComputedStyle(el).backgroundColor);
+        if (fundo === um || fundo === dois) fundos.push(fundo);
+      }
+
+      expect(fundos.length, "nenhum cartão veio com um dos dois tons").toBeGreaterThan(1);
+      for (let i = 1; i < fundos.length; i += 1) {
+        expect(fundos[i], `os cartões ${i - 1} e ${i} vieram da mesma cor`).not.toBe(fundos[i - 1]);
+      }
+    });
+  }
+
   test("as três linhas do Início antigo não existem mais", async ({ page }) => {
     await entrarNoApp(page, "semlinhas");
     await cenarioComFeed(page);
     await page.goto("/inicio");
 
     // Positivo primeiro: o feed está na tela.
-    await expect(page.locator("article", { hasText: "EM DESTAQUE" })).toBeVisible();
+    await expect(feedDaTela(page).locator("article", { hasText: "EM DESTAQUE" })).toBeVisible();
 
     for (const titulo of [
       "Hot Topics",
@@ -860,10 +1050,9 @@ test.describe("com conteúdo", () => {
  * **O feed medido no navegador, nos dois temas.**
  *
  * A galeria já é varrida assim, e o Início precisa da sua própria varredura
- * por um motivo concreto: os três fundos tingidos do cartão (`cartaoTopico`,
- * `cartaoEvento`, `cartaoBlog`) só existem aqui, e o tingimento muda de
- * direção entre os temas — ele aproxima o cartão da página no claro e o
- * afasta no escuro.
+ * por um motivo concreto: os dois fundos tingidos do cartão (`cartaoUm` e
+ * `cartaoDois`) só existem aqui, e o tingimento muda de direção entre os
+ * temas — ele aproxima o cartão da página no claro e o afasta no escuro.
  *
  * Foi uma varredura assim que achou a etiqueta "GIF" a 1,86:1 no claro
  * passando a 6,05 no escuro: a pior forma de errar contraste, porque metade
@@ -875,7 +1064,7 @@ for (const tema of TEMAS_DA_TELA) {
     await page.goto("/inicio");
 
     // Positivo primeiro: o feed está desenhado antes de medir o que ele tem.
-    await expect(page.locator("article").first()).toBeVisible();
+    await expect(feedDaTela(page).locator("article").first()).toBeVisible();
 
     await aplicarTemaNaTela(page, tema);
     const reprovados = await textosQueReprovamContraste(page);
@@ -900,5 +1089,74 @@ test.describe("o sino", () => {
 
     await page.reload();
     await expect(sino.getByRole("status")).toBeVisible();
+  });
+});
+
+/**
+ * As Recomendações do Hub, depois do PDF "Início adições" (15 de dezembro de
+ * 2026): elas deixaram de ser uma lista de comunidades e viraram uma seção
+ * com frase, menu e vitrine.
+ */
+test.describe("as Recomendações do Hub", () => {
+  test("têm a frase e o menu, com a explicação de cada chip", async ({ page }) => {
+    await entrarNoApp(page, "recmenu");
+    await page.goto("/inicio");
+
+    await expect(page.getByRole("heading", { name: "Recomendações do Hub" })).toBeVisible();
+    await expect(
+      page.getByText("Descubra e explore o que movimenta o Hub além da sua rede."),
+    ).toBeVisible();
+
+    const menu = page.getByRole("group", { name: "Filtrar as recomendações" });
+    await expect(menu).toBeVisible();
+
+    /*
+      Aqui "Tudo" **tem** dica — ao contrário do menu do feed, onde a tabela
+      do PO escreveu N/A. São duas tabelas diferentes no mesmo PDF, e é o
+      tipo de detalhe que uma jornada copiada do outro menu perderia.
+    */
+    await menu.getByRole("button", { name: "Tudo" }).hover();
+    await expect(
+      page.getByRole("tooltip").getByText("Destaques na rede neste ciclo."),
+    ).toBeVisible();
+
+    await menu.getByRole("button", { name: "Tópicos" }).hover();
+    await expect(
+      page.getByRole("tooltip").getByText("Tópicos mais movimentados da rede."),
+    ).toBeVisible();
+
+    await menu.getByRole("button", { name: "Eventos" }).hover();
+    await expect(
+      page.getByRole("tooltip").getByText("Eventos mais movimentados na rede."),
+    ).toBeVisible();
+  });
+
+  /**
+   * **Os dois menus na mesma busca.**
+   *
+   * Tela cujo estado vive na URL nunca monta endereço do zero: `?filtro=` e
+   * `?rec=` convivem, e montar `/inicio?rec=evento` apagaria o filtro do
+   * feed. Isso não quebra nada — a tela continua desenhando —, e foi
+   * exatamente assim que a ordenação e a denúncia caíram no mesmo dia.
+   */
+  test("escolher embaixo não apaga a escolha de cima", async ({ page }) => {
+    await entrarNoApp(page, "doismenus");
+    await page.goto("/inicio");
+
+    const feed = page.getByRole("group", { name: "Filtrar o feed" });
+    const recomendacoes = page.getByRole("group", { name: "Filtrar as recomendações" });
+
+    await feed.getByRole("button", { name: "Blog" }).click();
+    await expect(page).toHaveURL(/filtro=blog/);
+
+    await recomendacoes.getByRole("button", { name: "Tópicos" }).click();
+    await expect(page).toHaveURL(/rec=topico/);
+
+    // E o de cima continua escolhido, na URL e no botão.
+    await expect(page).toHaveURL(/filtro=blog/);
+    await expect(feed.getByRole("button", { name: "Blog" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
   });
 });

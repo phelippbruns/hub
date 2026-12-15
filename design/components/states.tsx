@@ -127,28 +127,40 @@ export function EmptyState({
  * no console. Com a prop, a raiz vira um `<div>` só quando há nota.
  */
 export function EndOfList({
-  children = "Você está em dia.",
-  nota,
+  children = "Você está em dia. Sua próxima descoberta pode estar logo abaixo.",
+  selo = false,
 }: {
+  /**
+   * O texto do fim.
+   *
+   * O padrão mudou em 15 de dezembro de 2026, por pedido do PO: eram duas
+   * linhas — "Você está em dia." e, só no Início, a nota "A próxima
+   * descoberta pode estar aqui embaixo. Ou em algum lugar bem longe da
+   * tela." —, e viraram **uma frase**. A `nota` saiu junto: com as duas
+   * coisas ditas numa frase, uma segunda linha repetiria.
+   *
+   * As outras três telas que desenham o fim (tópico, perfil e Cabines)
+   * passam texto próprio e não são tocadas por esta troca.
+   */
   children?: ReactNode;
   /**
-   * A linha secundária embaixo do fim, em texto mais fraco.
+   * O disco com o tique, acima da frase. Só o Início o usa.
    *
-   * No feed do Início ela é "A próxima descoberta pode estar aqui embaixo.
-   * Ou em algum lugar bem longe da tela." — o fim da lista é o único lugar
-   * do Hub que convida a sair dele, e isso é proposital.
+   * Ele era amarrado à presença da `nota`, e com ela fora precisava de porta
+   * própria — senão o selo sumiria do Início junto com a segunda linha, que
+   * é uma perda que ninguém pediu e que nada mediria.
    */
-  nota?: ReactNode;
+  selo?: boolean;
 }) {
   /*
-   * Sem nota, o componente é **exatamente** o que era: um `<p>` só.
+   * Sem selo, o componente é **exatamente** o que era: um `<p>` só.
    *
    * Não é economia de código — é que quatro telas já o desenham (Início,
    * tópico, perfil e Cabines), e trocar a raiz por um `<div>` em todas elas
    * mudaria quatro snapshots e qualquer seletor de estrutura, por uma prop
    * que elas não usam.
    */
-  if (!nota) {
+  if (!selo) {
     return (
       <p className="border-line text-caption text-inkMuted border-t border-dashed py-1 text-center">
         {children}
@@ -157,10 +169,10 @@ export function EndOfList({
   }
 
   /*
-   * As duas linhas são `inkMuted`, e não uma mais fraca que a outra: o Hub
-   * tem **duas** cores de texto sobre fundo claro, `ink` e `inkMuted`, e
-   * usar `ink` no fim da lista o deixaria mais forte que o conteúdo acima
-   * dele. A hierarquia aqui vem da ordem e do tamanho da frase.
+   * A frase é `inkMuted`, e não `ink`: o Hub tem **duas** cores de texto
+   * sobre fundo claro, e usar a forte no fim da lista o deixaria mais
+   * presente que o conteúdo acima dele. A hierarquia aqui vem do selo e da
+   * posição, não do peso do texto.
    */
   return (
     <div className="border-line flex flex-col items-center gap-1 border-t border-dashed pt-3 pb-2 text-center">
@@ -174,9 +186,9 @@ export function EndOfList({
         é o único lugar do Hub que foge da grade, e foge por estar sozinho num
         preenchimento.
 
-        Só na versão com nota, que é a do Início: ali o fim da lista é o fim
-        do dia e merece uma recompensa. No tópico, no perfil e nas Cabines o
-        fim é só o fim da lista, e um selo de prêmio ali seria enfeite.
+        Só no Início: ali o fim da lista é o fim do dia e merece uma
+        recompensa. No tópico, no perfil e nas Cabines o fim é só o fim da
+        lista, e um selo de prêmio ali seria enfeite.
       */}
       <span
         aria-hidden="true"
@@ -185,7 +197,6 @@ export function EndOfList({
         <ConfirmedIcon decorative className="size-iconSm" strokeWidth={3} />
       </span>
       <p className="text-caption text-inkMuted wrap-anywhere">{children}</p>
-      <p className="text-caption text-inkMuted wrap-anywhere">{nota}</p>
     </div>
   );
 }

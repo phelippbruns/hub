@@ -1,10 +1,10 @@
 # Mapa das telas do Hub
 
-Gerado em 2026-12-12, do commit `34a4a27`. **Não edite à mão** — rode `npm run referencia`.
+Gerado em 2026-12-15, do commit `64eb52c`. **Não edite à mão** — rode `npm run referencia`.
 
 > Cada tela lista os componentes **no caminho da rota**, não os visíveis naquele estado: um ramo condicional pode não estar na tela capturada. Para mexer em algo, a lista é suficiente; para afirmar que algo aparece, confira o retrato.
 
-41 telas, 66 componentes do design system.
+41 telas, 67 componentes do design system.
 
 ## Entrada e cadastro
 
@@ -109,7 +109,7 @@ Gerado em 2026-12-12, do commit `34a4a27`. **Não edite à mão** — rode `npm 
 - **desenha em:** `app/(app)/inicio/page.tsx`
 - **layouts:** `app/(app)/layout.tsx` → `app/layout.tsx`
 - **estado:** Conta nova, nada seguido. Cartão de convite e até três sugestões. **Capturado antes de criar conteúdo** — depois este estado não volta.
-- **componentes (49):** `AjusteDeImagem`, `AnswerCard`, `AppShell`, `Avatar`, `BotaoDeDica`, `BotaoDeEntrar`, `BotaoDeTema`, `BottomSheet`, `Button`, `CampoDeBusca`, `CartaoDoFeed`, `Chip`, `CommunityChip`, `CommunityCover`, `ConfirmSheet`, `ContentColumn`, `ControleDeslizante`, `DicaProvider`, `Eixo`, `EmptyState`, `EndOfList`, `ErrorState`, `EscolherGif`, `FollowButton`, `GradeDeImagens`, `HandleLink`, `HotTopicCard`, `Input`, `Janela`, `LevelMark`, `LinhaDoGrupo`, `ListaAgrupada`, `LoadingBlock`, `MenuSuspenso`, `MidiaDaContribuicao`, `NavRail`, `PageTitle`, `PaginaCarregando`, `RadioGroup`, `Rotulo`, `RoundIconButton`, `SectionTitle`, `Select`, `Skeleton`, `StarButton`, `SuccessMessage`, `TextField`, `TopicName`, `TopicOpening`
+- **componentes (50):** `AjusteDeImagem`, `AnswerCard`, `AppShell`, `Avatar`, `BotaoDeDica`, `BotaoDeEntrar`, `BotaoDeTema`, `BottomSheet`, `Button`, `CampoDeBusca`, `CartaoDoFeed`, `Chip`, `ChipComDica`, `CommunityChip`, `CommunityCover`, `ConfirmSheet`, `ContentColumn`, `ControleDeslizante`, `DicaProvider`, `Eixo`, `EmptyState`, `EndOfList`, `ErrorState`, `EscolherGif`, `FollowButton`, `GradeDeImagens`, `HandleLink`, `HotTopicCard`, `Input`, `Janela`, `LevelMark`, `LinhaDoGrupo`, `ListaAgrupada`, `LoadingBlock`, `MenuSuspenso`, `MidiaDaContribuicao`, `NavRail`, `PageTitle`, `PaginaCarregando`, `RadioGroup`, `Rotulo`, `RoundIconButton`, `SectionTitle`, `Select`, `Skeleton`, `StarButton`, `SuccessMessage`, `TextField`, `TopicName`, `TopicOpening`
 
 ### Início com conteúdo
 
@@ -118,7 +118,7 @@ Gerado em 2026-12-12, do commit `34a4a27`. **Não edite à mão** — rode `npm 
 - **desenha em:** `app/(app)/inicio/page.tsx`
 - **layouts:** `app/(app)/layout.tsx` → `app/layout.tsx`
 - **estado:** Hot Topic eleito, tópicos seguidos com novas, interações de quem sigo, e o fim da lista.
-- **componentes (49):** `AjusteDeImagem`, `AnswerCard`, `AppShell`, `Avatar`, `BotaoDeDica`, `BotaoDeEntrar`, `BotaoDeTema`, `BottomSheet`, `Button`, `CampoDeBusca`, `CartaoDoFeed`, `Chip`, `CommunityChip`, `CommunityCover`, `ConfirmSheet`, `ContentColumn`, `ControleDeslizante`, `DicaProvider`, `Eixo`, `EmptyState`, `EndOfList`, `ErrorState`, `EscolherGif`, `FollowButton`, `GradeDeImagens`, `HandleLink`, `HotTopicCard`, `Input`, `Janela`, `LevelMark`, `LinhaDoGrupo`, `ListaAgrupada`, `LoadingBlock`, `MenuSuspenso`, `MidiaDaContribuicao`, `NavRail`, `PageTitle`, `PaginaCarregando`, `RadioGroup`, `Rotulo`, `RoundIconButton`, `SectionTitle`, `Select`, `Skeleton`, `StarButton`, `SuccessMessage`, `TextField`, `TopicName`, `TopicOpening`
+- **componentes (50):** `AjusteDeImagem`, `AnswerCard`, `AppShell`, `Avatar`, `BotaoDeDica`, `BotaoDeEntrar`, `BotaoDeTema`, `BottomSheet`, `Button`, `CampoDeBusca`, `CartaoDoFeed`, `Chip`, `ChipComDica`, `CommunityChip`, `CommunityCover`, `ConfirmSheet`, `ContentColumn`, `ControleDeslizante`, `DicaProvider`, `Eixo`, `EmptyState`, `EndOfList`, `ErrorState`, `EscolherGif`, `FollowButton`, `GradeDeImagens`, `HandleLink`, `HotTopicCard`, `Input`, `Janela`, `LevelMark`, `LinhaDoGrupo`, `ListaAgrupada`, `LoadingBlock`, `MenuSuspenso`, `MidiaDaContribuicao`, `NavRail`, `PageTitle`, `PaginaCarregando`, `RadioGroup`, `Rotulo`, `RoundIconButton`, `SectionTitle`, `Select`, `Skeleton`, `StarButton`, `SuccessMessage`, `TextField`, `TopicName`, `TopicOpening`
 
 ## Descoberta
 
@@ -414,6 +414,7 @@ Para mexer num componente, estas são as telas em que conferir. É o índice que
 | `CartaoDoFeed` | `design/components/cartao-do-feed.tsx` | 3: inicio-vazio, inicio-cheio, design-galeria |
 | `Checkbox` | `design/components/checkbox.tsx` | 3: criar-conta, criar-conta-preenchida, design-galeria |
 | `Chip` | `design/components/chip.tsx` | 22: boas-vindas-primeiro-card, boas-vindas-comunidades, inicio-vazio, inicio-cheio, explorar, busca, comunidade-vazia, comunidade-cheia, comunidade-enquetes, comunidade-eventos, comunidade-evento-aberto, comunidade-membros, comunidade-janela-novo-topico, topico-no-modal, convite-comunidade, perfil-dono-blog, perfil-post-no-modal, perfil-visitante, cabine-nova, notificacoes-vazia, notificacoes-cheia, design-galeria |
+| `ChipComDica` | `design/components/chip-com-dica.tsx` | 2: inicio-vazio, inicio-cheio |
 | `CodeInput` | `design/components/code-input.tsx` | 3: senha, senha-codigo, design-galeria |
 | `CommunityChip` | `design/components/community-chip.tsx` | 19: inicio-vazio, inicio-cheio, explorar, busca, comunidade-vazia, comunidade-cheia, comunidade-enquetes, comunidade-eventos, comunidade-evento-aberto, comunidade-membros, comunidade-janela-novo-topico, topico-no-modal, convite-comunidade, perfil-dono-blog, perfil-post-no-modal, perfil-visitante, notificacoes-vazia, notificacoes-cheia, design-galeria |
 | `CommunityCover` | `design/components/community-cover.tsx` | 31: inicio-vazio, inicio-cheio, explorar, busca, minhas-comunidades, comunidade-nova, comunidade-vazia, comunidade-cheia, comunidade-enquetes, comunidade-eventos, comunidade-evento-aberto, comunidade-membros, comunidade-janela-novo-topico, topico-no-modal, convite-comunidade, convite-topico, perfil-dono-blog, perfil-post-no-modal, perfil-visitante, perfil-editar, perfil-seguindo, cabines-vazia, cabine-conversa, cabine-nova, denuncia, moderar-denuncias, moderar-membros, notificacoes-vazia, notificacoes-cheia, configuracoes, design-galeria |

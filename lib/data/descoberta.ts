@@ -10,6 +10,7 @@ import { NotFoundError } from "./errors";
 import { viewerProfileId, type Viewer } from "./viewer";
 import { EXPLORE_MIN_MEMBERS } from "./communities";
 import { comAvatares, enderecoDeMidia } from "@/lib/midia/deposito";
+import type { DestaqueDoInicio } from "./inicio";
 
 /** Linha de comunidade, como as telas 9, 10 e 11 mostram. */
 export type ComunidadeNaLista = {
@@ -382,8 +383,28 @@ export async function comunidadesEmAlta(
  * frequenta — o Explorar é onde se vê o que está acontecendo no Hub, e
  * esconder a conversa mais viva porque você é membro seria esconder o
  * melhor.
+ *
+ * **Menos nas Recomendações do Início, que passam `foraDasMinhas`.** Ali a
+ * lista fica a um palmo do feed, e o feed já traz os tópicos das suas
+ * comunidades: sem o recorte, o mesmo cartão aparece duas vezes na mesma
+ * rolagem. Foi visto no retrato de referência, não por um teste — duplicação
+ * não quebra nada, e a seção ainda se chama "além da sua rede".
  */
-export async function topicosEmAlta(viewer: Viewer, limite = 5): Promise<TopicoNaBusca[]> {
+/**
+ * O tópico em alta carrega **quando** se mexeu pela última vez.
+ *
+ * `TopicoNaBusca` fica como está: a busca não tem onde mostrar isso, e
+ * acrescentar o campo lá obrigaria `buscarTopicos` a calculá-lo por nada. O
+ * cartão das Recomendações precisa — todo `CartaoDoFeed` tem o "há 2 dias"
+ * no canto, e sem ele o cartão nasceria com um buraco.
+ */
+export type TopicoEmAlta = TopicoNaBusca & { ultimaAtividade: Date };
+
+export async function topicosEmAlta(
+  viewer: Viewer,
+  limite = 5,
+  foraDasMinhas = false,
+): Promise<TopicoEmAlta[]> {
   const me = viewerProfileId(viewer);
 
   const linhas = await prisma.$queryRaw<
@@ -396,9 +417,11 @@ export async function topicosEmAlta(viewer: Viewer, limite = 5): Promise<TopicoN
       community_slug: string;
       pessoas: string;
       respostas: string;
+      ultima: Date;
     }[]
   >`
     SELECT t.id, t.slug, t.name,
+           max(recentes.created_at) AS ultima,
            c.id AS community_id, c.name AS community_name, c.slug AS community_slug,
            (SELECT count(DISTINCT a.author_id) FROM answers a
              WHERE a.topic_id = t.id AND a.deleted_at IS NULL) AS pessoas,
@@ -413,6 +436,14 @@ export async function topicosEmAlta(viewer: Viewer, limite = 5): Promise<TopicoN
      WHERE t.deleted_at IS NULL AND c.deleted_at IS NULL
        -- RN38: a conversa de um evento não entra em "tópicos em alta".
        AND t.event_id IS NULL
+       AND (
+         NOT ${foraDasMinhas}
+         OR NOT EXISTS (
+           SELECT 1 FROM memberships m
+            WHERE m.community_id = c.id AND m.profile_id = ${me}::uuid
+              AND m.banned_at IS NULL
+         )
+       )
        -- RN26: quem bloqueou, ou foi bloqueado, não aparece.
        AND NOT EXISTS (
          SELECT 1 FROM blocks b
@@ -424,13 +455,14 @@ export async function topicosEmAlta(viewer: Viewer, limite = 5): Promise<TopicoN
      LIMIT ${limite}
   `;
 
-  return linhas.map((l): TopicoNaBusca => ({
+  return linhas.map((l): TopicoEmAlta => ({
     id: l.id,
     slug: l.slug,
     name: l.name,
     comunidade: { id: l.community_id, name: l.community_name, slug: l.community_slug },
     pessoas: Number(l.pessoas),
     respostas: Number(l.respostas),
+    ultimaAtividade: l.ultima,
   }));
 }
 
@@ -484,4 +516,189 @@ export async function comunidadesNovas(viewer: Viewer, limite = 5): Promise<Comu
   `;
 
   return comCapas(linhas.map(montar));
+}
+
+/** Um encontro na vitrine das Recomendações (RN38). */
+export type EventoEmAlta = {
+  id: string;
+  titulo: string;
+  comeca: Date;
+  local: string | null;
+  formato: "online" | "presencial";
+  comunidade: { nome: string; slug: string };
+  confirmados: number;
+  /** Quando foi marcado — é o "há 2 dias" do canto do cartão. */
+  criadoEm: Date;
+};
+
+/**
+ * Encontros em alta: os que mais ganharam confirmações nas últimas 24 horas,
+ * na rede inteira.
+ *
+ * Nasceu em 15 de dezembro de 2026, com o PDF "Início adições": o menu das
+ * Recomendações tem "Eventos = eventos com mais movimentação global". É o
+ * espelho de `topicosEmAlta`, e a janela é a mesma, no **fuso do ciclo** —
+ * dois conceitos de "hoje" no mesmo produto confundem quem usa e quem
+ * mantém.
+ *
+ * **Só o que ainda não começou.** Encontro que passou não é recomendação, e
+ * é a mesma regra que tira o encontro vencido do feed (decisão do PO, 4 de
+ * dezembro de 2026).
+ *
+ * **E o desempate é por confirmados no total**, não pela data: dois
+ * encontros que ganharam uma confirmação cada nas últimas 24 horas se
+ * separam pelo tamanho, que é o que "em alta" quer dizer. Sem o desempate a
+ * ordem seria a que o Postgres devolvesse, e a lista mudaria de ordem entre
+ * dois carregamentos sem nada ter acontecido.
+ */
+export async function eventosEmAlta(
+  viewer: Viewer,
+  limite = 5,
+  foraDasMinhas = false,
+): Promise<EventoEmAlta[]> {
+  const me = viewerProfileId(viewer);
+
+  const linhas = await prisma.$queryRaw<
+    {
+      id: string;
+      title: string;
+      starts_at: Date;
+      place: string;
+      format: "online" | "presencial";
+      created_at: Date;
+      community_name: string;
+      community_slug: string;
+      confirmados: string;
+    }[]
+  >`
+    SELECT e.id, e.title, e.starts_at, e.place, e.format::text AS format, e.created_at,
+           c.name AS community_name, c.slug AS community_slug,
+           (SELECT count(*) FROM event_attendances pa WHERE pa.event_id = e.id) AS confirmados
+      FROM events e
+      JOIN communities c ON c.id = e.community_id AND c.deleted_at IS NULL
+     WHERE e.deleted_at IS NULL
+       AND e.starts_at > now()
+       -- "Além da sua rede": o encontro das suas comunidades já está no feed.
+       AND (
+         NOT ${foraDasMinhas}
+         OR NOT EXISTS (
+           SELECT 1 FROM memberships m
+            WHERE m.community_id = e.community_id AND m.profile_id = ${me}::uuid
+              AND m.banned_at IS NULL
+         )
+       )
+       -- RN26: quem bloqueou, ou foi bloqueado, não aparece.
+       AND NOT EXISTS (
+         SELECT 1 FROM blocks b
+          WHERE (b.blocker_id = ${me}::uuid AND b.blocked_id = e.host_id)
+             OR (b.blocked_id = ${me}::uuid AND b.blocker_id = e.host_id)
+       )
+     ORDER BY (
+       SELECT count(*) FROM event_attendances pa
+        WHERE pa.event_id = e.id
+          AND pa.confirmed_at > (now() AT TIME ZONE hub_cycle_timezone()) - interval '24 hours'
+     ) DESC,
+     (SELECT count(*) FROM event_attendances pa WHERE pa.event_id = e.id) DESC,
+     e.starts_at ASC
+     LIMIT ${limite}
+  `;
+
+  return linhas.map((l): EventoEmAlta => ({
+    id: l.id,
+    titulo: l.title,
+    comeca: l.starts_at,
+    local: l.place === "" ? null : l.place,
+    formato: l.format,
+    comunidade: { nome: l.community_name, slug: l.community_slug },
+    confirmados: Number(l.confirmados),
+    criadoEm: l.created_at,
+  }));
+}
+
+/**
+ * O destaque **da rede** nesta janela de 4 horas.
+ *
+ * As Recomendações são a janela para fora do que a pessoa segue, e o cartão
+ * escuro delas é o equivalente global do destaque do Início: lá a eleição é
+ * entre as comunidades de que você é membro, aqui é entre todas (PDF "Início
+ * adições", 15 de dezembro de 2026).
+ *
+ * **Não filtra conversa de encontro**, pelo mesmo motivo do destaque do
+ * Início: encontro que gera conversa é movimento, e movimento é o que o
+ * ciclo mede. O `eventoId` viaja junto, e é ele que faz `enderecoDeConversa`
+ * mandar o cartão ao encontro em vez de a um slug que não abre.
+ *
+ * **E ele pula as comunidades de que você é membro.** É a frase da própria
+ * seção — "o que movimenta o Hub **além da sua rede**" —, e sem isso o Hub
+ * desenhava o **mesmo cartão escuro duas vezes na mesma tela**: o destaque do
+ * feed, no topo, e este, trinta centímetros abaixo. Foi medido na jornada do
+ * destaque, que reprovou por achar dois.
+ *
+ * Isso **não** vale para `topicosEmAlta`, e a diferença é proposital: lá são
+ * cinco cartões comuns numa vitrine, e esconder a conversa mais viva do Hub
+ * porque você é membro seria esconder o melhor. Aqui é um cartão só, e ele
+ * disputa o olho com um idêntico.
+ *
+ * Devolve **um**, e não uma lista: a tela tem um lugar para ele.
+ */
+export async function destaqueDaRede(viewer: Viewer): Promise<DestaqueDoInicio | null> {
+  const me = viewerProfileId(viewer);
+
+  const linhas = await prisma.$queryRaw<
+    {
+      topic_id: string;
+      topico_slug: string;
+      evento_id: string | null;
+      nome: string;
+      abertura: string;
+      comunidade_nome: string;
+      comunidade_slug: string;
+      pessoas: string;
+      respostas: string;
+    }[]
+  >`
+    SELECT t.id AS topic_id, t.slug AS topico_slug, t.event_id AS evento_id,
+           t.name AS nome, t.description AS abertura,
+           c.name AS comunidade_nome, c.slug AS comunidade_slug,
+           (SELECT count(DISTINCT a.author_id) FROM answers a
+             WHERE a.topic_id = t.id AND a.deleted_at IS NULL) AS pessoas,
+           (SELECT count(*) FROM answers a
+             WHERE a.topic_id = t.id AND a.deleted_at IS NULL) AS respostas
+      FROM hot_topics h
+      -- conversa-de-evento: o destaque não filtra, igual a ciclo.ts e ao
+      -- destaque do Início. A conversa de um encontro concorre ao Hot Topic
+      -- por decisão do PO, e o cartão sabe levar ao evento.
+      JOIN topics t ON t.id = h.topic_id AND t.deleted_at IS NULL
+      JOIN communities c ON c.id = h.community_id AND c.deleted_at IS NULL
+     WHERE h.cycle_start = hub_ciclo_atual(now())
+       -- "Além da sua rede": o destaque das suas comunidades já está no topo
+       -- do feed, no mesmo cartão escuro. Sem isto ele aparece duas vezes.
+       AND NOT EXISTS (
+         SELECT 1 FROM memberships m
+          WHERE m.community_id = c.id AND m.profile_id = ${me}::uuid
+            AND m.banned_at IS NULL
+       )
+       -- RN26: quem bloqueou, ou foi bloqueado, não aparece.
+       AND NOT EXISTS (
+         SELECT 1 FROM blocks b
+          WHERE (b.blocker_id = ${me}::uuid AND b.blocked_id = t.author_id)
+             OR (b.blocked_id = ${me}::uuid AND b.blocker_id = t.author_id)
+       )
+     ORDER BY h.distinct_respondents DESC, c.name ASC
+     LIMIT 1
+  `;
+
+  const l = linhas[0];
+  if (!l) return null;
+
+  return {
+    topicId: l.topic_id,
+    topicoSlug: l.topico_slug,
+    eventoId: l.evento_id,
+    nome: l.nome,
+    abertura: l.abertura,
+    comunidade: { nome: l.comunidade_nome, slug: l.comunidade_slug },
+    pessoas: Number(l.pessoas),
+    respostas: Number(l.respostas),
+  };
 }

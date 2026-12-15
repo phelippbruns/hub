@@ -172,7 +172,16 @@ function dispensador(item: ItemDoFeedDeDados, tom?: "padrao" | "destaque") {
   return <BotaoDeDispensar tipo={item.tipo} objetoId={item.id} oQue={oQue} tom={tom} />;
 }
 
-function Cartao({ item, daqui }: { item: ItemDoFeedDeDados; daqui: string }) {
+function Cartao({
+  item,
+  daqui,
+  posicao,
+}: {
+  item: ItemDoFeedDeDados;
+  daqui: string;
+  /** A posição na lista desenhada — é ela que alterna a cor do cartão. */
+  posicao: number;
+}) {
   if (item.tipo === "topico" && item.destaque)
     return <CartaoDeDestaque item={item} daqui={daqui} />;
 
@@ -181,6 +190,7 @@ function Cartao({ item, daqui }: { item: ItemDoFeedDeDados; daqui: string }) {
       <CartaoDoFeed
         href={enderecoDoItem(item, daqui)}
         aoDispensar={dispensador(item)}
+        posicao={posicao}
         tipo="evento"
         comunidade={item.comunidade.nome}
         titulo={item.nome}
@@ -197,6 +207,7 @@ function Cartao({ item, daqui }: { item: ItemDoFeedDeDados; daqui: string }) {
       <CartaoDoFeed
         href={enderecoDoItem(item, daqui)}
         aoDispensar={dispensador(item)}
+        posicao={posicao}
         tipo="blog"
         autor={{ nome: item.autor.nome, avatarUrl: item.autor.avatarUrl }}
         titulo={item.titulo}
@@ -211,6 +222,7 @@ function Cartao({ item, daqui }: { item: ItemDoFeedDeDados; daqui: string }) {
     <CartaoDoFeed
       href={enderecoDoItem(item, daqui)}
       aoDispensar={dispensador(item)}
+      posicao={posicao}
       tipo="topico"
       comunidade={item.comunidade.nome}
       titulo={item.nome}
@@ -256,10 +268,18 @@ function ehDestaque(item: ItemDoFeedDeDados) {
  * e a linha explicativa tem de ir com ele. Duas cópias do par cartão+linha
  * divergiriam na primeira correção feita só de um lado.
  */
-function ItemDoFeed({ item, daqui }: { item: ItemDoFeedDeDados; daqui: string }) {
+function ItemDoFeed({
+  item,
+  daqui,
+  posicao,
+}: {
+  item: ItemDoFeedDeDados;
+  daqui: string;
+  posicao: number;
+}) {
   return (
     <div className="flex flex-col gap-2">
-      <Cartao item={item} daqui={daqui} />
+      <Cartao item={item} daqui={daqui} posicao={posicao} />
       {ehDestaque(item) ? (
         /*
           A linha explicativa, **fora do cartão**: ela explica o cartão, e
@@ -320,9 +340,26 @@ export function Feed({
    */
   const corte = vistoEm ? demais.findIndex((i) => i.ocorridoEm <= vistoEm) : -1;
 
+  /*
+   * **O feed é uma região nomeada**, desde 15 de dezembro de 2026.
+   *
+   * Não é enfeite de acessibilidade: desde que as Recomendações passaram a
+   * trazer tópicos e encontros **da rede inteira**, a mesma tela desenha
+   * dois conjuntos do mesmo cartão. Um leitor de tela percorria os dois como
+   * se fossem uma lista, e quinze jornadas reprovaram de uma vez procurando
+   * "o cartão do tópico X" e achando sete — o do feed e os da vitrine.
+   *
+   * O `gap-3` repete o da `ContentColumn` porque a região vira **um** filho
+   * de flex: sem ele os cartões ficariam colados uns nos outros.
+   */
   return (
-    <>
-      {destaque ? <ItemDoFeed item={destaque} daqui={daqui} /> : null}
+    <section aria-label="Feed do Início" className="flex flex-col gap-3">
+      {/*
+        O destaque é o cartão escuro, de fundo próprio: ele **não entra na
+        alternância**, e por isso não gasta uma posição. A contagem começa
+        no primeiro cartão comum, que é onde a alternância se vê.
+      */}
+      {destaque ? <ItemDoFeed item={destaque} daqui={daqui} posicao={0} /> : null}
       {demais.map((item, i) => (
         <div key={`${item.tipo}-${item.id}`} className="flex flex-col gap-2">
           {i === corte && i > 0 ? (
@@ -332,9 +369,9 @@ export function Feed({
               <span aria-hidden="true" className="bg-line h-px flex-1" />
             </p>
           ) : null}
-          <ItemDoFeed item={item} daqui={daqui} />
+          <ItemDoFeed item={item} daqui={daqui} posicao={i} />
         </div>
       ))}
-    </>
+    </section>
   );
 }

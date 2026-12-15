@@ -544,7 +544,7 @@ describe("texto de gente nunca fura o cartão", () => {
         quando="há 1 h"
       />,
     ],
-    ["nota do fim da lista", <EndOfList nota={PALAVRA} />],
+    ["fim da lista com selo", <EndOfList selo>{PALAVRA}</EndOfList>],
     ["nome do tópico na linha", <TopicRow name={PALAVRA} people={1} answers={1} />],
     ["título do post no blog", <PostRow titulo={PALAVRA} resumo="curto" quando="há 2 dias" />],
     ["resumo do post no blog", <PostRow titulo="Post" resumo={PALAVRA} quando="há 2 dias" />],

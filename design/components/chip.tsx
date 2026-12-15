@@ -1,7 +1,18 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ComponentPropsWithRef, ReactNode } from "react";
 import { cn } from "../cn";
 
-type ChipProps = ButtonHTMLAttributes<HTMLButtonElement> & {
+/*
+ * `ComponentPropsWithRef` e não `ButtonHTMLAttributes`: desde 15 de dezembro
+ * de 2026 os filtros do Início espalham os atributos de uma `Dica` no chip, e
+ * um deles é o `ref`. No React 19 o `ref` é prop como qualquer outra, mas o
+ * tipo antigo não o declarava — o spread reprovava no `typecheck`, que é
+ * exatamente onde se quer descobrir isso.
+ *
+ * A Dica espalha no **próprio controle**, nunca num `<span>` em volta:
+ * invólucro em controle muda o layout (vira item de flex, ganha caixa de
+ * linha) e já derrubou o posicionamento de menu neste projeto.
+ */
+type ChipProps = ComponentPropsWithRef<"button"> & {
   selected?: boolean;
   /**
    * Cor do chip selecionado. `lavender` é o padrão; `sun` serve aos chips de

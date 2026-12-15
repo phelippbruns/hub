@@ -267,6 +267,39 @@ do cartão**, o que obriga o link esticado — `HotTopicCard` só desenha âncor
 própria quando recebe `href`, e sem ele continua sendo a forma que a comunidade
 usa, envolvida pelo `LinkDoTopico`.
 
+**As Recomendações do Hub são uma segunda lista na mesma tela, e isso custou
+quinze jornadas.** Desde 15 de dezembro de 2026 elas têm menu próprio
+(`?rec=`), frase, destaque da rede, tópicos e encontros globais, além da
+lista de comunidades que já existia. Três consequências que não se veem no
+código:
+
+- **o feed é uma região nomeada** (`<section aria-label="Feed do Início">`),
+  porque as duas listas desenham o **mesmo** `CartaoDoFeed`: um
+  `page.locator("article")` passou a casar as duas, e quinze jornadas
+  reprovaram de uma vez procurando um cartão e achando sete. O recorte é o
+  conserto; `.first()` não é, porque passaria medindo a vitrine com o feed
+  vazio;
+- **os dois menus repetem os rótulos** Tudo, Tópicos e Eventos, e o que os
+  separa é o `aria-label` do grupo. Eles vivem na mesma busca, em parâmetros
+  diferentes (`filtro` e `rec`) — num parâmetro só, escolher embaixo apagaria
+  a escolha de cima, calado;
+- **a vitrine inteira pula as suas comunidades** — o destaque da rede sempre,
+  e os tópicos e encontros em alta pelo parâmetro `foraDasMinhas`, que **só o
+  Início passa**. O feed logo acima já traz o que se mexe nas suas
+  comunidades, e sem o recorte o mesmo cartão aparecia duas vezes na mesma
+  rolagem. **Quem achou isso foi o retrato de referência, não um teste**:
+  duplicação não quebra nada. O Explorar continua sem o recorte, porque lá
+  esconder a conversa mais viva porque você é membro seria esconder o melhor.
+
+**A cor do cartão do feed diz a posição, não o tipo.** `cartaoUm` e
+`cartaoDois` alternam, por pedido do PO em 15 de dezembro de 2026; eram três
+tons, um por tipo. A troca não perde informação porque o tipo sempre esteve
+na **pastilha do ícone** — o registro de 3 de dezembro já media os três
+degraus a 1,14 → 1,11 → 1,09 contra a página no claro. A alternância é
+contada **sobre a lista desenhada**: o destaque sai da fila e vai para o
+topo, e um índice contado sobre a lista crua daria dois cartões iguais
+colados sem nada quebrar.
+
 **O mouse em cima clareia o fundo, e isso vale para todo item.** Cartão do
 feed, cartão de tópico, linha de post, linha de comunidade, linha de grupo e
 linha de Cabine usam `hover:bg-realce` — e o cartão de destaque, que tem fundo

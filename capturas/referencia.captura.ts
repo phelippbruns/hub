@@ -387,12 +387,13 @@ test.describe.serial("páginas de referência", () => {
     await capturar(c, "inicio-vazio", async () => {
       await c.goto("/inicio");
       /*
-        O texto mudou com o feed (3 de dezembro de 2026): era "Suas
-        comunidades aparecem aqui" e virou uma de **duas** frases, conforme a
-        pessoa já tenha comunidade ou não. Aqui ela não tem, então é a da
-        instrucao.
+        O texto mudou duas vezes. Era "Suas comunidades aparecem aqui";
+        virou uma de **duas** frases em 3 de dezembro de 2026, conforme a
+        pessoa já tivesse comunidade ou não; e voltou a ser **uma só** em 15
+        de dezembro, a pedido do PO — ela serve aos dois casos porque fala
+        do Hub, não do estado de quem lê.
       */
-      await expect(c.getByText("Seu Início ainda está vazio.")).toBeVisible();
+      await expect(c.getByText("Ainda tem muito para descobrir.")).toBeVisible();
     });
 
     await capturar(c, "notificacoes-vazia", async () => {

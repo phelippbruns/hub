@@ -1,6 +1,6 @@
 {
-  "geradoEm": "2026-12-12",
-  "commit": "34a4a27",
+  "geradoEm": "2026-12-15",
+  "commit": "64eb52c",
   "ressalva": "Cada tela lista os componentes **no caminho da rota**, não os visíveis naquele estado: um ramo condicional pode não estar na tela capturada. Para mexer em algo, a lista é suficiente; para afirmar que algo aparece, confira o retrato.",
   "telas": [
     {
@@ -335,7 +335,9 @@
         "app/(app)/abridor-de-conversa.tsx",
         "app/(app)/criar-actions.ts",
         "app/(app)/criar-menu.tsx",
+        "app/(app)/inicio/juntar-recomendacoes.ts",
         "app/(app)/inicio/page.tsx",
+        "app/(app)/inicio/recomendacoes-estaveis.tsx",
         "app/(app)/layout.tsx",
         "app/layout.tsx",
         "app/register-sw.tsx",
@@ -355,6 +357,7 @@
         "features/inicio/dispensar.tsx",
         "features/inicio/feed.tsx",
         "features/inicio/filtros.tsx",
+        "features/inicio/recomendacoes.tsx",
         "features/inicio/shared.ts",
         "features/notificacoes/texto-marcado.tsx",
         "features/respostas/actions.ts",
@@ -383,6 +386,7 @@
         "CampoDeBusca",
         "CartaoDoFeed",
         "Chip",
+        "ChipComDica",
         "CommunityChip",
         "CommunityCover",
         "ConfirmSheet",
@@ -438,7 +442,9 @@
         "app/(app)/abridor-de-conversa.tsx",
         "app/(app)/criar-actions.ts",
         "app/(app)/criar-menu.tsx",
+        "app/(app)/inicio/juntar-recomendacoes.ts",
         "app/(app)/inicio/page.tsx",
+        "app/(app)/inicio/recomendacoes-estaveis.tsx",
         "app/(app)/layout.tsx",
         "app/layout.tsx",
         "app/register-sw.tsx",
@@ -458,6 +464,7 @@
         "features/inicio/dispensar.tsx",
         "features/inicio/feed.tsx",
         "features/inicio/filtros.tsx",
+        "features/inicio/recomendacoes.tsx",
         "features/inicio/shared.ts",
         "features/notificacoes/texto-marcado.tsx",
         "features/respostas/actions.ts",
@@ -486,6 +493,7 @@
         "CampoDeBusca",
         "CartaoDoFeed",
         "Chip",
+        "ChipComDica",
         "CommunityChip",
         "CommunityCover",
         "ConfirmSheet",
@@ -3507,6 +3515,13 @@
         "notificacoes-vazia",
         "notificacoes-cheia",
         "design-galeria"
+      ]
+    },
+    "ChipComDica": {
+      "arquivo": "design/components/chip-com-dica.tsx",
+      "telas": [
+        "inicio-vazio",
+        "inicio-cheio"
       ]
     },
     "CodeInput": {
